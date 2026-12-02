@@ -3,7 +3,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import clsx from "clsx";
-import { ArrowLeft, Check, CloudOff, FileDown, Loader2, PanelLeft, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CloudOff,
+  FileDown,
+  Loader2,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Search,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -64,6 +76,33 @@ function SaveBadge({ state }: { state: SaveState }) {
         </>
       )}
     </span>
+  );
+}
+
+const LEFT_W = 300;
+const RIGHT_W = 380;
+/** a side pane over the full-screen board: slides in from its edge */
+const DRAWER = "absolute inset-y-0 z-30 max-w-[86vw] shadow-[0_0_48px_-8px_rgb(0_0_0/0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+
+/** The handle on a screen edge that opens or closes a side pane in full screen; it rides along the pane's edge. */
+function EdgeTab({ side, open, width, onClick, label, dot = false }: { side: "left" | "right"; open: boolean; width: number; onClick: () => void; label: string; dot?: boolean }) {
+  const Icon = side === "left" ? (open ? PanelLeftClose : PanelLeftOpen) : open ? PanelRightClose : PanelRightOpen;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      title={open ? `${label}ni yopiş` : `${label}ni oçiş`}
+      style={{ [side]: open ? `min(${width}px, 86vw)` : 0 }}
+      className={clsx(
+        "absolute top-1/2 z-40 flex -translate-y-1/2 flex-col items-center gap-2 bg-sheet px-1.5 py-3 text-[12px] font-semibold text-ink shadow-lg ring-1 ring-rule transition-[left,right] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-porcelain motion-reduce:transition-none",
+        side === "left" ? "rounded-r-[10px]" : "rounded-l-[10px]",
+      )}
+    >
+      <Icon className="size-4" aria-hidden />
+      <span className="[writing-mode:vertical-rl]">{label}</span>
+      {dot && !open && <span className="size-2 rounded-full bg-saffron" aria-hidden />}
+    </button>
   );
 }
 
@@ -214,9 +253,16 @@ function Workbench({ initial }: { initial: Case }) {
   );
 
   const max = useMaximize();
+  useEffect(() => {
+    if (max.on) return;
+    setLeftOpen(false);
+    setRightOpen(false);
+  }, [max.on]);
   const [leftTab, setLeftTab] = useState<"board" | "add" | "cartels">("board");
   /** below the lg breakpoint the left pane is a drawer over the board */
   const [leftOpen, setLeftOpen] = useState(false);
+  /** full screen: the board takes the whole screen and the card pane slides in from the right on request */
+  const [rightOpen, setRightOpen] = useState(false);
 
   const [palette, setPalette] = useState(false);
   const selectedEntity = useEntity(selectedNode?.kind ?? "market", selectedNode?.ref ?? "", selectedNode !== null);
@@ -346,13 +392,28 @@ function Workbench({ initial }: { initial: Case }) {
         onPick={pick}
         onCommand={command}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_360px] lg:overflow-hidden">
-        {leftOpen && <div className="fixed inset-0 z-40 bg-night/30 lg:hidden" onClick={() => setLeftOpen(false)} aria-hidden />}
+      <div
+        className={clsx(
+          "min-h-0 flex-1",
+          max.on ? "relative overflow-hidden" : "overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_360px] lg:overflow-hidden",
+        )}
+      >
+        {leftOpen && !max.on && <div className="fixed inset-0 z-40 bg-night/30 lg:hidden" onClick={() => setLeftOpen(false)} aria-hidden />}
+        {max.on && (
+          <>
+            <EdgeTab side="left" open={leftOpen} width={LEFT_W} onClick={() => setLeftOpen((o) => !o)} label="Panel" />
+            <EdgeTab side="right" open={rightOpen} width={RIGHT_W} onClick={() => setRightOpen((o) => !o)} label="Karta" dot={selected !== null} />
+          </>
+        )}
         <aside
           className={clsx(
-            "min-h-0 flex-col border-r border-rule bg-sheet lg:static lg:z-auto lg:flex lg:w-auto lg:shadow-none",
-            leftOpen ? "fixed inset-y-0 left-0 z-50 flex w-[min(300px,86vw)] shadow-2xl" : "hidden",
+            "min-h-0 flex-col border-r border-rule bg-sheet",
+            max.on
+              ? clsx(DRAWER, "left-0 flex", leftOpen ? "translate-x-0" : "-translate-x-full")
+              : clsx("lg:static lg:z-auto lg:flex lg:w-auto lg:shadow-none", leftOpen ? "fixed inset-y-0 left-0 z-50 flex w-[min(300px,86vw)] shadow-2xl" : "hidden"),
           )}
+          style={max.on ? { width: LEFT_W } : undefined}
+          inert={max.on && !leftOpen}
           aria-label="Çap panel"
         >
           <div className="grid grid-cols-3 gap-1 border-b border-rule p-2" role="tablist" aria-label="Çap panel bölimlari">
@@ -406,7 +467,7 @@ function Workbench({ initial }: { initial: Case }) {
             )}
           </div>
         </aside>
-        <div className="h-[62dvh] min-h-0 lg:h-auto">
+        <div className={max.on ? "h-full" : "h-[62dvh] min-h-0 lg:h-auto"}>
           <BoardCanvas
             board={board}
             selected={selected}
@@ -422,7 +483,15 @@ function Workbench({ initial }: { initial: Case }) {
             wrapRef={wrapRef}
           />
         </div>
-        <aside className="min-h-0 border-l border-rule bg-sheet lg:overflow-y-auto" aria-label="Kartoçka">
+        <aside
+          className={clsx(
+            "min-h-0 border-l border-rule bg-sheet",
+            max.on ? clsx(DRAWER, "right-0 overflow-y-auto", rightOpen ? "translate-x-0" : "translate-x-full") : "lg:overflow-y-auto",
+          )}
+          style={max.on ? { width: RIGHT_W } : undefined}
+          inert={max.on && !rightOpen}
+          aria-label="Kartoçka"
+        >
           {selectedNode?.kind === "custom" ? (
             <CustomEditor
               key={selectedNode.id}
