@@ -2,7 +2,7 @@
    watches. A market opens its charts and signals. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, FlaskConical, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, FlaskConical, MonitorPlay, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -320,6 +320,12 @@ export function RadarPage() {
                 Simulyatsiya
               </Button>
             )}
+            <Link
+              to="/radar/kuzatuv"
+              className="inline-flex h-8 items-center justify-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-3 text-[13.5px] font-medium text-ink transition-colors hover:border-ink-faint hover:bg-porcelain/60"
+            >
+              <MonitorPlay className="size-4" aria-hidden /> Kuzatuv devori
+            </Link>
             <Button variant="ghost" size="sm" icon={<DataIcon className="size-4" aria-hidden />} onClick={() => setDataOpen(true)}>
               Maʼlumotlar
             </Button>

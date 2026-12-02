@@ -12,6 +12,7 @@ import { SelectionProvider } from "./lib/selection";
 import { LandingPage } from "./pages/LandingPage";
 import { MarketPage } from "./pages/MarketPage";
 import { RadarPage } from "./pages/RadarPage";
+import { ReplayWallPage } from "./pages/ReplayWallPage";
 import { SellerPage } from "./pages/SellerPage";
 import { CasesPage } from "./pages/CasesPage";
 import { StatsPage } from "./pages/StatsPage";
@@ -36,6 +37,7 @@ createRoot(document.getElementById("root")!).render(
               }
             >
               <Route path="/radar" element={<RadarPage />} />
+              <Route path="/radar/kuzatuv" element={<ReplayWallPage />} />
               <Route path="/radar/bozor/:code" element={<MarketPage />} />
               <Route path="/radar/sotuvchi/:id" element={<SellerPage />} />
               <Route path="/statistika" element={<StatsPage />} />
