@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Count, Max, Min, Q
 import tempfile
 
 from django.http import FileResponse, Http404
@@ -27,6 +27,7 @@ from ziyrak.market import catalog, factors, risk, screens, series, synthetic
 from ziyrak.market.memo import build_memo, select_signals
 
 from . import models as m
+from .collector import BACKFILL_MAX_PAGES, backfill_running, start_backfill
 from .scan import _days, _groups, _no_fetch, fx_dir, panel_for, scan_market, start_scan
 from .serializers import RadarLawRefsSerializer, RadarReviewSerializer, RadarSimulateSerializer
 from .store import clear_simulated, ingest_lots
@@ -152,11 +153,68 @@ class OverviewView(APIView):
         )
 
 
+def _range(qs) -> dict:
+    agg = qs.aggregate(first=Min("day"), last=Max("day"), count=Count("id"))
+    return {**agg, "days": qs.values("day").distinct().count()}
+
+
+class BackfillView(APIView):
+    """What the local database holds, and the optional load of older UZEX deal pages."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        b = m.Backfill.get()
+        state = b.state
+        if state == "running" and not backfill_running():
+            state = "error"  # left by a stopped server
+        return Response(
+            {
+                "state": state,
+                "pages_total": b.pages_total,
+                "pages_done": b.pages_done,
+                "deals_added": b.deals_added,
+                "started_at": b.started_at,
+                "finished_at": b.finished_at,
+                "error": b.error or ("interrupted" if state != b.state else ""),
+                "max_pages": BACKFILL_MAX_PAGES,
+                "data": {
+                    "lots": _range(m.LotObs.objects.filter(simulated=False)),
+                    "deals": _range(m.DealRow.objects.filter(simulated=False)),
+                },
+            }
+        )
+
+    @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
+    def post(self, request):
+        try:
+            pages = int(request.data.get("pages", 20))
+        except (TypeError, ValueError):
+            pages = 0
+        if not 2 <= pages <= BACKFILL_MAX_PAGES:
+            return Response({"pages": f"2..{BACKFILL_MAX_PAGES}"}, status=400)
+        if not start_backfill(pages):
+            return Response({"detail": "Yuklaş allaqaçon ketmoqda"}, status=409)
+        return Response({"started": True}, status=202)
+
+
+MARKET_DAYS = 120
+MAX_DAYS = 730
+
+
+def period_days(request, default: int, lo: int = 7, hi: int = MAX_DAYS) -> int:
+    """The ?days= window, in trading days, clamped; anything unreadable is the default."""
+    try:
+        return max(lo, min(hi, int(request.query_params.get("days", default))))
+    except (TypeError, ValueError):
+        return default
+
+
 class MarketView(APIView):
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request, code: str):
         market = _market(code)
-        panel, days, synthetic_data = panel_for(market, 120)
+        window = period_days(request, MARKET_DAYS)
+        panel, days, synthetic_data = panel_for(market, window)
         if panel is None:
             raise Http404
         rates_by_day, ok = factors.usd_rates(days, fx_dir(synthetic_data), _no_fetch if synthetic_data else None)
@@ -189,6 +247,7 @@ class MarketView(APIView):
             {
                 "market": market_row(market),
                 "days": [d.isoformat() for d in days],
+                "period_days": window,
                 "sellers": seller_rows,
                 "price": price,
                 "offered": offered,

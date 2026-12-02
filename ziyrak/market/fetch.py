@@ -14,6 +14,11 @@ DEALS_URL = "https://uzex.uz/Trade/List?Length=500&Page=1&Offset=0"
 ALLOWED = ("https://uzex.uz/Trade/NewSpotTable", "https://uzex.uz/Trade/List")
 
 
+def deals_page_url(page: int) -> str:
+    """An older page of the public deal list: page 1 is the newest 500 deals, each next page goes further back."""
+    return f"https://uzex.uz/Trade/List?page={page}&status=1&length=500"
+
+
 def allowed(url: str) -> bool:
     parts = urlsplit(url)
     base = f"{parts.scheme}://{parts.netloc}{parts.path}"

@@ -246,6 +246,8 @@ export interface RadarSellerRow {
 export interface RadarMarketDetail {
   market: RadarMarketRow;
   days: string[];
+  /** the window asked for, in trading days; `days` may be shorter when the database holds less */
+  period_days: number;
   sellers: RadarSellerRow[];
   price: Record<string, (number | null)[]>;
   offered: Record<string, number[]>;
@@ -430,4 +432,23 @@ export interface Cartel {
   all_sellers: boolean;
   lots: { lot_id: string; day: string; seller: string; unit_price: number }[];
   law_ref: string;
+}
+
+export interface DataRange {
+  first: string | null;
+  last: string | null;
+  count: number;
+  days: number;
+}
+
+export interface RadarBackfill {
+  state: "idle" | "running" | "done" | "error";
+  pages_total: number;
+  pages_done: number;
+  deals_added: number;
+  started_at: string | null;
+  finished_at: string | null;
+  error: string;
+  max_pages: number;
+  data: { lots: DataRange; deals: DataRange };
 }

@@ -147,6 +147,27 @@ class Snapshot(models.Model):
         ordering = ["-fetched_at"]
 
 
+BACKFILL_STATES = [("idle", "idle"), ("running", "running"), ("done", "done"), ("error", "error")]
+
+
+class Backfill(models.Model):
+    """One row: the optional load of older UZEX deal pages into the local database."""
+
+    state = models.CharField(max_length=10, choices=BACKFILL_STATES, default="idle")
+    pages_total = models.PositiveIntegerField(default=0)
+    pages_done = models.PositiveIntegerField(default=0)
+    deals_added = models.PositiveIntegerField(default=0)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    error = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def get(cls) -> "Backfill":
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
 class CollectorStatus(models.Model):
     """One row: what the live collector last did."""
 

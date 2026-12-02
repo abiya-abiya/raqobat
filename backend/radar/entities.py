@@ -483,16 +483,19 @@ class SearchView(APIView):
 
 
 class CartelsView(APIView):
-    """Possible cartels: all markets, or one with ?market=code."""
+    """Possible cartels: all markets, or one with ?market=code; ?days= is the window in trading days."""
 
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
         from .cartels import all_cartels, market_cartels
+        from .structure import WINDOW_DAYS
+        from .views import period_days
 
+        days = period_days(request, WINDOW_DAYS, hi=365)
         code = request.query_params.get("market")
         if code:
             mk = m.Market.objects.filter(code=code).first()
-            items = market_cartels(mk) if mk else []
+            items = market_cartels(mk, days) if mk else []
         else:
-            items = all_cartels()
-        return Response({"items": items})
+            items = all_cartels(days)
+        return Response({"items": items, "days": days})

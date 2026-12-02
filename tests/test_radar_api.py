@@ -139,3 +139,19 @@ def test_summary_is_a_draft_until_something_is_confirmed(api):
     api.post(f"/api/radar/signals/{sid}/review", {"decision": "confirmed", "note": ""}, format="json")
     r = api.get("/api/radar/markets/lpg/summary").json()
     assert r["draft"] is False and r["signals"] == [sid]
+
+
+def test_market_detail_period_comes_from_local_db(api):
+    full = api.get("/api/radar/markets/lpg").json()
+    short = api.get("/api/radar/markets/lpg", {"days": 30}).json()
+    assert len(short["days"]) == 30 and short["days"][-1] == full["days"][-1]
+    assert all(len(v) == 30 for v in short["price"].values())
+    assert short["period_days"] == 30 and full["period_days"] == 120
+    assert len(api.get("/api/radar/markets/lpg", {"days": 9999}).json()["days"]) == len(full["days"])  # clamped, all there is
+    assert api.get("/api/radar/markets/lpg", {"days": "x"}).json()["period_days"] == 120
+
+
+def test_cartels_period_param(api):
+    r = api.get("/api/radar/cartels", {"days": 7}).json()
+    assert r["days"] == 7
+    assert all(g["window_days"] <= 7 for g in r["items"])

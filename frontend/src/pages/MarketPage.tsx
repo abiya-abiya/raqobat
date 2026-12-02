@@ -1,3 +1,4 @@
+import clsx from "clsx";
 /* One market: its charts beside the signal list, where the inspector decides. The links map
    (articles, signals, sellers) and the printable report open from the header as views of their own.
    The view and the selected signal live in the URL, so a link opens the same view. */
@@ -13,6 +14,7 @@ import { TodayPrices } from "../components/radar/TodayPrices";
 import { MarketReport } from "../components/radar/MarketReport";
 import { PriceChart, RetailChart, VolumeChart } from "../components/radar/MarketCharts";
 import { SignalList, sortSignals } from "../components/radar/SignalList";
+import { MARKET_PERIODS, PeriodPicker } from "../components/radar/PeriodPicker";
 import { useStartCase } from "../components/tergov/useStartCase";
 import { Button, ErrorNote, Spinner } from "../components/ui";
 import { api } from "../lib/api";
@@ -37,7 +39,12 @@ export function MarketPage() {
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab = (VIEWS.find((k) => k === params.get("tab")) ?? "charts") as Tab;
-  const market = useQuery({ queryKey: ["radar", "market", code], queryFn: () => api.radar.market(code) });
+  const span = MARKET_PERIODS.find((o) => o.days === Number(params.get("davr")))?.days ?? 120;
+  const market = useQuery({
+    queryKey: ["radar", "market", code, span],
+    queryFn: () => api.radar.market(code, span),
+    placeholderData: (prev) => prev,
+  });
   const overview = useQuery({ queryKey: ["radar", "overview"], queryFn: api.radar.overview });
   const affiliations = useQuery({ queryKey: ["radar", "affiliations", code], queryFn: () => api.radar.affiliations(code) });
   const [busy, setBusy] = useState<Set<string>>(new Set());
@@ -69,7 +76,7 @@ export function MarketPage() {
   /** Puts a changed signal into the cached market at once; the rest refreshes in the background. */
   const patch = useCallback(
     (updated: RadarSignal) => {
-      qc.setQueryData<RadarMarketDetail>(["radar", "market", code], (old) => (old ? { ...old, signals: old.signals.map((s) => (s.id === updated.id ? updated : s)) } : old));
+      qc.setQueryData<RadarMarketDetail>(["radar", "market", code, span], (old) => (old ? { ...old, signals: old.signals.map((s) => (s.id === updated.id ? updated : s)) } : old));
       qc.invalidateQueries({ queryKey: ["radar", "overview"] });
       qc.invalidateQueries({ queryKey: ["radar", "stats"] });
       qc.invalidateQueries({ queryKey: ["radar", "summary", code] });
@@ -195,6 +202,23 @@ export function MarketPage() {
                   <TodayPrices detail={detail} />
                 ) : (
                   <>
+                    <PeriodPicker
+                      value={span}
+                      options={MARKET_PERIODS}
+                      label="Davr (savdo kunlari)"
+                      onChange={(d) =>
+                        setParams(
+                          (p) => {
+                            const out = new URLSearchParams(p);
+                            if (d === 120) out.delete("davr");
+                            else out.set("davr", String(d));
+                            return out;
+                          },
+                          { replace: true },
+                        )
+                      }
+                      className={clsx("-mb-3", market.isFetching && "opacity-60")}
+                    />
                     <section className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-5">
                       <PriceChart detail={detail} selected={selected} onSelect={select} />
                     </section>

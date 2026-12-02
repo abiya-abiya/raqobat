@@ -8,6 +8,8 @@ from __future__ import annotations
 import gzip
 import hashlib
 import logging
+import threading
+import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -105,3 +107,85 @@ def collect_once(get: Callable[[str], bytes] = fetch.polite_get, now: datetime |
         status.last_ok_at = now
     status.save()
     return out
+
+
+BACKFILL_PAUSE = 6.0  # seconds between pages: polite to a public site
+BACKFILL_MAX_PAGES = 40
+STALE_AFTER = 600  # a "running" row not touched for this long was left by a stopped server
+
+
+def backfill_deals(
+    max_pages: int = 20,
+    pause: float = BACKFILL_PAUSE,
+    get: Callable[[str], bytes] = fetch.polite_get,
+    sleep: Callable[[float], None] = time.sleep,
+    now: datetime | None = None,
+) -> dict:
+    """Load older deal pages (2..max_pages) into the local database, archiving each raw page like the live
+    collector does. Stops at the first page without rows. Everything read stays, an error included."""
+    b = m.Backfill.get()
+    b.state, b.pages_total, b.pages_done, b.deals_added = "running", max(0, max_pages - 1), 0, 0
+    b.started_at, b.finished_at, b.error = now or timezone.now(), None, ""
+    b.save()
+    out = {"pages": 0, "deals": 0, "ok": True, "error": None}
+    for page in range(2, max_pages + 1):
+        if page > 2:
+            sleep(pause)
+        url = fetch.deals_page_url(page)
+        try:
+            body = get(url)
+            snap, fresh = _archive(url, body, now or timezone.now())
+            rows = uzex.parse_deals(body.decode("utf-8", errors="replace"))
+            added = ingest_deals(rows) if fresh else 0
+            if fresh:
+                snap.rows = len(rows)
+                snap.save(update_fields=["rows"])
+        except Exception as exc:  # keep what was read; the inspector sees the reason
+            log.warning("radar backfill page %d failed: %s", page, exc)
+            out["ok"], out["error"] = False, f"page {page}: {type(exc).__name__}: {exc}"[:300]
+            break
+        out["pages"] += 1
+        out["deals"] += added
+        b.pages_done, b.deals_added = out["pages"], out["deals"]
+        b.save(update_fields=["pages_done", "deals_added", "updated_at"])
+        if not rows:
+            break
+    b.state = "done" if out["ok"] else "error"
+    b.error = out["error"] or ""
+    b.finished_at = timezone.now()
+    b.save()
+    return out
+
+
+def backfill_running() -> bool:
+    b = m.Backfill.get()
+    return b.state == "running" and (timezone.now() - b.updated_at).total_seconds() < STALE_AFTER
+
+
+_backfill_lock = threading.Lock()
+
+
+def start_backfill(pages: int) -> bool:
+    """Run a backfill in a background thread, then rescan; False when one is already running."""
+    with _backfill_lock:
+        if backfill_running():
+            return False
+        m.Backfill.objects.update_or_create(pk=1, defaults={"state": "running", "pages_total": max(0, pages - 1), "pages_done": 0, "deals_added": 0, "error": "", "started_at": timezone.now(), "finished_at": None})
+
+    def run():
+        from django.db import connection
+
+        try:
+            res = backfill_deals(pages)
+            if res["deals"]:
+                from .scan import scan_all
+
+                scan_all()
+        except Exception as exc:  # the thread must leave a readable state behind
+            log.exception("radar backfill failed")
+            m.Backfill.objects.filter(pk=1).update(state="error", error=str(exc)[:300], finished_at=timezone.now())
+        finally:
+            connection.close()
+
+    threading.Thread(target=run, name="radar-backfill", daemon=True).start()
+    return True

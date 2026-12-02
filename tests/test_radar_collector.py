@@ -118,3 +118,67 @@ def test_in_trading_hours():
     assert not in_trading_hours(datetime(2026, 12, 5, 10, 0, tzinfo=TZ))  # Saturday
     assert not in_trading_hours(datetime(2026, 12, 1, 20, 0, tzinfo=TZ))
     assert in_trading_hours(datetime(2026, 12, 1, 5, 0, tzinfo=ZoneInfo("UTC")))  # 10:00 in Tashkent
+
+
+def _empty_deals() -> bytes:
+    import re
+
+    html = (FIX / "uzex_deals.html").read_text(encoding="utf-8")
+    return re.sub(r"<tr[^>]*>(?:(?!</tr>).)*?<td.*?</tr>", "", html, flags=re.S).encode()
+
+
+def test_backfill_reads_older_deal_pages_until_an_empty_one():
+    from radar import models as m
+    from radar.collector import backfill_deals
+
+    asked, slept = [], []
+    pages = {fetch.deals_page_url(2): (FIX / "uzex_deals.html").read_bytes(), fetch.deals_page_url(3): _empty_deals()}
+
+    def get(url):
+        asked.append(url)
+        return pages[url]
+
+    res = backfill_deals(max_pages=10, pause=6.0, get=get, sleep=slept.append, now=NOW)
+    assert asked == [fetch.deals_page_url(2), fetch.deals_page_url(3)]
+    assert slept == [6.0]  # a pause between pages, none after the last
+    assert res["deals"] == 6 and res["pages"] == 2 and res["ok"]
+    b = m.Backfill.get()
+    assert b.state == "done" and b.deals_added == 6 and b.pages_done == 2 and b.finished_at is not None
+    assert m.Snapshot.objects.filter(url=fetch.deals_page_url(2)).exists()
+
+
+def test_backfill_stops_on_error_and_keeps_what_it_read():
+    from radar import models as m
+    from radar.collector import backfill_deals
+
+    def get(url):
+        if url == fetch.deals_page_url(3):
+            raise httpx.HTTPStatusError("500", request=httpx.Request("GET", url), response=httpx.Response(500))
+        return (FIX / "uzex_deals.html").read_bytes()
+
+    res = backfill_deals(max_pages=5, pause=0, get=get, sleep=lambda s: None, now=NOW)
+    assert not res["ok"] and res["deals"] == 6
+    b = m.Backfill.get()
+    assert b.state == "error" and "500" in b.error and m.DealRow.objects.count() == 6
+
+
+def test_deal_pages_are_on_the_allow_list():
+    assert fetch.allowed(fetch.deals_page_url(7))
+
+
+def test_backfill_api_reports_local_data_and_refuses_a_second_run(monkeypatch):
+    from rest_framework.test import APIClient
+
+    from radar import models as m
+    from radar.collector import collect_once
+
+    collect_once(_pages(), NOW)
+    api = APIClient()
+    r = api.get("/api/radar/backfill").json()
+    assert r["state"] == "idle" and r["data"]["deals"]["count"] == 6 and r["data"]["lots"]["days"] >= 1
+    started = []
+    monkeypatch.setattr("radar.views.start_backfill", lambda pages: started.append(pages) or True)
+    assert api.post("/api/radar/backfill", {"pages": 5}, format="json").status_code == 202 and started == [5]
+    monkeypatch.setattr("radar.views.start_backfill", lambda pages: False)
+    assert api.post("/api/radar/backfill", {"pages": 5}, format="json").status_code == 409
+    assert api.post("/api/radar/backfill", {"pages": 0}, format="json").status_code == 400

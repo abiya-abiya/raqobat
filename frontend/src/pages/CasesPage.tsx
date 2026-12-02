@@ -16,7 +16,7 @@ const SHOWN = 6;
 
 /** Groups of sellers in one market at one price: each can open a case with its members already on the board. */
 function PossibleCartels() {
-  const q = useQuery({ queryKey: ["cartels"], queryFn: () => api.radar.cartels(), staleTime: 60_000 });
+  const q = useQuery({ queryKey: ["cartels", 30], queryFn: () => api.radar.cartels(undefined, 30), staleTime: 60_000 });
   const { start, pendingRef } = useStartCase();
   const items = q.data?.items ?? [];
   if (q.isPending || q.isError || items.length === 0) return null;

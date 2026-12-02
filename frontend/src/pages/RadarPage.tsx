@@ -11,6 +11,7 @@ import { RiskMeter } from "../components/charts/RiskMeter";
 import { Sparkline } from "../components/charts/Sparkline";
 import { compact, signedPct } from "../components/charts/scale";
 import { DialogShell } from "../components/LibraryDialogs";
+import { DataDialog, DataIcon } from "../components/radar/DataDialog";
 import { RadarHeader } from "../components/radar/RadarHeader";
 import { Button, EmptyState, ErrorNote, Field, Input, Select, Spinner } from "../components/ui";
 import { api } from "../lib/api";
@@ -274,6 +275,7 @@ export function RadarPage() {
   const [group, setGroup] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [simOpen, setSimOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
 
   const scan = useMutation({
     mutationFn: api.radar.scan,
@@ -318,6 +320,9 @@ export function RadarPage() {
                 Simulyatsiya
               </Button>
             )}
+            <Button variant="ghost" size="sm" icon={<DataIcon className="size-4" aria-hidden />} onClick={() => setDataOpen(true)}>
+              Maʼlumotlar
+            </Button>
             <Button variant="outline" size="sm" loading={scan.isPending} icon={<RefreshCw className="size-4" aria-hidden />} onClick={() => scan.mutate()}>
               Qayta tekşiriş
             </Button>
@@ -399,6 +404,7 @@ export function RadarPage() {
         </section>
       )}
 
+      <DataDialog open={dataOpen} onOpenChange={setDataOpen} />
       {data?.live.demo && <SimulateDialog open={simOpen} onOpenChange={setSimOpen} markets={markets} />}
     </>
   );

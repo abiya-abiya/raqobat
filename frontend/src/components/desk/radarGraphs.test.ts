@@ -30,6 +30,7 @@ function signal(id: number, refs: string[], sellers: number[], extra: Partial<Ra
 function detail(signals: RadarSignal[]): RadarMarketDetail {
   return {
     market: { code: "lpg", title: "Suyultirilgan gaz", group: "fuel", unit: "tonna", auto: false, synthetic_share: 1, last_price: 1, change_7d: 0, change_30d: 0, spark: [], risk: 0.9, signals_open: signals.length, retail: false },
+    period_days: 120,
     days: [],
     sellers: [1, 2, 3].map((id) => ({ id, name: `Namuna ${id}`, synthetic: true, simulated: false, share: 0.3, change_30d: 0.1, group: id < 3 ? "g1" : null })),
     price: {},

@@ -1,5 +1,6 @@
 import type {
   Cartel,
+  RadarBackfill,
   Case,
   CasePatch,
   CaseSummary,
@@ -54,7 +55,7 @@ export const urls = {
     stats: () => "/api/radar/stats",
     scan: () => "/api/radar/scan",
     simulate: () => "/api/radar/simulate",
-    market: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}`,
+    market: (code: string, days?: number) => `/api/radar/markets/${encodeURIComponent(code)}${days ? `?days=${days}` : ""}`,
     affiliations: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/affiliations`,
     memo: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/memo.docx`,
     summary: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/summary`,
@@ -67,7 +68,13 @@ export const urls = {
     expand: (kind: EntityKind, ref: string, rel: string) =>
       `/api/radar/entities/${kind}/${encodeURIComponent(ref)}/expand/${rel}`,
     search: (q: string) => `/api/radar/search?q=${encodeURIComponent(q)}`,
-    cartels: (market?: string) => `/api/radar/cartels${market ? `?market=${encodeURIComponent(market)}` : ""}`,
+    cartels: (market?: string, days?: number) => {
+      const q = new URLSearchParams();
+      if (market) q.set("market", market);
+      if (days) q.set("days", String(days));
+      return `/api/radar/cartels${q.size ? `?${q}` : ""}`;
+    },
+    backfill: () => "/api/radar/backfill",
   },
 };
 
@@ -147,7 +154,8 @@ export const api = {
   radar: {
     overview: () => request<RadarOverview>(urls.radar.overview()),
     stats: () => request<RadarStats>(urls.radar.stats()),
-    market: (code: string) => request<RadarMarketDetail>(urls.radar.market(code)),
+    /** `days`: the window in trading days, read from the local database (default 120) */
+    market: (code: string, days?: number) => request<RadarMarketDetail>(urls.radar.market(code, days)),
     affiliations: (code: string) => request<RadarAffiliation[]>(urls.radar.affiliations(code)),
     summary: (code: string) => request<{ summary: string; draft: boolean; signals: number[] }>(urls.radar.summary(code)),
     seller: (id: number) => request<RadarSellerDetail>(urls.radar.seller(id)),
@@ -173,6 +181,9 @@ export const api = {
     entity: (kind: EntityKind, ref: string) => request<Entity>(urls.radar.entity(kind, ref)),
     expand: (kind: EntityKind, ref: string, rel: string) => request<Expansion>(urls.radar.expand(kind, ref, rel)),
     search: (q: string) => request<SearchResult>(urls.radar.search(q)),
-    cartels: (market?: string) => request<{ items: Cartel[] }>(urls.radar.cartels(market)),
+    cartels: (market?: string, days?: number) => request<{ items: Cartel[]; days: number }>(urls.radar.cartels(market, days)),
+    backfill: () => request<RadarBackfill>(urls.radar.backfill()),
+    /** Rejects with ApiError 409 while a load is running. */
+    startBackfill: (pages: number) => request<{ started: boolean }>(urls.radar.backfill(), postJson({ pages })),
   },
 };

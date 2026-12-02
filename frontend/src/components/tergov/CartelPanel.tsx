@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import type { Board, Cartel } from "../../lib/types";
 import { full } from "../charts/scale";
+import { CARTEL_PERIODS, PeriodPicker } from "../radar/PeriodPicker";
 import { Spinner } from "../ui";
 import { dragProps } from "./dnd";
 
@@ -17,7 +18,7 @@ export function CartelLine({ g }: { g: Cartel }) {
   return (
     <>
       <p className="text-[12px] text-ink-soft">
-        {g.members.length} sotuvçi · uluş {pct(g.share)} · {g.days} kun bir narxda
+        {g.members.length} sotuvçi · uluş {pct(g.share)} · {g.days} / {g.window_days} kun bir narxda
         {g.price !== null && (
           <>
             {" "}
@@ -34,7 +35,8 @@ export function CartelLine({ g }: { g: Cartel }) {
 }
 
 export function CartelPanel({ board, onPut }: { board: Board; onPut: (ref: string) => void }) {
-  const q = useQuery({ queryKey: ["cartels"], queryFn: () => api.radar.cartels(), staleTime: 60_000 });
+  const [days, setDays] = useState(30);
+  const q = useQuery({ queryKey: ["cartels", days], queryFn: () => api.radar.cartels(undefined, days), staleTime: 60_000, placeholderData: (p) => p });
   const [filter, setFilter] = useState("");
   const onBoard = useMemo(() => new Set(board.nodes.filter((n) => n.kind === "cartel").map((n) => n.ref)), [board.nodes]);
   const items = useMemo(() => {
@@ -48,6 +50,7 @@ export function CartelPanel({ board, onPut }: { board: Board; onPut: (ref: strin
       <p className="text-[12.5px] leading-snug text-ink-soft">
         Bir bozorda bir kunda 3 va undan ortiq sotuvçining narxi ±0,5% içida. 19-modda böyiça belgi, isbot emas.
       </p>
+      <PeriodPicker value={days} options={CARTEL_PERIODS} onChange={setDays} label="Oxirgi" />
       <label className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-faint" aria-hidden />
         <input
