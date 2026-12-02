@@ -56,7 +56,7 @@ def test_one_day_market_has_hhi_fact_and_dominance_flag(world):
     assert [x["law_ref"] for x in e["flags"]] == ["competition:13"]
     assert "Namuna A" in e["flags"][0]["label"]
     rels = {x["rel"]: x["count"] for x in e["expand"]}
-    assert rels == {"sellers": 2, "signals": 1}
+    assert rels == {"sellers": 2, "cartels": 0, "signals": 1}
     _uzbek_ok(e)
 
 
@@ -66,7 +66,7 @@ def test_seller_facts_carry_lot_sources(world):
     assert "101" in share["source"]
     assert "90" in share["value"]
     assert [x["law_ref"] for x in e["flags"]] == ["competition:13"]
-    assert {x["rel"]: x["count"] for x in e["expand"]} == {"markets": 1, "signals": 1, "affiliates": 1}
+    assert {x["rel"]: x["count"] for x in e["expand"]} == {"markets": 1, "cartels": 0, "signals": 1, "affiliates": 1}
     assert e["link"] == f"/radar/sotuvchi/{world['a'].id}"
     _uzbek_ok(e)
 

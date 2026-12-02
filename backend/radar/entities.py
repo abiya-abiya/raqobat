@@ -20,7 +20,7 @@ from ziyrak.market import screens
 from . import models as m
 from .structure import DOMINANCE_LAW, market_structure
 
-KINDS = ("market", "seller", "signal", "law")
+KINDS = ("market", "seller", "signal", "law", "cartel")
 
 
 @dataclass
@@ -53,6 +53,16 @@ def find(kind: str, ref: str) -> Found | None:
             return None
         label = screens.KINDS.get(sg.kind, {}).get("label", sg.kind)
         return Found(kind, ref, sg, f"Signal: {label} · {sg.market.title}", sg.synthetic)
+    if kind == "cartel":
+        from .cartels import group_stats, parse_ref
+
+        parsed = parse_ref(ref)
+        mk = m.Market.objects.filter(code=parsed[0]).first() if parsed else None
+        if mk is None or m.Seller.objects.filter(id__in=parsed[1]).count() != len(parsed[1]):
+            return None
+        stats = group_stats(mk, parsed[1])
+        synthetic = mk.lots.filter(synthetic=True).exists() and not mk.lots.filter(synthetic=False).exists()
+        return Found(kind, ref, (mk, stats), f"Ehtimoliy kartel · {mk.title}", synthetic)
     if kind == "law":
         library.ensure_builtin()
         a = library.article(ref)
@@ -181,12 +191,68 @@ def _signal_market(f: Found):
     return [(ref("market", mk.code, mk.title, mk.unit), "bozor")]
 
 
+def _cartel_item(g: dict) -> dict:
+    return ref(
+        "cartel",
+        g["ref"],
+        f"Ehtimoliy kartel · {len(g['members'])} sotuvçi",
+        f"{g['market']['title']} · uluş {pct(g['share'])} · {g['days']} kun",
+    )
+
+
+def _market_cartels(f: Found):
+    from .cartels import market_cartels
+
+    return [(_cartel_item(g), "kartel") for g in market_cartels(f.obj)]
+
+
+def seller_cartels(seller: m.Seller) -> list[dict]:
+    from .cartels import market_cartels
+
+    out = []
+    for mk in m.Market.objects.filter(lots__seller=seller).distinct():
+        out.extend(g for g in market_cartels(mk) if any(x["id"] == seller.id for x in g["members"]))
+    return out
+
+
+def _seller_cartels(f: Found):
+    return [(_cartel_item(g), "kartel aʼzosi") for g in seller_cartels(f.obj)]
+
+
+def _cartel_members(f: Found):
+    _, g = f.obj
+    return [(ref("seller", x["id"], x["name"], f"uluş {pct(x['share'])}"), "bir narx") for x in g["members"]]
+
+
+def _cartel_market(f: Found):
+    mk, _ = f.obj
+    return [(ref("market", mk.code, mk.title, mk.unit), "bozor")]
+
+
+def _cartel_laws(f: Found):
+    from .cartels import CARTEL_LAW
+
+    library.ensure_builtin()
+    a = library.article(CARTEL_LAW)
+    return [(ref("law", CARTEL_LAW, law_ref_label(CARTEL_LAW), a.title if a else ""), "modda")]
+
+
 RELATIONS = {
-    "market": {"sellers": ("Bozordagi sotuvçilar", _market_sellers), "signals": ("Bozor signallari", _market_signals)},
+    "market": {
+        "sellers": ("Bozordagi sotuvçilar", _market_sellers),
+        "cartels": ("Ehtimoliy kartellar", _market_cartels),
+        "signals": ("Bozor signallari", _market_signals),
+    },
     "seller": {
         "markets": ("Sotuvçining bozorlari", _seller_markets),
+        "cartels": ("Ehtimoliy kartellar", _seller_cartels),
         "signals": ("Sotuvçi signallari", _seller_signals),
         "affiliates": ("Aloqador şaxslar", _seller_affiliates),
+    },
+    "cartel": {
+        "members": ("Kartel aʼzolari", _cartel_members),
+        "market": ("Kartel bozori", _cartel_market),
+        "laws": ("Qonun moddasi", _cartel_laws),
     },
     "signal": {
         "sellers": ("Signaldagi sotuvçilar", _signal_sellers),
@@ -251,6 +317,16 @@ def _seller_facts(f: Found) -> tuple[str, list, list]:
         facts.append(fact(f"Uluş: {mk.title}", value, lots_source(row["lots"]), tone))
         if row["id"] in st["dominant"]:
             flags.append(dominance_flag(mk.title, s.name, row["share"]))
+    for g in seller_cartels(s)[:4]:
+        others = len(g["members"]) - 1
+        facts.append(
+            fact(
+                f"Ehtimoliy kartel: {g['market']['title']}",
+                f"yana {others} sotuvçi bilan bir narx, {g['days']} kun",
+                _cartel_source(g),
+                "red",
+            )
+        )
     facts.append(fact("Bozorlar soni", str(len(rows))))
     facts.append(fact("Oçiq signallar", str(s.signals.filter(decision="pending").count())))
     if s.tin:
@@ -273,18 +349,57 @@ def _signal_facts(f: Found) -> tuple[str, list, list]:
     return f"Signal · {s.market.title}", facts, flags
 
 
+def _cartel_source(g: dict) -> str | None:
+    lots = g["lots"]
+    if not lots:
+        return None
+    ids = ", ".join(f"#{x['lot_id']}" for x in lots[:4])
+    more = f" va yana {len(lots) - 4}" if len(lots) > 4 else ""
+    return f"UZEX lotlari {ids}{more}, {day(lots[0]['day'])}"
+
+
+def _cartel_facts(f: Found) -> tuple[str, list, list]:
+    mk, g = f.obj
+    unit = mk.unit or "birlik"
+    n = len(g["members"])
+    facts = [
+        fact("Aʼzolar", f"{n} sotuvçi", None),
+        fact("Umumiy uluş", pct(g["share"]), f"Taklif uluşlari, {g['window_days']} savdo kuni"),
+    ]
+    if g["price"] is not None:
+        facts.append(
+            fact(
+                "Narx",
+                f"{num(g['price'])} söm / {unit}, farq {pct(g['spread'])}",
+                _cartel_source(g),
+                "red" if g["days"] else "plain",
+            )
+        )
+    facts.append(fact("Bir narxda", f"{g['days']} kun, {g['window_days']} savdo kunidan", "Narxlar ±0,5% ichida, kamida 3 sotuvçi"))
+    if g["all_sellers"]:
+        facts.append(fact("Eʼtibor", "Bozordagi barça sotuvçilar bir narxda: narx davlat tomonidan tartibga solingan bölişi mumkin"))
+    facts.append(
+        fact("Ehtiyot", "Bir xil narx kelişuvsiz ham bölişi mumkin: birja boşlanğiç narxi, tartibga solingan narx yoki umumiy xarajat.")
+    )
+    flags = []
+    if g["days"]:
+        flags.append({"label": "Kelişuv yoki muvofiqlaştirilgan harakat belgisi: bir bozorda bir narx", "law_ref": g["law_ref"]})
+    return f"{n} sotuvçi · uluş {pct(g['share'])}", facts, flags
+
+
 def _law_facts(f: Found) -> tuple[str, list, list]:
     a = f.obj
     text = a.text if len(a.text) <= 280 else a.text[:279].rstrip() + "…"
     return "Qonun moddasi", [fact("Modda", a.title, a.act or None), fact("Matn", text, a.source or None)], []
 
 
-FACTS = {"market": _market_facts, "seller": _seller_facts, "signal": _signal_facts, "law": _law_facts}
+FACTS = {"market": _market_facts, "seller": _seller_facts, "signal": _signal_facts, "law": _law_facts, "cartel": _cartel_facts}
 LINKS = {
     "market": lambda f: f"/radar/bozor/{f.ref}",
     "seller": lambda f: f"/radar/sotuvchi/{f.ref}",
     "signal": lambda f: f"/radar/bozor/{f.obj.market_id}",
     "law": lambda f: None,
+    "cartel": lambda f: f"/radar/bozor/{f.obj[0].code}",
 }
 
 

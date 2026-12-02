@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import models as m
-from .entities import find
+from .entities import EXPAND_CAP, RELATIONS, find, node_id
 
 STATUSES = {k for k, _ in m.CASE_STATUSES}
 
@@ -32,6 +32,28 @@ def case_json(c: m.Case, board: bool = True) -> dict:
     return out
 
 
+COLUMN = 380  # a seeded relation's cards stand in a column this far from the first card
+ROW = 135
+
+
+def seed_board(f, rels: list) -> dict:
+    """The first card, and for each requested relation its cards in a column, tied by strings."""
+    root = node_id(f.kind, f.ref)
+    nodes = [{"id": root, "kind": f.kind, "ref": f.ref, "x": 0, "y": 0, "pinned": False}]
+    strings, seen = [], {root}
+    columns = [COLUMN, -COLUMN, 2 * COLUMN, -2 * COLUMN]
+    for i, rel in enumerate(r for r in rels if r in RELATIONS[f.kind]):
+        found = RELATIONS[f.kind][rel][1](f)[:EXPAND_CAP]
+        x = columns[i % len(columns)]
+        for j, (item, label) in enumerate(found):
+            nid = node_id(item["kind"], item["ref"])
+            if nid not in seen:
+                seen.add(nid)
+                nodes.append({"id": nid, "kind": item["kind"], "ref": item["ref"], "x": x, "y": round((j - (len(found) - 1) / 2) * ROW), "pinned": False})
+            strings.append({"id": f"s:{root}|{nid}|{label}", "a": root, "b": nid, "label": label})
+    return {"nodes": nodes, "strings": strings, "notes": []}
+
+
 def _valid_board(b) -> bool:
     return isinstance(b, dict) and all(isinstance(b.get(k, []), list) for k in ("nodes", "strings", "notes"))
 
@@ -47,10 +69,7 @@ class CasesView(APIView):
         f = find(kind, ref)
         if f is None:
             return Response({"detail": "topilmadi"}, status=status.HTTP_404_NOT_FOUND)
-        node = {"id": f"{kind}:{ref}", "kind": kind, "ref": ref, "x": 0, "y": 0, "pinned": False}
-        c = m.Case.objects.create(
-            title=f.title[:300], board={"nodes": [node], "strings": [], "notes": []}, synthetic=f.synthetic
-        )
+        c = m.Case.objects.create(title=f.title[:300], board=seed_board(f, request.data.get("with") or []), synthetic=f.synthetic)
         return Response(case_json(c), status=status.HTTP_201_CREATED)
 
 

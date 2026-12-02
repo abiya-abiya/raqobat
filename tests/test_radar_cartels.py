@@ -83,3 +83,58 @@ def test_api_lists_cartels_sorted():
     assert len(r["items"]) == 1 and r["items"][0]["market"]["code"] == "lpg"
     assert APIClient().get("/api/radar/cartels", {"market": "lpg"}).json()["items"][0]["ref"] == r["items"][0]["ref"]
     assert APIClient().get("/api/radar/cartels", {"market": "nope"}).json()["items"] == []
+
+
+@pytest.fixture
+def group():
+    _ingest([_lot("1", "Namuna A", 100.0), _lot("2", "Namuna B", 100.3), _lot("3", "Namuna C", 100.4), _lot("4", "Namuna D", 140.0)])
+    return _cartels()[0]["ref"]
+
+
+def test_cartel_entity_facts_flag_and_expansions(group):
+    from ziyrak.text.alifbo import to_new
+
+    api = APIClient()
+    r = api.get(f"/api/radar/entities/cartel/{group}")
+    assert r.status_code == 200
+    e = r.json()
+    assert e["kind"] == "cartel" and "Ehtimoliy kartel" in e["title"]
+    assert [f["law_ref"] for f in e["flags"]] == ["competition:19"]
+    assert {x["rel"]: x["count"] for x in e["expand"]} == {"members": 3, "market": 1, "laws": 1}
+    share = next(f for f in e["facts"] if f["label"] == "Umumiy uluş")
+    assert share["value"] == "75,0%" and share["source"]
+    for t in [e["title"], e["subtitle"]] + [f["label"] for f in e["facts"]] + [x["label"] for x in e["expand"]] + [x["label"] for x in e["flags"]]:
+        assert to_new(t) == t, t
+    members = api.get(f"/api/radar/entities/cartel/{group}/expand/members").json()
+    assert len(members["items"]) == 3 and {x["label"] for x in members["edges"]} == {"bir narx"}
+
+
+def test_unknown_cartel_404(group):
+    api = APIClient()
+    assert api.get("/api/radar/entities/cartel/lpg~1").status_code == 404
+    assert api.get("/api/radar/entities/cartel/nope~1.2.3").status_code == 404
+    assert api.get("/api/radar/entities/cartel/lpg~999998.999999").status_code == 404
+
+
+def test_market_expands_into_cartels_and_seller_shows_membership(group):
+    from radar import models as m
+
+    api = APIClient()
+    e = api.get("/api/radar/entities/market/lpg").json()
+    assert {x["rel"]: x["count"] for x in e["expand"]}["cartels"] == 1
+    x = api.get("/api/radar/entities/market/lpg/expand/cartels").json()
+    assert x["items"][0]["kind"] == "cartel" and x["edges"][0]["label"] == "kartel"
+    sid = m.Seller.objects.get(name="Namuna A").id
+    s = api.get(f"/api/radar/entities/seller/{sid}").json()
+    assert any(f["label"].startswith("Ehtimoliy kartel") for f in s["facts"])
+    assert {x["rel"]: x["count"] for x in s["expand"]}["cartels"] == 1
+
+
+def test_case_from_cartel_seeds_members_and_market(group):
+    c = APIClient().post("/api/radar/cases", {"kind": "cartel", "ref": group, "with": ["members", "market"]}, format="json").json()
+    kinds = sorted(n["kind"] for n in c["board"]["nodes"])
+    assert kinds == ["cartel", "market", "seller", "seller", "seller"]
+    assert sorted(s["label"] for s in c["board"]["strings"]) == ["bir narx", "bir narx", "bir narx", "bozor"]
+    ids = [n["id"] for n in c["board"]["nodes"]]
+    assert len(set((n["x"], n["y"]) for n in c["board"]["nodes"])) == len(ids)
+    assert "Ehtimoliy kartel" in c["title"]
