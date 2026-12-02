@@ -6,6 +6,8 @@ import clsx from "clsx";
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
+  ChevronUp,
   CloudOff,
   FileDown,
   Loader2,
@@ -104,6 +106,13 @@ function EdgeTab({ side, open, width, onClick, label, dot = false }: { side: "le
       {dot && !open && <span className="size-2 rounded-full bg-saffron" aria-hidden />}
     </button>
   );
+}
+
+/** The save state as one small mark, for the top-bar handle in full screen. */
+function SaveDot({ state }: { state: SaveState }) {
+  if (state === "saving") return <Loader2 className="size-3.5 animate-spin text-ink-faint" aria-label="Saqlanmoqda" />;
+  if (state === "error") return <CloudOff className="size-3.5 text-carmine" aria-label="Saqlanmadi" />;
+  return <Check className="size-3.5 text-turquoise" aria-label="Saqlandi" />;
 }
 
 function Workbench({ initial }: { initial: Case }) {
@@ -257,12 +266,15 @@ function Workbench({ initial }: { initial: Case }) {
     if (max.on) return;
     setLeftOpen(false);
     setRightOpen(false);
+    setTopOpen(false);
   }, [max.on]);
   const [leftTab, setLeftTab] = useState<"board" | "add" | "cartels">("board");
   /** below the lg breakpoint the left pane is a drawer over the board */
   const [leftOpen, setLeftOpen] = useState(false);
   /** full screen: the board takes the whole screen and the card pane slides in from the right on request */
   const [rightOpen, setRightOpen] = useState(false);
+  /** full screen: the top bar hides too and slides down from the top edge on request */
+  const [topOpen, setTopOpen] = useState(false);
 
   const [palette, setPalette] = useState(false);
   const selectedEntity = useEntity(selectedNode?.kind ?? "market", selectedNode?.ref ?? "", selectedNode !== null);
@@ -321,7 +333,30 @@ function Workbench({ initial }: { initial: Case }) {
 
   return (
     <div className={clsx("flex flex-col bg-sheet", max.on ? "fixed inset-0 z-40" : "h-full")}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-sheet px-4 py-2.5 sm:px-6">
+      <div
+        className={clsx(
+          max.on && "absolute inset-x-0 top-0 z-50 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          max.on && (topOpen ? "translate-y-0" : "-translate-y-full"),
+        )}
+      >
+      {max.on && (
+        // the handle hangs under the bar and travels with it
+        <button
+          type="button"
+          onClick={() => setTopOpen((o) => !o)}
+          aria-expanded={topOpen}
+          title={topOpen ? "Yuqori panelni yopiş" : "Yuqori panelni oçiş: iş nomi, holat, qidiruv, xulosa"}
+          className="absolute left-1/2 top-full z-10 flex -translate-x-1/2 items-center gap-2 rounded-b-[10px] bg-sheet px-3 py-1 text-[12px] font-semibold text-ink shadow-lg ring-1 ring-rule hover:bg-porcelain"
+        >
+          {topOpen ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
+          Menyu
+          <SaveDot state={autosave.state} />
+        </button>
+      )}
+      <div
+        className={clsx("flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-sheet px-4 py-2.5 sm:px-6", max.on && "shadow-xl")}
+        inert={max.on && !topOpen}
+      >
         <Link to="/tergov" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-faint hover:text-ink">
           <ArrowLeft className="size-3.5" aria-hidden /> Işlar
         </Link>
@@ -383,6 +418,7 @@ function Workbench({ initial }: { initial: Case }) {
           {memoBusy ? "Tayyorlanmoqda…" : "Xulosa (DOCX)"}
         </button>
         <SaveBadge state={autosave.state} />
+      </div>
       </div>
       <CommandPalette
         open={palette}
