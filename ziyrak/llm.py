@@ -14,6 +14,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from pathlib import Path
 from typing import Protocol
 
@@ -582,17 +583,56 @@ class KeywordLLM(_TemplateProse):
 # ---------------------------------------------------------------- Gemini
 
 
-class GeminiLLM(_PromptLLM):
-    """Same prompts and JSON schemas on Google's Gemini API (google-genai SDK, models.generate_content)."""
+KEY_REST_SECONDS = 60
+# key fingerprint -> monotonic time until which a failed key is tried only after the others.
+# Module level, because the app builds a new GeminiLLM for every request.
+_key_cooldown: dict[str, float] = {}
 
-    def __init__(self, settings, recorder: Recorder | None = None, client=None):
+
+def _fingerprint(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+class GeminiLLM(_PromptLLM):
+    """Same prompts and JSON schemas on Google's Gemini API (google-genai SDK, models.generate_content).
+
+    With several keys (GEMINI_API_KEY, then GEMINI_API_KEY_ZAXIRA) a request that fails on one key, an HTTP 429
+    included, is sent again with the next. A failed key rests for KEY_REST_SECONDS: until then the other keys go
+    first, so a quota limit costs one wasted call, not one per request."""
+
+    def __init__(self, settings, recorder: Recorder | None = None, client=None, clients: list | None = None):
         super().__init__(settings.gemini_model, settings.gemini_model)
         self.recorder = recorder
-        if client is None:
+        keys = list(getattr(settings, "gemini_keys", ()) or [settings.gemini_api_key])
+        if clients is None and client is not None:
+            clients = [client]
+        if clients is None:
             from google import genai
 
-            client = genai.Client(api_key=settings.gemini_api_key)
-        self.client = client
+            clients = [genai.Client(api_key=k) for k in keys]
+        names = [_fingerprint(k) for k in keys] if len(keys) == len(clients) else [f"client-{id(c)}" for c in clients]
+        self._slots = list(zip(names, clients))
+        self.client = clients[0]
+
+    def _generate(self, kind: str, request: dict, config: dict):
+        """Try the keys, resting ones last; the first answer wins."""
+        now = time.monotonic()
+        order = sorted(range(len(self._slots)), key=lambda i: (_key_cooldown.get(self._slots[i][0], 0) > now, i))
+        last: Exception | None = None
+        for n, i in enumerate(order):
+            name, client = self._slots[i]
+            try:
+                response = client.models.generate_content(model=request["model"], contents=request["user"], config=config)
+            except Exception as e:  # the SDK raises its own error tree; any failure moves to the next key
+                last = e
+                _key_cooldown[name] = time.monotonic() + KEY_REST_SECONDS
+                code = getattr(e, "code", None) or getattr(e, "status_code", None)
+                if n + 1 < len(order):
+                    log.warning("Gemini key %d of %d failed (%s %s), trying the next", i + 1, len(order), type(e).__name__, code or "")
+                continue
+            _key_cooldown.pop(name, None)
+            return response
+        raise LLMError(f"{kind}: {type(last).__name__}: {last}") from last
 
     def _call(self, kind: str, key: str, request: dict) -> dict:
         if self.recorder:
@@ -605,10 +645,7 @@ class GeminiLLM(_PromptLLM):
             "response_json_schema": request["schema"],
             "max_output_tokens": request["max_tokens"],
         }
-        try:
-            response = self.client.models.generate_content(model=request["model"], contents=request["user"], config=config)
-        except Exception as e:  # the SDK raises its own error tree; the caller only needs LLMError
-            raise LLMError(f"{kind}: {type(e).__name__}: {e}") from e
+        response = self._generate(kind, request, config)
         text = getattr(response, "text", None)
         if not text:
             raise LLMError(f"{kind}: empty Gemini response")
@@ -636,6 +673,6 @@ def get_llm(settings, run_dir: Path | None = None):
         return KeywordLLM()
     if mode in ("auto", "claude") and settings.anthropic_api_key:
         return ClaudeLLM(settings, cache)
-    if mode in ("auto", "gemini") and getattr(settings, "gemini_api_key", None):
+    if mode in ("auto", "gemini") and getattr(settings, "gemini_keys", None):
         return GeminiLLM(settings, cache)
     return KeywordLLM()

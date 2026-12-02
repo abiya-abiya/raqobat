@@ -33,8 +33,15 @@ class Settings:
     fake_llm: bool = False
     llm: str = "auto"
     gemini_api_key: str | None = None
+    # tried in order after gemini_api_key when a key fails (an error or 429)
+    gemini_backup_keys: tuple[str, ...] = ()
     gemini_model: str = GEMINI_MODEL
     extra: dict = field(default_factory=dict)
+
+    @property
+    def gemini_keys(self) -> tuple[str, ...]:
+        """Every Gemini key, main first, without repeats."""
+        return tuple(dict.fromkeys(k for k in (self.gemini_api_key, *self.gemini_backup_keys) if k))
 
     def path(self, rel: str) -> Path:
         p = Path(rel)
@@ -54,9 +61,15 @@ def get_settings() -> Settings:
         dense=_flag("ZIYRAK_DENSE"),
         fake_llm=_flag("ZIYRAK_FAKE_LLM"),
         llm=_llm_mode(os.environ.get("ZIYRAK_LLM", "auto")),
-        gemini_api_key=os.environ.get("GEMINI_API_KEY") or None,
+        gemini_api_key=_keys("GEMINI_API_KEY")[0] if _keys("GEMINI_API_KEY") else None,
+        gemini_backup_keys=_keys("GEMINI_API_KEY")[1:] + _keys("GEMINI_API_KEY_ZAXIRA"),
         gemini_model=os.environ.get("ZIYRAK_GEMINI_MODEL", GEMINI_MODEL),
     )
+
+
+def _keys(name: str) -> tuple[str, ...]:
+    """A key variable may hold several keys separated by commas."""
+    return tuple(k.strip() for k in os.environ.get(name, "").split(",") if k.strip())
 
 
 def _llm_mode(value: str) -> str:

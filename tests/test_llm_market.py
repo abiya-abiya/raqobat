@@ -108,3 +108,70 @@ def test_scan_uses_live_llm_for_new_signals(tmp_path, settings, db):
         assert len(client.calls) == calls  # nothing moved, nothing re-asked
     finally:
         services.override_llm(None)
+
+
+class QuotaError(Exception):
+    """Like google.genai.errors.ClientError for HTTP 429."""
+
+    code = 429
+
+
+def _two_keys(tmp_path, first_fails=True):
+    from ziyrak import llm as llm_mod
+
+    llm_mod._key_cooldown.clear()
+    a, b = FakeGenai("Birinçi kalit javobi."), FakeGenai("Zaxira kalit javobi.")
+    if first_fails:
+        calls = a.calls
+
+        def quota(**kw):
+            calls.append(kw)
+            raise QuotaError("429 RESOURCE_EXHAUSTED")
+
+        a.models.generate_content = quota
+    s = Settings(gemini_api_key="placeholder-1", gemini_backup_keys=("placeholder-2",), gemini_model="gemini-test")
+    return GeminiLLM(s, None, clients=[a, b]), a, b
+
+
+def test_gemini_switches_to_backup_key_on_429(tmp_path):
+    llm, a, b = _two_keys(tmp_path)
+    assert llm.explain_signal(EVIDENCE, "Parallel narx", [LAW], TEMPLATE) == "Zaxira kalit javobi."
+    assert len(a.calls) == 1 and len(b.calls) == 1
+
+
+def test_failed_key_rests_so_next_request_goes_to_backup_first(tmp_path):
+    llm, a, b = _two_keys(tmp_path)
+    llm.explain_signal(EVIDENCE, "Parallel narx", [LAW], TEMPLATE)
+    # a new instance, as the app makes one per request, still remembers the resting key
+    s = Settings(gemini_api_key="placeholder-1", gemini_backup_keys=("placeholder-2",), gemini_model="gemini-test")
+    again = GeminiLLM(s, None, clients=[a, b])
+    assert again.report_summary("Gaz", [{"kind_label": "Parallel narx", "decision": "confirmed"}]) == "Zaxira kalit javobi."
+    assert len(a.calls) == 1 and len(b.calls) == 2
+
+
+def test_first_key_used_while_healthy(tmp_path):
+    llm, a, b = _two_keys(tmp_path, first_fails=False)
+    assert llm.explain_signal(EVIDENCE, "Parallel narx", [LAW], TEMPLATE) == "Birinçi kalit javobi."
+    assert len(b.calls) == 0
+
+
+def test_all_keys_failing_falls_back_to_template(tmp_path):
+    llm, a, b = _two_keys(tmp_path)
+
+    def boom(**kw):
+        raise RuntimeError("down")
+
+    b.models.generate_content = boom
+    assert llm.explain_signal(EVIDENCE, "Parallel narx", [LAW], TEMPLATE) == TEMPLATE
+
+
+def test_settings_read_backup_key(monkeypatch):
+    from ziyrak.config import get_settings
+
+    monkeypatch.setenv("GEMINI_API_KEY", "placeholder-1")
+    monkeypatch.setenv("GEMINI_API_KEY_ZAXIRA", "placeholder-2, placeholder-1")
+    get_settings.cache_clear()
+    try:
+        assert get_settings().gemini_keys == ("placeholder-1", "placeholder-2")
+    finally:
+        get_settings.cache_clear()
