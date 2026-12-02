@@ -2,15 +2,17 @@
    so a large board never needs hunting. */
 import clsx from "clsx";
 import { StickyNote } from "lucide-react";
-import type { Board, BoardNode, EntityKind } from "../../lib/types";
-import { KIND_PLURAL } from "./labels";
+import type { Board, BoardKind, BoardNode } from "../../lib/types";
+import { CUSTOM_LABEL, KIND_PLURAL } from "./labels";
 import { useEntity } from "./useEntity";
 
-const ORDER: EntityKind[] = ["market", "seller", "signal", "law"];
+const ORDER: BoardKind[] = ["cartel", "market", "seller", "signal", "law", "custom"];
 
 function Item({ node, active, onFocus }: { node: BoardNode; active: boolean; onFocus: (id: string) => void }) {
   const q = useEntity(node.kind, node.ref);
   const flagged = (q.data?.flags.length ?? 0) > 0 && node.kind !== "signal";
+  const title =
+    node.kind === "custom" ? `${CUSTOM_LABEL[node.ctype ?? "fact"]}: ${node.title || "nomsiz"}` : (q.data?.title ?? (q.isError ? "topilmadi" : "…"));
   return (
     <li>
       <button
@@ -22,7 +24,7 @@ function Item({ node, active, onFocus }: { node: BoardNode; active: boolean; onF
         )}
       >
         <span className={clsx("size-2 shrink-0 rounded-full", flagged ? "bg-[#ff6b5e]" : "bg-rule-strong")} aria-hidden />
-        <span className="line-clamp-2">{q.data?.title ?? (q.isError ? "topilmadi" : "…")}</span>
+        <span className="line-clamp-2">{title}</span>
       </button>
     </li>
   );

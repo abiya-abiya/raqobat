@@ -1,4 +1,5 @@
 import type {
+  Cartel,
   Case,
   CasePatch,
   CaseSummary,
@@ -66,6 +67,7 @@ export const urls = {
     expand: (kind: EntityKind, ref: string, rel: string) =>
       `/api/radar/entities/${kind}/${encodeURIComponent(ref)}/expand/${rel}`,
     search: (q: string) => `/api/radar/search?q=${encodeURIComponent(q)}`,
+    cartels: (market?: string) => `/api/radar/cartels${market ? `?market=${encodeURIComponent(market)}` : ""}`,
   },
 };
 
@@ -157,7 +159,8 @@ export const api = {
       request<{ market: string; sellers: string[]; signals: number }>(urls.radar.simulate(), postJson({ market, members, jump })),
     clearSimulation: () => request<{ removed: number }>(urls.radar.simulate(), { method: "DELETE" }),
     cases: () => request<CaseSummary[]>(urls.radar.cases()),
-    createCase: (first: { kind: EntityKind; ref: string }) => request<Case>(urls.radar.cases(), postJson(first)),
+    /** `with`: relations of the first card to put on the board too, e.g. ["members", "market"] for a cartel */
+    createCase: (first: { kind: EntityKind; ref: string; with?: string[] }) => request<Case>(urls.radar.cases(), postJson(first)),
     getCase: (id: number) => request<Case>(urls.radar.case(id)),
     /** Rejects with ApiError status 409 when `version` is no longer the stored one. */
     patchCase: (id: number, body: CasePatch) =>
@@ -170,5 +173,6 @@ export const api = {
     entity: (kind: EntityKind, ref: string) => request<Entity>(urls.radar.entity(kind, ref)),
     expand: (kind: EntityKind, ref: string, rel: string) => request<Expansion>(urls.radar.expand(kind, ref, rel)),
     search: (q: string) => request<SearchResult>(urls.radar.search(q)),
+    cartels: (market?: string) => request<{ items: Cartel[] }>(urls.radar.cartels(market)),
   },
 };

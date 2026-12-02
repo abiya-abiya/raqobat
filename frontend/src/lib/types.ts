@@ -294,16 +294,23 @@ export interface RadarStats {
 
 // --- investigation workbench (Tergov stoli) ---
 
-export type EntityKind = "market" | "seller" | "signal" | "law";
+export type EntityKind = "market" | "seller" | "signal" | "law" | "cartel";
+/** a card the inspector makes: kept on the board only, no server entity behind it */
+export type CustomType = "person" | "address" | "document" | "fact";
+export type BoardKind = EntityKind | "custom";
 export type CaseStatus = "open" | "review" | "closed";
 
 export interface BoardNode {
   id: string; // `${kind}:${ref}`
-  kind: EntityKind;
+  kind: BoardKind;
   ref: string;
   x: number;
   y: number;
   pinned: boolean;
+  /** own cards (kind "custom") only */
+  title?: string;
+  text?: string;
+  ctype?: CustomType;
 }
 
 export interface BoardString {
@@ -401,4 +408,26 @@ export interface SearchResult {
   markets: EntityRef[];
   sellers: EntityRef[];
   laws: EntityRef[];
+}
+
+export interface CartelMember {
+  id: number;
+  name: string;
+  share: number;
+  price: number | null;
+}
+
+export interface Cartel {
+  ref: string;
+  market: { code: string; title: string; unit: string };
+  members: CartelMember[];
+  share: number;
+  price: number | null;
+  spread: number;
+  day: string | null;
+  days: number;
+  window_days: number;
+  all_sellers: boolean;
+  lots: { lot_id: string; day: string; seller: string; unit_price: number }[];
+  law_ref: string;
 }

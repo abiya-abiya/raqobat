@@ -11,14 +11,17 @@ import {
 } from "@xyflow/react";
 import type { Connection, Edge, Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import clsx from "clsx";
 import { Maximize2, StickyNote, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
-import type { Board } from "../../lib/types";
+import type { Board, EntityKind } from "../../lib/types";
 import { CanvasBackdrop } from "../flow/CanvasBackdrop";
 import { addString, moveNode, removeNode, removeNote, removeString, updateNote } from "./board";
 import { cardTypes } from "./cards";
-import type { EntityNodeData, NoteNodeData } from "./cards";
+import type { CustomNodeData, EntityNodeData, NoteNodeData } from "./cards";
+import { DND_TYPE, readDrop } from "./dnd";
+import type { DropPayload } from "./dnd";
 import { BoardContext } from "./context";
 import type { BoardActions } from "./context";
 import { isTyping } from "./keys";
@@ -35,6 +38,7 @@ export function BoardCanvas({
   onSelect,
   onChange,
   onAddNote,
+  onDropItem,
   wrapRef,
 }: {
   board: Board;
@@ -42,11 +46,14 @@ export function BoardCanvas({
   onSelect: (id: string | null) => void;
   onChange: (next: Board) => void;
   onAddNote: () => void;
+  /** something dragged in from the left pane, dropped at a board position (top-left of the card) */
+  onDropItem: (payload: DropPayload, at: { x: number; y: number }) => void;
   wrapRef: RefObject<HTMLDivElement | null>;
 }) {
   const flow = useReactFlow();
   const [edgeSel, setEdgeSel] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [dropping, setDropping] = useState(false);
   const boardRef = useRef(board);
   boardRef.current = board;
 
@@ -62,15 +69,24 @@ export function BoardCanvas({
 
   const derived = useMemo<Node[]>(
     () => [
-      ...board.nodes.map(
-        (n): Node<EntityNodeData, "entity"> => ({
-          id: n.id,
-          type: "entity",
-          position: { x: n.x, y: n.y },
-          data: { kind: n.kind, ref: n.ref, pinned: n.pinned },
-          draggable: !n.pinned,
-          selected: n.id === selected,
-        }),
+      ...board.nodes.map((n): Node<EntityNodeData, "entity"> | Node<CustomNodeData, "custom"> =>
+        n.kind === "custom"
+          ? {
+              id: n.id,
+              type: "custom",
+              position: { x: n.x, y: n.y },
+              data: { title: n.title ?? "", text: n.text ?? "", ctype: n.ctype ?? "fact", pinned: n.pinned },
+              draggable: !n.pinned,
+              selected: n.id === selected,
+            }
+          : {
+              id: n.id,
+              type: "entity",
+              position: { x: n.x, y: n.y },
+              data: { kind: n.kind as EntityKind, ref: n.ref, pinned: n.pinned },
+              draggable: !n.pinned,
+              selected: n.id === selected,
+            },
       ),
       ...board.notes.map(
         (n): Node<NoteNodeData, "note"> => ({
@@ -165,7 +181,27 @@ export function BoardCanvas({
 
   return (
     <BoardContext.Provider value={actions}>
-      <div ref={wrapRef} className="desk-canvas relative h-full w-full overflow-hidden">
+      <div
+        ref={wrapRef}
+        className={clsx("desk-canvas relative h-full w-full overflow-hidden", dropping && "outline outline-[3px] -outline-offset-[3px] outline-saffron")}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(DND_TYPE)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+          setDropping(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDropping(false);
+        }}
+        onDrop={(e) => {
+          setDropping(false);
+          const payload = readDrop(e);
+          if (!payload) return;
+          e.preventDefault();
+          const p = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+          onDropItem(payload, { x: p.x - 120, y: p.y - 40 });
+        }}
+      >
         <CanvasBackdrop />
         <ReactFlow
           nodes={nodes}
@@ -236,7 +272,11 @@ export function BoardCanvas({
             nodeColor={(n) =>
               n.type === "note"
                 ? "#ffe58f"
-                : (n.data as EntityNodeData).kind === "market"
+                : n.type === "custom"
+                  ? "#fbfaf6"
+                  : (n.data as EntityNodeData).kind === "cartel"
+                    ? "#c084fc"
+                    : (n.data as EntityNodeData).kind === "market"
                   ? "#f4f1e8"
                   : (n.data as EntityNodeData).kind === "signal"
                     ? "#ff6b5e"

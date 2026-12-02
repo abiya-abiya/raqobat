@@ -3,13 +3,13 @@
 import { Handle, Position, useConnection } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
 import clsx from "clsx";
-import { Building2, CircleOff, Pin, Plus, Scale, Siren, Store } from "lucide-react";
+import { Building2, CircleOff, FileText, Lightbulb, MapPin, Pin, Plus, Scale, Siren, Store, UserRound, UsersRound } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { EntityKind } from "../../lib/types";
+import type { CustomType, EntityKind } from "../../lib/types";
 import { tilt } from "../board/layout";
 import { useBoard } from "./context";
-import { KIND_LABEL } from "./labels";
+import { CUSTOM_LABEL, KIND_LABEL } from "./labels";
 import { isMissing, useEntity } from "./useEntity";
 
 function Ports() {
@@ -51,6 +51,11 @@ const FACE: Record<EntityKind, { icon: ReactNode; card: string; kicker: string }
     card: "bg-[#0f2f5e] text-white ring-[#7da2f0]/40",
     kicker: "text-white/60",
   },
+  cartel: {
+    icon: <UsersRound className="size-3.5" aria-hidden />,
+    card: "bg-[#2e1145] text-white ring-[#c084fc]/50",
+    kicker: "text-[#e9d5ff]",
+  },
 };
 
 export type EntityNodeData = { kind: EntityKind; ref: string; pinned: boolean };
@@ -61,7 +66,7 @@ export const EntityCard = memo(function EntityCard({ id, data, selected }: NodeP
   const face = FACE[data.kind];
   const dim = board.focus !== null && !board.focus.has(id);
   const e = q.data;
-  const flagged = (e?.flags.length ?? 0) > 0 && data.kind !== "signal";
+  const flagged = (e?.flags.length ?? 0) > 0 && data.kind !== "signal" && data.kind !== "cartel";
   const chip = e?.facts.find((f) => f.tone === "red") ?? (data.kind === "seller" ? e?.facts[0] : undefined);
 
   if (q.isError && isMissing(q.error)) {
@@ -126,6 +131,55 @@ export const EntityCard = memo(function EntityCard({ id, data, selected }: NodeP
   );
 });
 
+const CUSTOM_ICON: Record<CustomType, ReactNode> = {
+  person: <UserRound className="size-3.5" aria-hidden />,
+  address: <MapPin className="size-3.5" aria-hidden />,
+  document: <FileText className="size-3.5" aria-hidden />,
+  fact: <Lightbulb className="size-3.5" aria-hidden />,
+};
+
+const CUSTOM_BAND: Record<CustomType, string> = {
+  person: "bg-[#2a52b0]",
+  address: "bg-[#0f9f8f]",
+  document: "bg-[#8a6d3b]",
+  fact: "bg-[#e0a100]",
+};
+
+export type CustomNodeData = { title: string; text: string; ctype: CustomType; pinned: boolean };
+
+/** The inspector's own card: an index card with a coloured band by type, named in the right pane. */
+export const CustomCard = memo(function CustomCard({ id, data, selected }: NodeProps<Node<CustomNodeData, "custom">>) {
+  const board = useBoard();
+  const dim = board.focus !== null && !board.focus.has(id);
+  return (
+    <div className={clsx("group relative w-[230px] transition-opacity duration-300", dim && "opacity-30")}>
+      <div
+        className={clsx(
+          "relative min-h-[84px] overflow-hidden rounded-[6px] bg-[#fbfaf6] pb-3 text-[#1b2236]",
+          selected ? "shadow-[0_0_0_3px_rgb(255_216_107/0.95),0_24px_50px_-18px_rgb(0_0_0/0.7)]" : "shadow-[0_18px_40px_-20px_rgb(0_0_0/0.7)]",
+        )}
+        style={{ transform: `rotate(${data.pinned ? 0 : tilt(id) * 0.8}deg)` }}
+      >
+        <span className={clsx("block h-1.5", CUSTOM_BAND[data.ctype])} aria-hidden />
+        <Ports />
+        <div className="px-3.5 pt-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#5b6478]">
+            {CUSTOM_ICON[data.ctype]}
+            {CUSTOM_LABEL[data.ctype]}
+            {data.pinned && <Pin className="ml-auto size-3.5 rotate-45 text-[#c58a00]" aria-label="Qotirilgan" />}
+          </div>
+          <p className={clsx("mt-1 line-clamp-2 text-[14px] font-semibold leading-snug", !data.title && "text-[#9aa1b1]")}>
+            {data.title || "Nomsiz: öngda yozing"}
+          </p>
+          {data.text && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-[12px] leading-snug text-[#4b5366]">{data.text}</p>}
+        </div>
+        {/* ruled lines of an index card */}
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-[repeating-linear-gradient(0deg,transparent,transparent_5px,rgb(42_82_176/0.08)_5px,rgb(42_82_176/0.08)_6px)]" aria-hidden />
+      </div>
+    </div>
+  );
+});
+
 export type NoteNodeData = { text: string };
 
 export const NoteCard = memo(function NoteCard({ id, data, selected }: NodeProps<Node<NoteNodeData, "note">>) {
@@ -179,4 +233,4 @@ export const NoteCard = memo(function NoteCard({ id, data, selected }: NodeProps
   );
 });
 
-export const cardTypes = { entity: EntityCard, note: NoteCard };
+export const cardTypes = { entity: EntityCard, note: NoteCard, custom: CustomCard };

@@ -123,6 +123,10 @@ Set `RADAR_DEMO=1` to enable the "Simulyatsiya" button (`POST /api/radar/simulat
 
 **Tergov stoli (investigation workbench).** `/tergov` lists cases; "Tergov boşlaş" on a market, seller or signal opens a new case with that one object on a board (`/tergov/{id}`). The inspector grows the board step by step instead of seeing everything at once: a card's "Taxtaga qöşiş" adds the market's sellers, the seller's other markets, signals, affiliates or cited articles, each with its count. The right pane shows the selected card's facts, each with its source (UZEX lot numbers, trading day, warehouse), and flags: a seller whose share of offered volume is 40% or more gets a sign of dominant position under article 13 of the Competition law, from the first trading day. Concentration is the HHI over the last 30 trading days (DOJ/FTC bands: under 1500 low, under 2500 medium, else high). The inspector drags cards, pins them, draws red strings between cards with a reason ("bir manzil", "bir guruh", "narxni birga kötardi", "bir ombor" or free text) and leaves sticky notes; the board saves itself 800 ms after the last change, with a version check so a second tab cannot overwrite a newer board. Ctrl+K finds any market, seller or article and puts it on the board. A flag is a reason to look, not a finding.
 
+The left pane has three tabs. "Taxtada" lists what is on the board. "Qöşiş" holds the inspector's own cards (person, address, document, fact: named and described in the right pane, tied to other cards with strings) and a search over markets, sellers and articles; anything there can be dragged to a spot on the board or clicked in beside the selected card. "Kartellar" lists possible cartels.
+
+**Possible cartels.** On a trading day, 3 or more sellers in one market whose volume-weighted prices lie within 0.5% of the lowest of them form a group. Over the last 30 trading days a group is stronger the more days it repeats (a day counts when at least two thirds of its members, and no fewer than 3, sit in one price cluster). Each group shows its members, combined share, price, spread and source lots, with a sign under article 19 (agreements and concerted actions). The same price can also come from the exchange start price, a regulated price or common costs; when every seller in the market is in the group the card says so. A group goes on the board with its members and market in one click, or opens a new case from `/tergov`.
+
 **Benchmark.** `python scripts/radar_bench.py` runs the screens over 30 synthetic worlds with planted cases and innocent events (a seasonal rise, an exchange-rate jump) and writes `docs/radar-benchmark.md`. Current result: precision 1.0, recall 1.0, no signal on an innocent event, median detection delay 4.5 trading days. This measures the screens on a world we built, not on the real market.
 
 **Honest limits**
@@ -146,11 +150,12 @@ Set `RADAR_DEMO=1` to enable the "Simulyatsiya" button (`POST /api/radar/simulat
 | POST | `/api/radar/scan` | run the screens in the background |
 | GET | `/api/radar/stats` | signals by kind, market, severity, decision, and the benchmark |
 | POST/DELETE | `/api/radar/simulate` | demo only: inject or remove an invented cartel |
-| GET/POST | `/api/radar/cases` | investigation cases; POST `{"kind": "market", "ref": "diesel"}` opens one |
+| GET/POST | `/api/radar/cases` | investigation cases; POST `{"kind": "market", "ref": "diesel"}` opens one, `"with": ["members", "market"]` also seeds those relations |
 | GET/PATCH/DELETE | `/api/radar/cases/{id}` | a case and its board; PATCH carries `version`, a stale one gets 409 |
 | GET | `/api/radar/entities/{kind}/{ref}` | facts with sources, flags and expansion counts for a market, seller, signal or article |
 | GET | `/api/radar/entities/{kind}/{ref}/expand/{rel}` | related entities and the strings to them, at most 25 |
 | GET | `/api/radar/search?q=` | markets, sellers and competition-law articles |
+| GET | `/api/radar/cartels[?market=]` | possible cartels: same-market sellers within 0.5% of one price |
 
 ## API
 
@@ -229,7 +234,9 @@ Ziyrak AI raqamli platformalarning ofertalari va şartnomalarini Özbekiston qon
 
 **Bozor radari** butun tovar birjasini kuzatadi: lotlar, bitimlar, çakana narxlar va dollar kursi. Parallel narx ösişi, narx qotişi, hajmni uşlab qoliş, ustun mavqe narxi va çakana narx asimmetriyasi topilsa, signal Raqobat töğrisidagi qonunning 10, 11, 18, 19, 29 va 32-moddalari bilan inspektorga çiqadi. Har bozorda grafiklar, iş stoli va çop etiladigan hisobot (PDF yoki DOCX) bor. Signal tekşiriş uçun asos, isbot emas.
 
-**Tergov stoli** inspektorning iş joyi: bozor, sotuvçi yoki signaldan iş oçiladi, taxtaga bitta karta tuşadi va inspektor uni ketma-ket kengaytiradi (bozordagi sotuvçilar, sotuvçining boşqa bozorlari, signallar, moddalar). Har bir fakt manbasi bilan körsatiladi: lot raqami, savdo kuni, ombor. Bozordagi uluşi 40 foiz va undan ortiq sotuvçi Raqobat töğrisidagi qonunning 13-moddasi böyiça ustun mavqe belgisi bilan çiqadi. Kartalar orasiga sabab yozilgan qizil ip tortiladi, izoh qöğozlari qoldiriladi, iş öz-özidan saqlanadi. Ctrl+K bilan istalgan bozor, sotuvçi yoki moddani topib taxtaga qöşiş mumkin.
+**Tergov stoli** inspektorning iş joyi: bozor, sotuvçi yoki signaldan iş oçiladi, taxtaga bitta karta tuşadi va inspektor uni ketma-ket kengaytiradi (bozordagi sotuvçilar, sotuvçining boşqa bozorlari, signallar, moddalar). Har bir fakt manbasi bilan körsatiladi: lot raqami, savdo kuni, ombor. Bozordagi uluşi 40 foiz va undan ortiq sotuvçi Raqobat töğrisidagi qonunning 13-moddasi böyiça ustun mavqe belgisi bilan çiqadi. Kartalar orasiga sabab yozilgan qizil ip tortiladi, izoh qöğozlari qoldiriladi, iş öz-özidan saqlanadi. Ctrl+K bilan istalgan bozor, sotuvçi yoki moddani topib taxtaga qöşiş mumkin. Çap paneldan kartani taxtaning kerakli joyiga sudrab qöyiş mumkin, inspektor öz kartalarini ham qöşadi: şaxs, manzil, hujjat, fakt.
+
+**Ehtimoliy kartellar.** Bir bozorda bir savdo kunida 3 va undan ortiq sotuvçining narxi bir-biridan 0,5 foizdan kam farq qilsa, ular guruh sifatida körsatiladi. Guruh 30 savdo kuni içida qança köp takrorlansa, belgi şunça kuçli. Bu 19-modda (kelişuvlar va muvofiqlaştirilgan harakatlar) böyiça tekşiriş uçun sabab, isbot emas: bir xil narx birja boşlanğiç narxi, tartibga solingan narx yoki umumiy xarajatdan ham kelib çiqişi mumkin. Guruhni bir tugma bilan aʼzolari va bozori bilan taxtaga qöyiş yoki undan yangi iş oçiş mumkin.
 
 Işga tuşiriş: yuqoridagi "Quick start" bölimidagi buyruqlar. API kaliti bölmasa, tizim bepul kalit söz rejimida işlaydi.
 

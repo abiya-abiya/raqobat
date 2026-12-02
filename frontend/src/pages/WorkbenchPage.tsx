@@ -7,20 +7,23 @@ import { ArrowLeft, Check, CloudOff, Loader2, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { addEntities, addNote, findFree, removeNode, togglePin } from "../components/tergov/board";
+import { AddPanel } from "../components/tergov/AddPanel";
+import { addAt, addCustom, addEntities, addNote, findFree, nodeId, removeNode, togglePin, updateCustom } from "../components/tergov/board";
+import { CartelPanel } from "../components/tergov/CartelPanel";
+import type { DropPayload } from "../components/tergov/dnd";
 import { BoardCanvas } from "../components/tergov/BoardCanvas";
 import { CommandPalette } from "../components/tergov/CommandPalette";
 import type { PaletteCommand } from "../components/tergov/CommandPalette";
 import { EvidenceList } from "../components/tergov/EvidenceList";
 import { isTyping } from "../components/tergov/keys";
 import { useEntity } from "../components/tergov/useEntity";
-import { InspectorCard, InspectorHelp } from "../components/tergov/InspectorCard";
+import { CustomEditor, InspectorCard, InspectorHelp } from "../components/tergov/InspectorCard";
 import { STATUS_LABEL } from "../components/tergov/labels";
 import { useAutosave } from "../components/tergov/useAutosave";
 import type { SaveState } from "../components/tergov/useAutosave";
 import { ErrorNote, Spinner } from "../components/ui";
 import { api } from "../lib/api";
-import type { Board, Case, CaseStatus, EntityRef } from "../lib/types";
+import type { Board, Case, CaseStatus, EntityKind, EntityRef } from "../lib/types";
 
 export function WorkbenchPage() {
   const id = Number(useParams().id);
@@ -134,7 +137,7 @@ function Workbench({ initial }: { initial: Case }) {
     if (!selectedNode) return;
     setBusy(rel);
     try {
-      const x = await api.radar.expand(selectedNode.kind, selectedNode.ref, rel);
+      const x = await api.radar.expand(selectedNode.kind as EntityKind, selectedNode.ref, rel);
       const added = place(selectedNode.id, x.items, x.edges);
       if (added === 0) toast("Hammasi allaqaçon taxtada");
       else if (x.total > x.items.length) toast.success(`${added} ta karta qöşildi (${x.total} tadan eng muhim ${x.items.length} tasi)`);
@@ -154,6 +157,60 @@ function Workbench({ initial }: { initial: Case }) {
     ]);
     if (!added) focusOn(target);
   };
+
+  /** where a card goes when it is clicked in rather than dropped: beside the selected card, else mid-board */
+  const beside = useCallback(() => {
+    const sel = boardRef.current.nodes.find((n) => n.id === selected);
+    if (sel) return { x: sel.x + 320, y: sel.y };
+    const c = centre();
+    return { x: c.x - 120, y: c.y - 45 };
+  }, [selected, centre]);
+
+  /** A possible cartel with its members and market, tied by strings, framed in view. */
+  const putCartel = useCallback(
+    async (ref: string, at?: { x: number; y: number }) => {
+      const id = nodeId("cartel", ref);
+      if (boardRef.current.nodes.some((n) => n.id === id)) {
+        focusOn(id);
+        return;
+      }
+      try {
+        const [members, market] = await Promise.all([api.radar.expand("cartel", ref, "members"), api.radar.expand("cartel", ref, "market")]);
+        const before = boardRef.current;
+        let next = addAt(before, { kind: "cartel", ref, title: "", subtitle: "" }, at ?? beside());
+        next = addEntities(next, id, members.items, members.edges);
+        next = addEntities(next, id, market.items, market.edges);
+        const added = next.nodes.filter((n) => !before.nodes.some((o) => o.id === n.id)).map((n) => ({ id: n.id }));
+        setBoard(next);
+        setSelected(id);
+        window.setTimeout(() => void flow.fitView({ nodes: added, padding: 0.3, duration: 450, maxZoom: 1 }), 80);
+        toast.success(`Ehtimoliy kartel taxtada: ${members.items.length} aʼzo va bozori`);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Kartel qöyilmadi");
+      }
+    },
+    [beside, focusOn, flow],
+  );
+
+  /** Anything from the left pane: dropped at a spot, or clicked in beside the selected card. */
+  const dropItem = useCallback(
+    (p: DropPayload, at?: { x: number; y: number }) => {
+      if (p.type === "cartel") return void putCartel(p.ref, at);
+      if (p.type === "custom") {
+        const next = addCustom(boardRef.current, p.ctype, at ?? beside());
+        setBoard(next);
+        setSelected(next.nodes[next.nodes.length - 1].id);
+        return;
+      }
+      const id = nodeId(p.item.kind, p.item.ref);
+      if (boardRef.current.nodes.some((n) => n.id === id)) return focusOn(id);
+      setBoard(addAt(boardRef.current, p.item, at ?? beside()));
+      setSelected(id);
+    },
+    [putCartel, beside, focusOn],
+  );
+
+  const [leftTab, setLeftTab] = useState<"board" | "add" | "cartels">("board");
 
   const [palette, setPalette] = useState(false);
   const selectedEntity = useEntity(selectedNode?.kind ?? "market", selectedNode?.ref ?? "", selectedNode !== null);
@@ -245,14 +302,64 @@ function Workbench({ initial }: { initial: Case }) {
         onCommand={command}
       />
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_360px] lg:overflow-hidden">
-        <aside className="hidden min-h-0 overflow-y-auto border-r border-rule bg-sheet lg:block" aria-label="Dalillar">
-          <EvidenceList board={board} selected={selected} onFocus={focusOn} />
+        <aside className="hidden min-h-0 flex-col border-r border-rule bg-sheet lg:flex" aria-label="Çap panel">
+          <div className="grid grid-cols-3 gap-1 border-b border-rule p-2" role="tablist" aria-label="Çap panel bölimlari">
+            {(
+              [
+                ["board", `Taxtada ${board.nodes.length}`],
+                ["add", "Qöşiş"],
+                ["cartels", "Kartellar"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={leftTab === key}
+                onClick={() => setLeftTab(key)}
+                className={clsx(
+                  "h-8 rounded-[var(--radius-ctl)] text-[12.5px] font-semibold",
+                  leftTab === key ? "bg-ink text-white" : "text-ink-soft hover:bg-porcelain hover:text-ink",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
+            {leftTab === "board" ? (
+              <EvidenceList board={board} selected={selected} onFocus={focusOn} />
+            ) : leftTab === "add" ? (
+              <AddPanel onAdd={(p) => dropItem(p)} />
+            ) : (
+              <CartelPanel board={board} onPut={(ref) => void putCartel(ref)} />
+            )}
+          </div>
         </aside>
         <div className="h-[62dvh] min-h-0 lg:h-auto">
-          <BoardCanvas board={board} selected={selected} onSelect={setSelected} onChange={setBoard} onAddNote={newNote} wrapRef={wrapRef} />
+          <BoardCanvas
+            board={board}
+            selected={selected}
+            onSelect={setSelected}
+            onChange={setBoard}
+            onAddNote={newNote}
+            onDropItem={(p, at) => dropItem(p, at)}
+            wrapRef={wrapRef}
+          />
         </div>
         <aside className="min-h-0 border-l border-rule bg-sheet lg:overflow-y-auto" aria-label="Kartoçka">
-          {selectedNode ? (
+          {selectedNode?.kind === "custom" ? (
+            <CustomEditor
+              key={selectedNode.id}
+              node={selectedNode}
+              onChange={(patch) => setBoard(updateCustom(boardRef.current, selectedNode.id, patch))}
+              onRemove={() => {
+                setBoard(removeNode(boardRef.current, selectedNode.id));
+                setSelected(null);
+              }}
+              onTogglePin={() => setBoard(togglePin(boardRef.current, selectedNode.id))}
+            />
+          ) : selectedNode ? (
             <InspectorCard
               key={selectedNode.id}
               node={selectedNode}

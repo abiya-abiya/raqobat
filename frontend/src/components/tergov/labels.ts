@@ -1,4 +1,4 @@
-import type { CaseStatus, EntityKind } from "../../lib/types";
+import type { BoardKind, CaseStatus, CustomType } from "../../lib/types";
 
 export const STATUS_LABEL: Record<CaseStatus, string> = { open: "Oçiq", review: "Tekşiruvda", closed: "Yopilgan" };
 
@@ -8,11 +8,29 @@ export const STATUS_TONE: Record<CaseStatus, string> = {
   closed: "border-rule-strong bg-porcelain text-ink-soft",
 };
 
-export const KIND_LABEL: Record<EntityKind, string> = { market: "Bozor", seller: "Sotuvçi", signal: "Signal", law: "Modda" };
+export const KIND_LABEL: Record<BoardKind, string> = {
+  market: "Bozor",
+  seller: "Sotuvçi",
+  signal: "Signal",
+  law: "Modda",
+  cartel: "Ehtimoliy kartel",
+  custom: "Öz kartam",
+};
 
-export const KIND_PLURAL: Record<EntityKind, string> = {
+export const KIND_PLURAL: Record<BoardKind, string> = {
   market: "Bozorlar",
   seller: "Sotuvçilar",
   signal: "Signallar",
   law: "Moddalar",
+  cartel: "Kartellar",
+  custom: "Öz kartalarim",
+};
+
+export const CUSTOM_LABEL: Record<CustomType, string> = { person: "Şaxs", address: "Manzil", document: "Hujjat", fact: "Fakt" };
+
+export const CUSTOM_HINT: Record<CustomType, string> = {
+  person: "rahbar, taʼsisçi, vakil",
+  address: "ombor, ofis, yuridik manzil",
+  document: "şartnoma, xat, buyruq",
+  fact: "kuzatuv, guvohlik, raqam",
 };

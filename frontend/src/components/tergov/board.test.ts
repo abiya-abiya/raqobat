@@ -115,3 +115,26 @@ describe("findFree", () => {
     expect(findFree(b, { x: 900, y: 900 })).toEqual({ x: 900, y: 900 });
   });
 });
+
+describe("placing cards", () => {
+  it("addAt puts a new card at a free spot near the drop point and skips one already there", async () => {
+    const { addAt } = await import("./board");
+    const b = addAt(start(), seller(1), { x: 10, y: 10 });
+    const n = b.nodes.find((x) => x.id === "seller:1")!;
+    expect(Math.abs(n.x) >= 240 || Math.abs(n.y) >= 125).toBe(true);
+    expect(addAt(b, seller(1), { x: 900, y: 900 })).toBe(b);
+    expect(addAt(b, seller(2), { x: 900, y: 900 }).nodes.at(-1)).toMatchObject({ id: "seller:2", x: 900, y: 900 });
+  });
+
+  it("addCustom makes an own card that takes strings and can be edited", async () => {
+    const { addCustom, updateCustom } = await import("./board");
+    const b = addCustom(start(), "person", { x: 600, y: 0 });
+    const c = b.nodes.at(-1)!;
+    expect(c).toMatchObject({ kind: "custom", ctype: "person", title: "", text: "", x: 600, y: 0 });
+    expect(c.id).toBe(`custom:${c.ref}`);
+    const linked = addString(b, c.id, "market:lpg", "rahbari");
+    expect(linked.strings).toHaveLength(1);
+    const edited = updateCustom(linked, c.id, { title: "Namuna şaxs", ctype: "address" });
+    expect(edited.nodes.at(-1)).toMatchObject({ title: "Namuna şaxs", ctype: "address" });
+  });
+});

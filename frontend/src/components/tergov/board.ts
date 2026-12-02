@@ -1,6 +1,6 @@
 /* The investigation board as plain data: cards (entities by reference), red strings and notes.
    Every function returns a new board, so React state and autosave can compare by reference. */
-import type { Board, BoardEdge, BoardNode, EntityKind, EntityRef } from "../../lib/types";
+import type { Board, BoardEdge, BoardNode, CustomType, EntityKind, EntityRef } from "../../lib/types";
 
 export const CARD_W = 240; // a card's footprint on the board, for placement
 export const CARD_H = 125;
@@ -111,4 +111,29 @@ export const updateNote = (board: Board, id: string, patch: Partial<{ text: stri
 export const removeNote = (board: Board, id: string): Board => ({
   ...board,
   notes: board.notes.filter((n) => n.id !== id),
+});
+
+/** Put one entity on the board where it was dropped (or the nearest free spot); a card already there stays. */
+export function addAt(board: Board, item: EntityRef, p: Point): Board {
+  const id = nodeId(item.kind, item.ref);
+  if (board.nodes.some((n) => n.id === id)) return board;
+  const spot = findFree(board, p);
+  return { ...board, nodes: [...board.nodes, { id, kind: item.kind, ref: item.ref, x: Math.round(spot.x), y: Math.round(spot.y), pinned: false }] };
+}
+
+let customSeq = 0;
+
+/** An own card (person, address, document, fact): empty, ready to be named in the right pane. */
+export function addCustom(board: Board, ctype: CustomType, p: Point): Board {
+  const ref = `${Date.now().toString(36)}${(customSeq++).toString(36)}`;
+  const spot = findFree(board, p);
+  return {
+    ...board,
+    nodes: [...board.nodes, { id: `custom:${ref}`, kind: "custom", ref, x: Math.round(spot.x), y: Math.round(spot.y), pinned: false, title: "", text: "", ctype }],
+  };
+}
+
+export const updateCustom = (board: Board, id: string, patch: Partial<{ title: string; text: string; ctype: CustomType }>): Board => ({
+  ...board,
+  nodes: board.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)),
 });

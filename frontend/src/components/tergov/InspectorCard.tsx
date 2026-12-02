@@ -3,9 +3,9 @@
 import clsx from "clsx";
 import { ExternalLink, GitBranchPlus, Loader2, MousePointerClick, Pin, PinOff, Scale, Spline, StickyNote, Trash2, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { BoardNode } from "../../lib/types";
+import type { BoardNode, CustomType } from "../../lib/types";
 import { Button, Spinner } from "../ui";
-import { KIND_LABEL } from "./labels";
+import { CUSTOM_HINT, CUSTOM_LABEL, KIND_LABEL } from "./labels";
 import { isMissing, useEntity } from "./useEntity";
 
 export function InspectorCard({
@@ -163,6 +163,76 @@ export function InspectorHelp({ note }: { note?: boolean }) {
         Qidiruv: <kbd className="rounded border border-rule-strong px-1 font-sans text-[11.5px]">Ctrl</kbd> +{" "}
         <kbd className="rounded border border-rule-strong px-1 font-sans text-[11.5px]">K</kbd>
       </p>
+    </div>
+  );
+}
+
+/** The right pane for an own card: its type, name and text, written by the inspector. */
+export function CustomEditor({
+  node,
+  onChange,
+  onRemove,
+  onTogglePin,
+}: {
+  node: BoardNode;
+  onChange: (patch: Partial<{ title: string; text: string; ctype: CustomType }>) => void;
+  onRemove: () => void;
+  onTogglePin: () => void;
+}) {
+  const ctype = node.ctype ?? "fact";
+  return (
+    <div className="flex flex-col gap-4 p-5">
+      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-faint">Öz kartam</p>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Karta turi">
+        {(Object.keys(CUSTOM_LABEL) as CustomType[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => onChange({ ctype: t })}
+            aria-pressed={t === ctype}
+            className={clsx(
+              "rounded-full border px-3 py-1 text-[13px] font-medium",
+              t === ctype ? "border-cobalt bg-cobalt text-white" : "border-rule-strong hover:border-ink-faint",
+            )}
+          >
+            {CUSTOM_LABEL[t]}
+          </button>
+        ))}
+      </div>
+      <label className="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-soft">
+        Nomi
+        <input
+          autoFocus={!node.title}
+          value={node.title ?? ""}
+          onChange={(e) => onChange({ title: e.target.value })}
+          placeholder={`Masalan: ${CUSTOM_HINT[ctype]}`}
+          className="h-10 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-3 text-[14.5px] font-medium text-ink outline-none focus:border-cobalt"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-[12.5px] font-semibold text-ink-soft">
+        Tafsilot
+        <textarea
+          value={node.text ?? ""}
+          onChange={(e) => onChange({ text: e.target.value })}
+          rows={5}
+          placeholder="Nimani bildiradi, qayerdan maʼlum bölgan"
+          className="resize-y rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-3 py-2 text-[14px] text-ink outline-none focus:border-cobalt"
+        />
+      </label>
+      <p className="text-[12px] text-ink-faint">Kartani boşqa kartalarga sariq «+» dan ip tortib ulang.</p>
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={onTogglePin}
+          icon={node.pinned ? <PinOff className="size-3.5" aria-hidden /> : <Pin className="size-3.5" aria-hidden />}
+        >
+          {node.pinned ? "Böşatiş" : "Qotiriş"}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onRemove} icon={<Trash2 className="size-3.5" aria-hidden />}>
+          Olib taşlaş
+        </Button>
+      </div>
     </div>
   );
 }
