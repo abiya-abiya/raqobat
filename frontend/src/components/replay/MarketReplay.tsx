@@ -21,9 +21,15 @@ export const REPLAY_PERIODS = [
   { days: 90, label: "90 kun" },
 ];
 
-export function MarketReplay({ code, kun }: { code: string; kun?: string | null }) {
-  const [days, setDays] = useState(30);
-  const q = useQuery({ queryKey: ["radar", "replay", code, days], queryFn: () => api.radar.replay(code, days), placeholderData: (p) => p, staleTime: 60_000 });
+/** `demo`: the synthetic archive recorded over a past period (nothing of it is in the database) */
+export function MarketReplay({ code, kun, demo = false }: { code: string; kun?: string | null; demo?: boolean }) {
+  const [days, setDays] = useState(demo ? 90 : 30);
+  const q = useQuery({
+    queryKey: ["radar", demo ? "replay-demo" : "replay", code, days],
+    queryFn: () => (demo ? api.radar.replayDemo(code, days) : api.radar.replay(code, days)),
+    placeholderData: (p) => p,
+    staleTime: 60_000,
+  });
   const data = q.data;
 
   return (
@@ -37,7 +43,9 @@ export function MarketReplay({ code, kun }: { code: string; kun?: string | null 
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {data?.synthetic && (
-            <span className="rounded-full border border-amber/40 bg-amber-50 px-2.5 py-1 text-[12px] font-semibold text-amber">Sintetik maʼlumot: namuna dunyo</span>
+            <span className="rounded-full border border-amber/40 bg-amber-50 px-2.5 py-1 text-[12px] font-semibold text-amber">
+              {demo ? "Demo arxiv: sintetik yozuv" : "Sintetik maʼlumot: namuna dunyo"}
+            </span>
           )}
           <PeriodPicker value={days} options={REPLAY_PERIODS} onChange={setDays} label="Davr" className={q.isFetching ? "opacity-60" : undefined} />
         </div>
@@ -55,13 +63,13 @@ export function MarketReplay({ code, kun }: { code: string; kun?: string | null 
           </EmptyState>
         </div>
       ) : (
-        <Player key={`${code}-${data.period_days}`} data={data} kun={kun ?? null} />
+        <Player key={`${code}-${data.period_days}`} data={data} kun={kun ?? null} demo={demo} />
       ))}
     </section>
   );
 }
 
-function Player({ data, kun }: { data: ReplayMarket; kun: string | null }) {
+function Player({ data, kun, demo }: { data: ReplayMarket; kun: string | null; demo: boolean }) {
   const { frames, events } = data;
   const dayIndex = useMemo(() => new Map(data.days.map((d, i) => [d, i])), [data.days]);
   const alertDays = useMemo(() => [...new Set(events.filter((e) => e.alert && dayIndex.has(e.day)).map((e) => dayIndex.get(e.day)!))], [events, dayIndex]);
@@ -103,7 +111,7 @@ function Player({ data, kun }: { data: ReplayMarket; kun: string | null }) {
   return (
     <>
       {/* the alarm sits above the picture, the controls stay pinned to the bottom of the screen like a player */}
-      <AlertBanner events={today} names={names} code={data.market.code} playing={state.playing} />
+      <AlertBanner events={today} names={names} code={data.market.code} playing={state.playing} demo={demo} />
       <div className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-4">
         <ReplayLane data={data} pos={state.pos} events={events} />
         <div className="mt-3 border-t border-rule pt-3">

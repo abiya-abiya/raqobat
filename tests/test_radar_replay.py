@@ -256,3 +256,23 @@ def test_wall_heat_glows_only_for_alerts():
     table = {"kinds": {"cluster": [{"lo": 0.5 + i / 10, "hi": 0.6 + i / 10, "n": 100, "true": 1} for i in range(5)]}}
     assert tile_heat({"kind": "cluster", "strength": 0.7}, table) < ALERT  # often wrong in testing: faint, no glow
     assert tile_heat({"kind": "cluster", "strength": 0.7}, None) == 0.7
+
+
+# ---------------------------------------------------------------- demo archive (synthetic, in memory)
+
+
+def test_demo_archive_wall_and_market_follow_the_contract_and_touch_no_table(db):
+    from radar import models as m
+
+    api = APIClient()
+    wall = api.get("/api/radar/replay/demo?days=60").json()
+    assert wall["demo"]["synthetic"] is True and wall["demo"]["period"][1] < date.today().isoformat()
+    assert len(wall["days"]) == 60 and wall["markets"] and wall["events"]
+    assert all(e["alert"] for e in wall["events"])
+    code = wall["events"][0]["market"]["code"]
+    one = api.get(f"/api/radar/replay/demo/{code}?days=60").json()
+    assert one["synthetic"] is True and len(one["frames"]) == 60
+    assert all(isinstance(s["id"], int) for s in one["sellers"])
+    assert any(e["alert"] for e in one["events"])
+    assert api.get("/api/radar/replay/demo/no-such-market").status_code == 404
+    assert m.LotObs.objects.count() == 0 and m.Seller.objects.count() == 0  # nothing written

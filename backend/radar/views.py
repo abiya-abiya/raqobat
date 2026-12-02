@@ -533,3 +533,26 @@ class ReplayWallView(APIView):
         tiles.sort(key=lambda t: (-t["risk"], t["title"]))
         feed.sort(key=lambda e: (e["day"], e["strength"]), reverse=True)
         return Response({"period_days": n, "days": [d.isoformat() for d in days], "markets": tiles, "events": feed[:WALL_EVENTS]})
+
+
+class DemoReplayWallView(APIView):
+    """The replay wall over a synthetic archive recorded in a past period (in memory, never stored)."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        from . import demo_replay
+
+        return Response(demo_replay.wall(period_days(request, REPLAY_DAYS, 7, 120)))
+
+
+class DemoMarketReplayView(APIView):
+    """One market of the synthetic demo archive."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request, code: str):
+        from . import demo_replay
+
+        data = demo_replay.market(code, period_days(request, REPLAY_DAYS, 7, 120))
+        if data is None:
+            raise Http404
+        return Response(data)

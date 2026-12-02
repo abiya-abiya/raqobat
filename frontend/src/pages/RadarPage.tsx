@@ -2,7 +2,7 @@
    watches. A market opens its charts and signals. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, FlaskConical, MonitorPlay, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { Archive, ArrowDownRight, ArrowRight, ArrowUpRight, FlaskConical, MonitorPlay, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -325,6 +325,13 @@ export function RadarPage() {
               className="inline-flex h-8 items-center justify-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-3 text-[13.5px] font-medium text-ink transition-colors hover:border-ink-faint hover:bg-porcelain/60"
             >
               <MonitorPlay className="size-4" aria-hidden /> Kuzatuv devori
+            </Link>
+            <Link
+              to="/radar/kuzatuv?demo=1"
+              title="Sintetik bozor dunyosining ötgan davrdagi yozuvi: kelişuvlar ataylab qöşilgan"
+              className="inline-flex h-8 items-center justify-center gap-2 rounded-[var(--radius-ctl)] border border-amber/50 bg-amber-50 px-3 text-[13.5px] font-semibold text-amber transition-colors hover:brightness-95"
+            >
+              <Archive className="size-4" aria-hidden /> Demo arxiv
             </Link>
             <Button variant="ghost" size="sm" icon={<DataIcon className="size-4" aria-hidden />} onClick={() => setDataOpen(true)}>
               Maʼlumotlar

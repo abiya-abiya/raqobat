@@ -524,4 +524,6 @@ export interface ReplayWall {
   days: string[];
   markets: ReplayWallMarket[];
   events: ReplayWallEvent[];
+  /** only on the synthetic demo archive: the recorded period */
+  demo?: { synthetic: true; period: [string, string] };
 }

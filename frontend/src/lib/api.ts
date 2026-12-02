@@ -79,6 +79,8 @@ export const urls = {
     },
     replay: (code: string, days?: number) => `/api/radar/replay/${encodeURIComponent(code)}${days ? `?days=${days}` : ""}`,
     replayWall: (days?: number) => `/api/radar/replay${days ? `?days=${days}` : ""}`,
+    replayDemo: (code: string, days?: number) => `/api/radar/replay/demo/${encodeURIComponent(code)}${days ? `?days=${days}` : ""}`,
+    replayDemoWall: (days?: number) => `/api/radar/replay/demo${days ? `?days=${days}` : ""}`,
     backfill: () => "/api/radar/backfill",
     regulated: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/regulated`,
   },
@@ -190,6 +192,8 @@ export const api = {
     cartels: (market?: string, days?: number) => request<{ items: Cartel[]; days: number }>(urls.radar.cartels(market, days)),
     replay: (code: string, days?: number) => request<ReplayMarket>(urls.radar.replay(code, days)),
     replayWall: (days?: number) => request<ReplayWall>(urls.radar.replayWall(days)),
+    replayDemo: (code: string, days?: number) => request<ReplayMarket>(urls.radar.replayDemo(code, days)),
+    replayDemoWall: (days?: number) => request<ReplayWall>(urls.radar.replayDemoWall(days)),
     backfill: () => request<RadarBackfill>(urls.radar.backfill()),
     setRegulated: (code: string, regulated: boolean, note = "") =>
       request<{ code: string; regulated: boolean; note: string }>(urls.radar.regulated(code), {

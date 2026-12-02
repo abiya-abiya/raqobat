@@ -13,6 +13,8 @@ urlpatterns = [
     path("backfill", views.BackfillView.as_view()),
     re_path(r"^entities/(?P<kind>[a-z]+)/(?P<ref>[^/]+)/expand/(?P<rel>[a-z]+)$", entities.ExpandView.as_view()),
     re_path(r"^entities/(?P<kind>[a-z]+)/(?P<ref>[^/]+)$", entities.EntityView.as_view()),
+    path("replay/demo", views.DemoReplayWallView.as_view()),
+    re_path(r"^replay/demo/(?P<code>[^/]+)$", views.DemoMarketReplayView.as_view()),
     path("replay", views.ReplayWallView.as_view()),
     re_path(r"^replay/(?P<code>[^/]+)$", views.MarketReplayView.as_view()),
     path("stats",views.StatsView.as_view()),

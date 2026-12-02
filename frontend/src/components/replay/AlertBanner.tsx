@@ -9,7 +9,19 @@ import { KIND_COLOR, KIND_LABEL } from "./kinds";
 import type { ReplayEvent } from "../../lib/types";
 import { formatDate } from "../../lib/format";
 
-export function AlertCard({ event, names, code, compact = false }: { event: ReplayEvent; names: ReadonlyMap<number, string>; code: string; compact?: boolean }) {
+export function AlertCard({
+  event,
+  names,
+  code,
+  compact = false,
+  demo = false,
+}: {
+  event: ReplayEvent;
+  names: ReadonlyMap<number, string>;
+  code: string;
+  compact?: boolean;
+  demo?: boolean;
+}) {
   const startCase = useStartCase();
   const color = KIND_COLOR[event.kind];
   const who = event.sellers.map((id) => names.get(id) ?? `#${id}`);
@@ -35,6 +47,9 @@ export function AlertCard({ event, names, code, compact = false }: { event: Repl
         </p>
         <p className="mt-0.5 text-[12px] text-ink-faint">Bu tekşiriş uçun asos, xulosa emas: bir xil narx tartibga solingan bölişi yoki tasodif bölişi mumkin.</p>
       </div>
+      {demo ? (
+        <span className="shrink-0 rounded-full border border-amber/40 bg-amber-50 px-2.5 py-1 text-[12px] font-semibold text-amber">Demo arxiv: tergov oçilmaydi</span>
+      ) : (
       <Button
         size="sm"
         variant="primary"
@@ -47,12 +62,25 @@ export function AlertCard({ event, names, code, compact = false }: { event: Repl
       >
         Tergov boşlaş
       </Button>
+      )}
     </div>
   );
 }
 
 /** The slot under the player. It keeps its height so the page does not jump while the tape runs. */
-export function AlertBanner({ events, names, code, playing }: { events: readonly ReplayEvent[]; names: ReadonlyMap<number, string>; code: string; playing: boolean }) {
+export function AlertBanner({
+  events,
+  names,
+  code,
+  playing,
+  demo = false,
+}: {
+  events: readonly ReplayEvent[];
+  names: ReadonlyMap<number, string>;
+  code: string;
+  playing: boolean;
+  demo?: boolean;
+}) {
   const alerts = events.filter((e) => e.alert);
   if (!alerts.length || playing)
     return (
@@ -63,7 +91,7 @@ export function AlertBanner({ events, names, code, playing }: { events: readonly
   return (
     <div className="flex min-h-[96px] flex-col gap-2" role="status" aria-live="polite">
       {alerts.slice(0, 3).map((e) => (
-        <AlertCard key={e.id} event={e} names={names} code={code} />
+        <AlertCard key={e.id} event={e} names={names} code={code} demo={demo} />
       ))}
     </div>
   );

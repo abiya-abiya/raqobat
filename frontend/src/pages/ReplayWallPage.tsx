@@ -4,9 +4,9 @@
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Archive, Radio } from "lucide-react";
 import { PeriodPicker } from "../components/radar/PeriodPicker";
 import { RadarHeader } from "../components/radar/RadarHeader";
 import { REPLAY_PERIODS } from "../components/replay/MarketReplay";
@@ -24,9 +24,21 @@ import type { ReplayWall, ReplayWallEvent, ReplayWallMarket } from "../lib/types
 const ALERT_HEAT = 0.6;
 
 export function ReplayWallPage() {
-  const [days, setDays] = useState(30);
-  const q = useQuery({ queryKey: ["radar", "replay-wall", days], queryFn: () => api.radar.replayWall(days), placeholderData: (p) => p, staleTime: 60_000 });
+  const [params, setParams] = useSearchParams();
+  // ?demo=1: a synthetic archive recorded over a past period, kept apart from the real database
+  const demo = params.get("demo") === "1";
+  const [days, setDays] = useState(demo ? 90 : 30);
+  const q = useQuery({
+    queryKey: ["radar", demo ? "replay-demo-wall" : "replay-wall", days],
+    queryFn: () => (demo ? api.radar.replayDemoWall(days) : api.radar.replayWall(days)),
+    placeholderData: (p) => p,
+    staleTime: 60_000,
+  });
   const data = q.data;
+  const toggleDemo = () => {
+    setDays(demo ? 30 : 90);
+    setParams(demo ? {} : { demo: "1" });
+  };
 
   return (
     <>
@@ -34,8 +46,32 @@ export function ReplayWallPage() {
         back={{ to: "/radar", label: "Bozor radari" }}
         title="Kuzatuv devori"
         lead="Barça bozorlar bir lentada: bir kadr bir savdo kuni. Tez ötkazing, signal çiqqan bozor yoruğ bölib qoladi, tasma özi töxtaydi."
-        actions={<PeriodPicker value={days} options={REPLAY_PERIODS} onChange={setDays} label="Davr" className={q.isFetching ? "opacity-60" : undefined} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleDemo}
+              className={clsx(
+                "inline-flex h-8 items-center gap-2 rounded-[var(--radius-ctl)] border px-3 text-[13.5px] font-semibold transition-colors",
+                demo ? "border-rule-strong bg-sheet text-ink hover:border-ink-faint" : "border-amber/50 bg-amber-50 text-amber hover:brightness-95",
+              )}
+            >
+              {demo ? <Radio className="size-4" aria-hidden /> : <Archive className="size-4" aria-hidden />}
+              {demo ? "Haqiqiy maʼlumotga qaytiş" : "Demo arxivni oçiş"}
+            </button>
+            <PeriodPicker value={days} options={REPLAY_PERIODS} onChange={setDays} label="Davr" className={q.isFetching ? "opacity-60" : undefined} />
+          </div>
+        }
       />
+      {demo && data?.demo && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-panel)] border border-amber/40 bg-amber-50/70 px-4 py-2.5 text-[13.5px] text-ink">
+          <Archive className="size-4 text-amber" aria-hidden />
+          <span className="font-semibold">Demo arxiv: {formatDate(data.demo.period[0])} – {formatDate(data.demo.period[1])} yozuvi.</span>
+          <span className="text-ink-soft">
+            Sintetik bozor dunyosi, sotuvçilar «Namuna …». Bazaga yozilmaydi, haqiqiy bozorlarga aralaşmaydi; ayrim bozorlarga kelişuv ataylab qöşilgan.
+          </span>
+        </div>
+      )}
       <ErrorNote error={q.error} />
       {q.isLoading && (
         <div className="grid place-items-center py-24">
@@ -50,13 +86,13 @@ export function ReplayWallPage() {
             </EmptyState>
           </div>
         ) : (
-          <Wall key={data.period_days} data={data} />
+          <Wall key={`${demo}-${data.period_days}`} data={data} demo={demo} />
         ))}
     </>
   );
 }
 
-function Wall({ data }: { data: ReplayWall }) {
+function Wall({ data, demo }: { data: ReplayWall; demo: boolean }) {
   const navigate = useNavigate();
   const n = data.days.length;
   const dayIndex = useMemo(() => new Map(data.days.map((d, i) => [d, i])), [data.days]);
@@ -103,7 +139,12 @@ function Wall({ data }: { data: ReplayWall }) {
   }, [state.lastAlertStop, data.days, data.markets]);
 
   const stopped = !state.playing && state.lastAlertStop === day;
-  const open = (code: string, i: number) => navigate(`/radar/bozor/${encodeURIComponent(code)}?tab=kuzatuv&kun=${data.days[i]}`);
+  const open = (code: string, i: number) =>
+    navigate(
+      demo
+        ? `/radar/kuzatuv/demo/${encodeURIComponent(code)}?kun=${data.days[i]}`
+        : `/radar/bozor/${encodeURIComponent(code)}?tab=kuzatuv&kun=${data.days[i]}`,
+    );
 
   return (
     <div className="flex flex-col gap-5">
