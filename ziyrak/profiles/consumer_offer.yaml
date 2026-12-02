@@ -1,0 +1,35 @@
+# Consumer-facing public offer or user agreement.
+# Anchors are a first draft and must be confirmed by the team lawyer.
+name: consumer_offer
+title: Isteʼmolçi ofertasi
+categories:
+  - C1_unilateral_change
+  - C2_liability_exclusion
+  - C3_refund_limit
+  - C4_one_sided_dispute
+  - C5_forced_data_consent
+  - C6_auto_renewal
+  - X_other_violation
+laws: [competition, consumer, ecommerce, advertising, personal_data]
+hints: |
+  C1_unilateral_change: kompaniya şartlarni, narxni yoki xizmat hajmini isteʼmolçiga oldindan xabar bermasdan va uning roziligisiz bir tomonlama özgartiriş huquqini öziga oladi.
+  C2_liability_exclusion: kompaniya öz majburiyatini bajarmaganlik, tovar nuqsoni yoki yetkazilgan zarar uçun javobgarlikdan töliq yoki asossiz ravişda voz keçadi.
+  C3_refund_limit: pulni qaytariş, tovarni almaştiriş yoki şartnomani bekor qiliş huquqi qonunda belgilangandan tor qilib çeklanadi yoki umuman taqiqlanadi.
+  C4_one_sided_dispute: nizolar faqat kompaniya joylaşgan sudda, kompaniya tanlagan tartibda yoki kompaniya qarori yakuniy deb hal qilinadi.
+  C5_forced_data_consent: şaxsiy maʼlumotlarni yiğiş, uçinçi şaxslarga beriş yoki reklama uçun işlatişga rozilik xizmatdan foydalaniş şarti sifatida majburan olinadi.
+  C6_auto_renewal: obuna yoki şartnoma isteʼmolçining aniq roziligisiz avtomatik uzaytiriladi, pul avtomatik yeçiladi yoki bekor qiliş qiyinlaştiriladi.
+  X_other_violation: band yuqoridagi toifalarga tuşmaydi, lekin berilgan qonun moddasiga aniq zid; zidlikni va moddani körsating.
+keywords:
+  C1_unilateral_change: [bir tomonlama, istalgan vaqtda, oldindan xabar bermasdan, ogohlantirmasdan, oʻzgartirish huquqini, в одностороннем порядке, в любое время, без уведомления, без предварительного уведомления]
+  C2_liability_exclusion: [javobgar emas, javobgarlikni oʻz zimmasiga olmaydi, javobgarlik qilmaydi, javobgarlikdan ozod, не несет ответственности, не несёт ответственности, освобождается от ответственности]
+  C3_refund_limit: [qaytarilmaydi, qaytarib berilmaydi, qaytarish amalga oshirilmaydi, не возвращаются, не подлежит возврату, возврат не производится]
+  C4_one_sided_dispute: [joylashgan yerdagi sud, joylashgan joydagi sud, qarori yakuniy, по месту нахождения, является окончательным]
+  C5_forced_data_consent: [uchinchi shaxslarga, rozilik bildiradi, roziligini bildiradi, roziligini beradi, третьим лицам, даёт согласие, дает согласие]
+  C6_auto_renewal: [avtomatik ravishda uzaytiriladi, avtomatik uzaytiriladi, avtomatik ravishda yechib, avtomatik yechiladi, автоматически продлевается, автоматическое списание, автопродление]
+anchors:
+  C1_unilateral_change: [consumer:21, ecommerce:16, ecommerce:21, competition:18]
+  C2_liability_exclusion: [consumer:21, consumer:20, ecommerce:9]
+  C3_refund_limit: [consumer:13, consumer:21, ecommerce:27]
+  C4_one_sided_dispute: [consumer:21, consumer:29, ecommerce:28]
+  C5_forced_data_consent: [personal_data:21, personal_data:18, personal_data:13]
+  C6_auto_renewal: [consumer:8, consumer:21, ecommerce:21]

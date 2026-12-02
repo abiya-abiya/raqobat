@@ -1,0 +1,43 @@
+# Marketplace agreement or offer for sellers (merchants).
+# Anchors are a first draft and must be confirmed by the team lawyer.
+name: seller_agreement
+title: Sotuvçi şartnomasi
+categories:
+  - S1_exclusivity
+  - S2_price_parity
+  - S3_arbitrary_delisting
+  - S4_unannounced_fee_change
+  - S5_payment_delay
+  - S6_self_preferencing
+  - C1_unilateral_change
+  - C2_liability_exclusion
+  - X_other_violation
+laws: [competition, ecommerce]
+hints: |
+  S1_exclusivity: sotuvçiga tovarni boşqa platformalarda yoki öz saytida sotiş taqiqlanadi yoki buning uçun jarima belgilanadi.
+  S2_price_parity: sotuvçi boşqa savdo kanallarida platformadagidan arzon narx qöymasligi şart (narx pariteti).
+  S3_arbitrary_delisting: platforma sotuvçi akkauntini yoki tovarini sababsiz, öz xohişiga köra, oldindan ogohlantirmasdan bloklaşi yoki öçirişi mumkin.
+  S4_unannounced_fee_change: komissiya, tarif yoki jarimalar sotuvçini 15 kundan kam muddat oldin ogohlantirib yoki umuman ogohlantirmasdan özgartiriladi.
+  S5_payment_delay: sotuvçiga tölov asossiz uzoq muddatga keçiktiriladi, uşlab qolinadi yoki platforma qaroriga köra toxtatiladi.
+  S6_self_preferencing: platforma öz tovarlari yoki hamkorlari tovarlarini qidiruv va tavsiyalarda boşqa sotuvçilardan ustun qöyadi.
+  C1_unilateral_change: platforma şartnoma şartlarini sotuvçi roziligisiz bir tomonlama özgartiradi.
+  C2_liability_exclusion: platforma öz xatosi bilan yetkazilgan zarar uçun javobgarlikdan töliq voz keçadi.
+  X_other_violation: band yuqoridagi toifalarga tuşmaydi, lekin berilgan qonun moddasiga aniq zid; zidlikni va moddani körsating.
+keywords:
+  S1_exclusivity: [faqat platformada, boshqa platformalarda, boshqa savdo maydonchalarida, boshqa elektron savdo maydonchalarida, sotmaslik majburiyatini, eksklyuziv, исключительно на платформе, эксклюзив, на других площадках]
+  S2_price_parity: [arzon narxda, past narxda, narxdan past, не ниже, не выше чем на других, паритет]
+  S3_arbitrary_delisting: [oʻz xohishiga koʻra, sababsiz, sabablarini koʻrsatmasdan, bloklash huquqi, по своему усмотрению, без объяснения причин, заблокировать]
+  S4_unannounced_fee_change: [komissiya miqdorini oʻzgartir, tariflarni oʻzgartir, komissiyani oʻzgartir, изменить размер комиссии, тарифы могут быть изменены, размер вознаграждения]
+  S5_payment_delay: [toʻlovni kechiktir, toʻlovni toʻxtatib turish, ushlab qolish huquqi, удерживать, приостановить выплаты, отсрочка выплат]
+  S6_self_preferencing: [oʻz tovarlarini, ustuvor joylashtir, приоритетное размещение, собственные товары]
+  C1_unilateral_change: [bir tomonlama, istalgan vaqtda, в одностороннем порядке, в любое время]
+  C2_liability_exclusion: [javobgar emas, javobgarlikni oʻz zimmasiga olmaydi, не несет ответственности, не несёт ответственности]
+anchors:
+  S1_exclusivity: [competition:18, competition:19, competition:14]
+  S2_price_parity: [competition:18, competition:19]
+  S3_arbitrary_delisting: [competition:18, ecommerce:13]
+  S4_unannounced_fee_change: [competition:18, ecommerce:13]
+  S5_payment_delay: [competition:18, ecommerce:13, ecommerce:24]
+  S6_self_preferencing: [competition:18, competition:21]
+  C1_unilateral_change: [competition:18, ecommerce:21]
+  C2_liability_exclusion: [ecommerce:13, competition:18]

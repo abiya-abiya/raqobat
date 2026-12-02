@@ -1,0 +1,367 @@
+"""Entities an inspector can put on an investigation board: markets, sellers, signals and law articles.
+
+A board stores only `{kind}:{ref}` references; everything shown about an entity is computed here on request."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core import library
+from ziyrak.directive import law_ref_label
+from ziyrak.market import screens
+
+from . import models as m
+from .structure import DOMINANCE_LAW, market_structure
+
+KINDS = ("market", "seller", "signal", "law")
+
+
+@dataclass
+class Found:
+    kind: str
+    ref: str
+    obj: object
+    title: str
+    synthetic: bool
+
+
+def _int(ref: str) -> int | None:
+    return int(ref) if ref.isdigit() else None
+
+
+def find(kind: str, ref: str) -> Found | None:
+    """The entity behind a board reference, or None when it does not exist (any more)."""
+    if kind == "market":
+        mk = m.Market.objects.filter(code=ref).first()
+        if mk is None:
+            return None
+        synthetic = mk.lots.filter(synthetic=True).exists() and not mk.lots.filter(synthetic=False).exists()
+        return Found(kind, ref, mk, mk.title, synthetic)
+    if kind == "seller":
+        s = m.Seller.objects.filter(id=_int(ref)).first() if _int(ref) else None
+        return Found(kind, ref, s, s.name, s.synthetic or s.simulated) if s else None
+    if kind == "signal":
+        sg = m.Signal.objects.select_related("market").filter(id=_int(ref)).first() if _int(ref) else None
+        if sg is None:
+            return None
+        label = screens.KINDS.get(sg.kind, {}).get("label", sg.kind)
+        return Found(kind, ref, sg, f"Signal: {label} · {sg.market.title}", sg.synthetic)
+    if kind == "law":
+        library.ensure_builtin()
+        a = library.article(ref)
+        return Found(kind, ref, a, law_ref_label(ref), False) if a else None
+    return None
+
+
+def entity_title(kind: str, ref: str) -> str | None:
+    f = find(kind, ref)
+    return f.title if f else None
+
+
+# --- presentation helpers -------------------------------------------------
+
+LEVELS = {"low": "past", "medium": "örta", "high": "yuqori"}
+DECISION_LABELS = {"pending": "Körib çiqilmoqda", "confirmed": "Tasdiqlangan", "rejected": "Rad etilgan"}
+AFFILIATION_LABELS = {"director": "umumiy rahbar", "founder": "umumiy taʼsisçi", "address": "bir manzil"}
+
+
+def num(x: float | None) -> str:
+    if x is None:
+        return "—"
+    return f"{round(x):,}".replace(",", " ")
+
+
+def pct(share: float) -> str:
+    return f"{share * 100:.1f}".replace(".", ",") + "%"
+
+
+def day(d) -> str:
+    return d.strftime("%d.%m.%Y")
+
+
+def span(days: list) -> str:
+    if not days:
+        return ""
+    return day(days[0]) if len(days) == 1 else f"{day(days[0])}–{day(days[-1])}"
+
+
+def lots_source(lots: list[dict]) -> str:
+    if not lots:
+        return ""
+    ids = ", ".join(f"#{x['lot_id']}" for x in lots[:3])
+    more = f" va yana {len(lots) - 3}" if len(lots) > 3 else ""
+    head = lots[0]
+    where = f", {head['warehouse']}" if head.get("warehouse") else ""
+    return f"UZEX lotlari {ids}{more}, {day(head['day'])}{where}"
+
+
+def ref(kind: str, ref_: str, title: str, subtitle: str = "") -> dict:
+    return {"kind": kind, "ref": str(ref_), "title": title, "subtitle": subtitle}
+
+
+def node_id(kind: str, ref_) -> str:
+    return f"{kind}:{ref_}"
+
+
+# --- relations: what a card can be expanded into -----------------------------
+# Each returns [(entity ref, edge label)] in relevance order.
+
+
+def _signal_sub(s: m.Signal) -> str:
+    return span([s.start, s.end] if s.start != s.end else [s.start])
+
+
+def _signal_title(s: m.Signal) -> str:
+    return screens.KINDS.get(s.kind, {}).get("label", s.kind)
+
+
+def _market_sellers(f: Found):
+    st = market_structure(f.obj)
+    return [(ref("seller", s["id"], s["name"], f"uluş {pct(s['share'])}"), f"uluş {pct(s['share'])}") for s in st["sellers"]]
+
+
+def _market_signals(f: Found):
+    return [(ref("signal", s.id, _signal_title(s), _signal_sub(s)), _signal_title(s)) for s in f.obj.signals.order_by("-score")]
+
+
+def seller_markets(seller: m.Seller) -> list[tuple[m.Market, dict, dict]]:
+    """Markets the seller offers in, with that market's structure and the seller's row, largest share first."""
+    out = []
+    for mk in m.Market.objects.filter(lots__seller=seller).distinct():
+        st = market_structure(mk)
+        row = next((s for s in st["sellers"] if s["id"] == seller.id), None)
+        if row:
+            out.append((mk, st, row))
+    out.sort(key=lambda t: -t[2]["share"])
+    return out
+
+
+def _seller_markets(f: Found):
+    return [(ref("market", mk.code, mk.title, mk.unit), f"uluş {pct(row['share'])}") for mk, _, row in seller_markets(f.obj)]
+
+
+def _seller_signals(f: Found):
+    return [
+        (ref("signal", s.id, f"{_signal_title(s)} · {s.market.title}", _signal_sub(s)), "signalda")
+        for s in f.obj.signals.select_related("market").order_by("-score")
+    ]
+
+
+def _seller_affiliates(f: Found):
+    s = f.obj
+    out = []
+    for a in m.Affiliation.objects.filter(Q(a=s) | Q(b=s)).select_related("a", "b"):
+        other = a.b if a.a_id == s.id else a.a
+        out.append((ref("seller", other.id, other.name, a.detail), AFFILIATION_LABELS.get(a.kind, a.kind)))
+    return out
+
+
+def _signal_sellers(f: Found):
+    return [(ref("seller", x.id, x.name, x.region), "signalda") for x in f.obj.sellers.all()]
+
+
+def _signal_laws(f: Found):
+    library.ensure_builtin()
+    out = []
+    for r in f.obj.law_refs:
+        a = library.article(r)
+        out.append((ref("law", r, law_ref_label(r), a.title if a else ""), "modda"))
+    return out
+
+
+def _signal_market(f: Found):
+    mk = f.obj.market
+    return [(ref("market", mk.code, mk.title, mk.unit), "bozor")]
+
+
+RELATIONS = {
+    "market": {"sellers": ("Bozordagi sotuvçilar", _market_sellers), "signals": ("Bozor signallari", _market_signals)},
+    "seller": {
+        "markets": ("Sotuvçining bozorlari", _seller_markets),
+        "signals": ("Sotuvçi signallari", _seller_signals),
+        "affiliates": ("Aloqador şaxslar", _seller_affiliates),
+    },
+    "signal": {
+        "sellers": ("Signaldagi sotuvçilar", _signal_sellers),
+        "laws": ("Qonun moddalari", _signal_laws),
+        "market": ("Signal bozori", _signal_market),
+    },
+    "law": {},
+}
+
+
+def _expand_menu(f: Found) -> list[dict]:
+    return [{"rel": rel, "label": label, "count": len(fn(f))} for rel, (label, fn) in RELATIONS[f.kind].items()]
+
+
+# --- facts -------------------------------------------------------------------
+
+
+def fact(label: str, value: str, source: str | None = None, tone: str = "plain") -> dict:
+    return {"label": label, "value": value, "tone": tone, "source": source or None}
+
+
+def dominance_flag(market_title: str, name: str, share: float) -> dict:
+    return {"label": f"Ustun mavqe belgisi: {name}, {market_title} bozorida uluş {pct(share)}", "law_ref": DOMINANCE_LAW}
+
+
+def _market_facts(f: Found) -> tuple[str, list, list]:
+    mk: m.Market = f.obj
+    st = market_structure(mk)
+    unit = mk.unit or "birlik"
+    window = f"UZEX lotlari, {span(st['days'])}" if st["days"] else None
+    facts = [fact("Sotuvçilar", str(len(st["sellers"])), window)]
+    if st["index"] is not None:
+        facts.append(fact("Bozor indeksi", f"{num(st['index'])} söm / {unit}", f"Hajm böyiça örtaça narx, {day(st['days'][-1])}"))
+    if st["sellers"]:
+        facts.append(
+            fact(
+                "Konsentratsiya (HHI)",
+                f"{num(st['hhi'])} · {LEVELS[st['level']]}",
+                f"Taklif uluşlari, {len(st['days'])} savdo kuni",
+                "red" if st["level"] == "high" else "plain",
+            )
+        )
+        top = st["sellers"][0]
+        facts.append(fact("Eng yirik sotuvçi", f"{top['name']}, {pct(top['share'])}", lots_source(top["lots"])))
+    facts.append(fact("Oçiq signallar", str(mk.signals.filter(decision="pending").count())))
+    flags = [dominance_flag(mk.title, s["name"], s["share"]) for s in st["sellers"] if s["id"] in st["dominant"]]
+    return f"Bozor · {unit}", facts, flags
+
+
+def _seller_facts(f: Found) -> tuple[str, list, list]:
+    s: m.Seller = f.obj
+    rows = seller_markets(s)
+    facts, flags = [], []
+    for mk, st, row in rows[:8]:
+        value = pct(row["share"])
+        if row["price"] is not None:
+            value += f" · {num(row['price'])} söm"
+            if row["vs_index"] is not None and abs(row["vs_index"]) >= 0.005:
+                sign = "+" if row["vs_index"] > 0 else "−"
+                value += f" ({sign}{abs(round(row['vs_index'] * 100))}% indeksdan)"
+        tone = "red" if row["id"] in st["dominant"] else "plain"
+        facts.append(fact(f"Uluş: {mk.title}", value, lots_source(row["lots"]), tone))
+        if row["id"] in st["dominant"]:
+            flags.append(dominance_flag(mk.title, s.name, row["share"]))
+    facts.append(fact("Bozorlar soni", str(len(rows))))
+    facts.append(fact("Oçiq signallar", str(s.signals.filter(decision="pending").count())))
+    if s.tin:
+        facts.append(fact("STIR", s.tin))
+    sub = "Sotuvçi" + (f" · {s.region}" if s.region else "")
+    return sub, facts, flags
+
+
+def _signal_facts(f: Found) -> tuple[str, list, list]:
+    s: m.Signal = f.obj
+    facts = [
+        fact("Tur", _signal_title(s)),
+        fact("Davr", _signal_sub(s), "Signal oynasi"),
+        fact("Ball", f"{s.score:.2f}".replace(".", ","), None, "red" if s.severity == "high" else "plain"),
+        fact("Qaror", DECISION_LABELS.get(s.decision, s.decision)),
+    ]
+    if s.explanation:
+        facts.append(fact("Izoh", s.explanation, "Radar tahlili"))
+    flags = [{"label": law_ref_label(r), "law_ref": r} for r in s.law_refs]
+    return f"Signal · {s.market.title}", facts, flags
+
+
+def _law_facts(f: Found) -> tuple[str, list, list]:
+    a = f.obj
+    text = a.text if len(a.text) <= 280 else a.text[:279].rstrip() + "…"
+    return "Qonun moddasi", [fact("Modda", a.title, a.act or None), fact("Matn", text, a.source or None)], []
+
+
+FACTS = {"market": _market_facts, "seller": _seller_facts, "signal": _signal_facts, "law": _law_facts}
+LINKS = {
+    "market": lambda f: f"/radar/bozor/{f.ref}",
+    "seller": lambda f: f"/radar/sotuvchi/{f.ref}",
+    "signal": lambda f: f"/radar/bozor/{f.obj.market_id}",
+    "law": lambda f: None,
+}
+
+
+def entity_json(f: Found) -> dict:
+    subtitle, facts, flags = FACTS[f.kind](f)
+    return {
+        "kind": f.kind,
+        "ref": f.ref,
+        "title": f.title,
+        "subtitle": subtitle,
+        "synthetic": f.synthetic,
+        "facts": facts,
+        "flags": flags,
+        "expand": _expand_menu(f),
+        "link": LINKS[f.kind](f),
+    }
+
+
+class EntityView(APIView):
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request, kind: str, ref: str):
+        f = find(kind, ref)
+        if f is None:
+            return Response({"detail": "topilmadi"}, status=status.HTTP_404_NOT_FOUND)
+        return Response(entity_json(f))
+
+
+EXPAND_CAP = 25
+SEARCH_CAP = 8
+SEARCH_LAWS = ("competition",)
+
+
+class ExpandView(APIView):
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request, kind: str, ref: str, rel: str):
+        f = find(kind, ref)
+        if f is None:
+            return Response({"detail": "topilmadi"}, status=status.HTTP_404_NOT_FOUND)
+        if rel not in RELATIONS[kind]:
+            return Response({"detail": "nomaʼlum boğlaniş"}, status=status.HTTP_400_BAD_REQUEST)
+        found = RELATIONS[kind][rel][1](f)
+        src = node_id(kind, ref)
+        items = [item for item, _ in found[:EXPAND_CAP]]
+        edges = [{"a": src, "b": node_id(item["kind"], item["ref"]), "label": label} for item, label in found[:EXPAND_CAP]]
+        return Response({"items": items, "edges": edges, "total": len(found)})
+
+
+def _match(q: str, *texts: str) -> bool:
+    return any(q in (t or "").casefold() for t in texts)
+
+
+class SearchView(APIView):
+    """Python-side matching: SQLite's LIKE folds case only for ASCII, and names here are Cyrillic or Uzbek Latin."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        q = request.query_params.get("q", "").strip().casefold()
+        out = {"markets": [], "sellers": [], "laws": []}
+        if len(q) < 2:
+            return Response(out)
+        for mk in m.Market.objects.all():
+            if _match(q, mk.title, mk.code):
+                out["markets"].append(ref("market", mk.code, mk.title, mk.unit))
+                if len(out["markets"]) >= SEARCH_CAP:
+                    break
+        for s in m.Seller.objects.all().order_by("name"):
+            if _match(q, s.name, s.tin or ""):
+                out["sellers"].append(ref("seller", s.id, s.name, s.region))
+                if len(out["sellers"]) >= SEARCH_CAP:
+                    break
+        library.ensure_builtin()
+        from core import models as cm
+
+        rows = cm.SourceArticle.objects.filter(source__code__in=SEARCH_LAWS).select_related("source")
+        exact = [r for r in rows if r.article == q]
+        rest = [r for r in rows if r.article != q and _match(q, r.title)]
+        for r in (exact + rest)[:SEARCH_CAP]:
+            law_id = f"{r.source.code}:{r.article}"
+            out["laws"].append(ref("law", law_id, law_ref_label(law_id), r.title))
+        return Response(out)

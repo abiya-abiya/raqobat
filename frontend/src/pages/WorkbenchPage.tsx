@@ -1,0 +1,275 @@
+/* Tergov stoli: one case on one screen. Evidence on the left, the board in the middle, the selected
+   card's facts on the right. Everything the inspector changes saves itself. */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
+import clsx from "clsx";
+import { ArrowLeft, Check, CloudOff, Loader2, Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { addEntities, addNote, findFree, removeNode, togglePin } from "../components/tergov/board";
+import { BoardCanvas } from "../components/tergov/BoardCanvas";
+import { CommandPalette } from "../components/tergov/CommandPalette";
+import type { PaletteCommand } from "../components/tergov/CommandPalette";
+import { EvidenceList } from "../components/tergov/EvidenceList";
+import { isTyping } from "../components/tergov/keys";
+import { useEntity } from "../components/tergov/useEntity";
+import { InspectorCard, InspectorHelp } from "../components/tergov/InspectorCard";
+import { STATUS_LABEL } from "../components/tergov/labels";
+import { useAutosave } from "../components/tergov/useAutosave";
+import type { SaveState } from "../components/tergov/useAutosave";
+import { ErrorNote, Spinner } from "../components/ui";
+import { api } from "../lib/api";
+import type { Board, Case, CaseStatus, EntityRef } from "../lib/types";
+
+export function WorkbenchPage() {
+  const id = Number(useParams().id);
+  const q = useQuery({ queryKey: ["case", id], queryFn: () => api.radar.getCase(id), staleTime: Infinity });
+  if (q.isPending) return <Spinner className="m-8 size-6" />;
+  if (q.isError)
+    return (
+      <div className="mx-auto max-w-[720px] p-8">
+        <ErrorNote error={q.error} />
+        <Link to="/tergov" className="mt-4 inline-block text-[14px] font-medium text-cobalt hover:underline">
+          Tergov işlariga qaytiş
+        </Link>
+      </div>
+    );
+  return (
+    <ReactFlowProvider>
+      <Workbench key={q.data.id} initial={q.data} />
+    </ReactFlowProvider>
+  );
+}
+
+function SaveBadge({ state }: { state: SaveState }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-faint" aria-live="polite">
+      {state === "saving" ? (
+        <>
+          <Loader2 className="size-3.5 animate-spin" aria-hidden /> Saqlanmoqda
+        </>
+      ) : state === "error" ? (
+        <>
+          <CloudOff className="size-3.5 text-carmine" aria-hidden /> <span className="text-carmine">Saqlanmadi</span>
+        </>
+      ) : (
+        <>
+          <Check className="size-3.5 text-turquoise" aria-hidden /> Saqlandi
+        </>
+      )}
+    </span>
+  );
+}
+
+function Workbench({ initial }: { initial: Case }) {
+  const qc = useQueryClient();
+  const flow = useReactFlow();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [board, setBoard] = useState<Board>(initial.board);
+  const boardRef = useRef(board);
+  boardRef.current = board;
+  const [selected, setSelected] = useState<string | null>(initial.board.nodes[0]?.id ?? null);
+  const [title, setTitle] = useState(initial.title);
+  const [status, setStatus] = useState<CaseStatus>(initial.status);
+
+  const reload = useCallback(async () => {
+    const c = await api.radar.getCase(initial.id);
+    autosave.reset(c);
+    setBoard(c.board);
+    setTitle(c.title);
+    setStatus(c.status);
+    toast.info("Iş boşqa oynada özgardi: yangi holat yuklandi");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial.id]);
+  const autosave = useAutosave(initial, () => void reload(), () => void qc.invalidateQueries({ queryKey: ["cases"] }));
+
+  useEffect(() => autosave.saveBoard(board), [board, autosave.saveBoard]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const centre = useCallback(() => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (!r) return { x: 0, y: 0 };
+    return flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  }, [flow]);
+
+  const newNote = useCallback(() => {
+    const c = centre();
+    const spot = findFree(boardRef.current, { x: c.x - 105, y: c.y - 45 });
+    const next = addNote(boardRef.current, "", spot.x, spot.y);
+    setBoard(next);
+    setSelected(next.notes[next.notes.length - 1].id);
+  }, [centre]);
+
+  const [busy, setBusy] = useState<string | null>(null);
+  const selectedNode = board.nodes.find((n) => n.id === selected) ?? null;
+
+  const focusOn = useCallback(
+    (id: string) => {
+      setSelected(id);
+      const b = boardRef.current;
+      const p = b.nodes.find((n) => n.id === id) ?? b.notes.find((n) => n.id === id);
+      if (p) void flow.setCenter(p.x + 120, p.y + 45, { zoom: Math.max(flow.getZoom(), 0.9), duration: 400 });
+    },
+    [flow],
+  );
+
+  /** Put entities beside `from` and frame what was added. */
+  const place = useCallback(
+    (from: string | null, items: EntityRef[], edges: { a: string; b: string; label: string }[]) => {
+      const before = boardRef.current;
+      const next = addEntities(before, from, items, edges);
+      const added = next.nodes.filter((n) => !before.nodes.some((o) => o.id === n.id)).map((n) => n.id);
+      setBoard(next);
+      if (added.length)
+        window.setTimeout(
+          () => void flow.fitView({ nodes: [...added, ...(from ? [from] : [])].map((id) => ({ id })), padding: 0.3, duration: 450, maxZoom: 1 }),
+          80,
+        );
+      return added.length;
+    },
+    [flow],
+  );
+
+  const expand = async (rel: string) => {
+    if (!selectedNode) return;
+    setBusy(rel);
+    try {
+      const x = await api.radar.expand(selectedNode.kind, selectedNode.ref, rel);
+      const added = place(selectedNode.id, x.items, x.edges);
+      if (added === 0) toast("Hammasi allaqaçon taxtada");
+      else if (x.total > x.items.length) toast.success(`${added} ta karta qöşildi (${x.total} tadan eng muhim ${x.items.length} tasi)`);
+      else toast.success(`${added} ta karta qöşildi`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Kengaytirib bölmadi");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const addLaw = (lawRef: string) => {
+    if (!selectedNode) return;
+    const target = `law:${lawRef}`;
+    const added = place(selectedNode.id, [{ kind: "law", ref: lawRef, title: "", subtitle: "" }], [
+      { a: selectedNode.id, b: target, label: "modda" },
+    ]);
+    if (!added) focusOn(target);
+  };
+
+  const [palette, setPalette] = useState(false);
+  const selectedEntity = useEntity(selectedNode?.kind ?? "market", selectedNode?.ref ?? "", selectedNode !== null);
+  const paletteExpand = selectedNode && selectedEntity.data ? selectedEntity.data.expand : [];
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !isTyping(e.target)) {
+        e.preventDefault();
+        setPalette(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const pick = (ref: EntityRef) => {
+    const id = `${ref.kind}:${ref.ref}`;
+    const from = selectedNode?.id ?? null;
+    place(from, [ref], []);
+    window.setTimeout(() => focusOn(id), 120);
+  };
+
+  const command = (cmd: PaletteCommand) => {
+    if (cmd.type === "note") newNote();
+    else if (cmd.type === "fit") void flow.fitView({ padding: 0.3, duration: 400, maxZoom: 1 });
+    else void expand(cmd.rel);
+  };
+
+  const saveTitle = (t: string) => {
+    const clean = t.trim();
+    if (!clean) setTitle(initial.title);
+    else void autosave.save({ title: clean });
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-sheet px-4 py-2.5 sm:px-6">
+        <Link to="/tergov" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-faint hover:text-ink">
+          <ArrowLeft className="size-3.5" aria-hidden /> Işlar
+        </Link>
+        <span className="text-[13px] font-semibold text-ink-faint tnum">#{initial.id}</span>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={(e) => saveTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          }}
+          aria-label="Iş nomi"
+          className="min-w-[12ch] flex-1 truncate rounded-[var(--radius-ctl)] bg-transparent px-1.5 py-0.5 font-serif text-[20px] font-semibold outline-none hover:bg-porcelain/60 focus:bg-porcelain/60"
+        />
+        <label className="flex items-center gap-2 text-[13px] text-ink-soft">
+          Holat
+          <select
+            value={status}
+            onChange={(e) => {
+              const s = e.target.value as CaseStatus;
+              setStatus(s);
+              void autosave.save({ status: s });
+            }}
+            className={clsx(
+              "h-8 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-2 text-[13px] font-medium text-ink",
+            )}
+          >
+            {(Object.keys(STATUS_LABEL) as CaseStatus[]).map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABEL[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => setPalette(true)}
+          className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-2.5 text-[13px] text-ink-soft hover:border-ink-faint hover:text-ink"
+        >
+          <Search className="size-3.5" aria-hidden /> Qidiruv
+          <kbd className="rounded border border-rule px-1 font-sans text-[11px] text-ink-faint">Ctrl K</kbd>
+        </button>
+        <SaveBadge state={autosave.state} />
+      </div>
+      <CommandPalette
+        open={palette}
+        onOpenChange={setPalette}
+        expand={paletteExpand}
+        selectedTitle={selectedEntity.data && selectedNode ? selectedEntity.data.title : null}
+        onPick={pick}
+        onCommand={command}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_360px] lg:overflow-hidden">
+        <aside className="hidden min-h-0 overflow-y-auto border-r border-rule bg-sheet lg:block" aria-label="Dalillar">
+          <EvidenceList board={board} selected={selected} onFocus={focusOn} />
+        </aside>
+        <div className="h-[62dvh] min-h-0 lg:h-auto">
+          <BoardCanvas board={board} selected={selected} onSelect={setSelected} onChange={setBoard} onAddNote={newNote} wrapRef={wrapRef} />
+        </div>
+        <aside className="min-h-0 border-l border-rule bg-sheet lg:overflow-y-auto" aria-label="Kartoçka">
+          {selectedNode ? (
+            <InspectorCard
+              key={selectedNode.id}
+              node={selectedNode}
+              busy={busy}
+              onExpand={(rel) => void expand(rel)}
+              onAddLaw={addLaw}
+              onRemove={() => {
+                setBoard(removeNode(boardRef.current, selectedNode.id));
+                setSelected(null);
+              }}
+              onTogglePin={() => setBoard(togglePin(boardRef.current, selectedNode.id))}
+            />
+          ) : (
+            <InspectorHelp note={selected !== null} />
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

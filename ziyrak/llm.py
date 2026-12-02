@@ -1,0 +1,641 @@
+"""LLM layer: Claude triage + classify, a response recorder, and offline fakes.
+
+ClaudeLLM
+    triage   -> TRIAGE_MODEL (Haiku), 20 clauses per request, low effort
+    classify -> ANALYZE_MODEL (Sonnet), one clause per request
+Both use structured JSON output (output_config.format) and a cached system
+prompt. Every response is saved by Recorder, so a run can be replayed with
+ReplayLLM without API calls, and re-running the same request is free.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import re
+from pathlib import Path
+from typing import Protocol
+
+from .models import Clause, LawArticle, Profile
+from .text.alifbo import to_new
+
+log = logging.getLogger(__name__)
+
+PROMPT_VERSION = "2026-11-25.2"
+TRIAGE_BATCH = 20
+LAW_EXCERPT = 1500
+
+# USD per million tokens: input, output, cache read, cache write (5 min).
+PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
+}
+
+
+class LLMError(RuntimeError):
+    """The LLM call failed (API error, refusal, missing replay record)."""
+
+
+def _norm(text: str) -> str:
+    return to_new(text).lower()
+
+
+# ---------------------------------------------------------------- recorder
+
+
+class Recorder:
+    def __init__(self, run_dir: Path):
+        self.run_dir = Path(run_dir)
+
+    def _path(self, kind: str, key: str) -> Path:
+        return self.run_dir / kind / f"{key}.json"
+
+    def save(self, kind: str, key: str, request: dict, response: dict, usage: dict) -> None:
+        p = self._path(kind, key)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(
+            json.dumps(
+                {"request": request, "response": response, "usage": usage},
+                ensure_ascii=False,
+                indent=1,
+            ),
+            encoding="utf-8",
+        )
+
+    def load(self, kind: str, key: str) -> dict | None:
+        p = self._path(kind, key)
+        if not p.is_file():
+            return None
+        return json.loads(p.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- prompts
+
+ROLE = (
+    "Siz Özbekiston Raqobatni rivojlantiriş va isteʼmolçilar huquqlarini himoya qiliş "
+    "qömitasi inspektori uçun yordamçi huquqiy tahlilçisiz. Raqamli platformalar "
+    "ofertalari va şartnomalarining bandlarini Özbekiston qonunlariga muvofiqligi "
+    "böyiça tekşirasiz. Siz faqat taklif berasiz, yakuniy qarorni inspektor qabul qiladi."
+)
+
+
+def _taxonomy_block(profile: Profile) -> str:
+    return (
+        f"Hujjat turi: {profile.title} ({profile.name}).\n"
+        "Adolatsiz band toifalari (faqat şu kodlardan foydalaning):\n"
+        f"{profile.hints.strip()}"
+    )
+
+
+def triage_system(profile: Profile) -> str:
+    return (
+        f"{ROLE}\n\n{_taxonomy_block(profile)}\n\n"
+        "Vazifa: har bir band uçun u yuqoridagi toifalardan biriga tuşişi mumkinmi, "
+        "şuni tez baholang. Şubha bölsa suspicious=true qiling va eng yaqin toifani "
+        "yozing (keyingi bosqiçda batafsil tekşiriladi). Oddiy texnik, maʼlumot beruvçi "
+        "yoki isteʼmolçi foydasiga bölgan bandlar uçun suspicious=false, category=\"none\"."
+    )
+
+
+def classify_system(profile: Profile) -> str:
+    return (
+        f"{ROLE}\n\n{_taxonomy_block(profile)}\n\n"
+        "Qoidalar:\n"
+        "1. Bandni faqat foydalanuvçi xabarida berilgan qonun moddalari asosida baholang. "
+        "law_refs ga faqat berilgan moddalar id larini yozing (masalan \"consumer:21\"). "
+        "Mos modda bölmasa, law_refs böş qolsin.\n"
+        "2. category faqat yuqoridagi kodlardan biri yoki \"none\". X_other_violation faqat band berilgan "
+        "moddaga aniq zid bölsa va boşqa birorta toifaga tuşmasa tanlanadi.\n"
+        "3. quote: band matnidan aynan köçirilgan, eng muhim qism (200 belgigaça). "
+        "Matnni özgartirmang.\n"
+        "4. severity: high - isteʼmolçi yoki sotuvçi huquqini bevosita buzadi yoki katta "
+        "moliyaviy zarar keltiradi; medium - huquqni sezilarli çeklaydi; low - noaniq "
+        "yoki kiçik kamçilik. unfair=false bölsa severity=\"none\".\n"
+        "5. rationale: özbek tilida (lotin yozuvi), 2-4 gap: band nima uçun adolatsiz "
+        "yoki nima uçun muammo yöq, qaysi moddaga zid.\n"
+        "6. Band adolatli bölsa unfair=false, category=\"none\". Şubhali, lekin qonunga "
+        "zid ekanini isbotlab bölmasa unfair=false deb belgilang."
+    )
+
+
+def triage_schema(profile: Profile) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "results": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "suspicious": {"type": "boolean"},
+                        "category": {"type": "string", "enum": [*profile.categories, "none"]},
+                    },
+                    "required": ["id", "suspicious", "category"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["results"],
+        "additionalProperties": False,
+    }
+
+
+def classify_schema(profile: Profile) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "unfair": {"type": "boolean"},
+            "category": {"type": "string", "enum": [*profile.categories, "none"]},
+            "law_refs": {"type": "array", "items": {"type": "string"}},
+            "severity": {"type": "string", "enum": ["low", "medium", "high", "none"]},
+            "rationale": {"type": "string"},
+            "quote": {"type": "string"},
+        },
+        "required": ["unfair", "category", "law_refs", "severity", "rationale", "quote"],
+        "additionalProperties": False,
+    }
+
+
+def triage_user(clauses: list[Clause]) -> str:
+    items = [{"id": c.id, "text": c.text} for c in clauses]
+    return "Bandlar (JSON):\n" + json.dumps(items, ensure_ascii=False)
+
+
+def classify_user(clause: Clause, laws: list[LawArticle]) -> str:
+    law_lines = []
+    for a in laws:
+        text = a.text if len(a.text) <= LAW_EXCERPT else a.text[:LAW_EXCERPT] + " …"
+        law_lines.append(f"[{a.id}] {a.act} — {a.article}-modda. {a.title}\n{text}")
+    return (
+        "Qonun moddalari:\n\n" + "\n\n".join(law_lines) + "\n\n"
+        f"Tekşiriladigan band ({clause.number or 'raqamsiz'}):\n<band>\n{clause.text}\n</band>"
+    )
+
+
+def _key(*parts: object) -> str:
+    blob = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:24]
+
+
+def _clean_classify(raw: dict) -> dict:
+    out = dict(raw)
+    if out.get("category") == "none":
+        out["category"] = None
+    if out.get("severity") == "none":
+        out["severity"] = None
+    out.setdefault("law_refs", [])
+    return out
+
+
+# ---------------------------------------------------------------- market prose
+
+PROSE_VERSION = "2026-12-02.1"
+BANNED = ("kartel aniqlandi", "aybdor", "jinoyat")
+
+PROSE_SYSTEM = (
+    "Sen Raqobat qömitasi inspektori uçun bozor signalini tuşuntirasan. Özbek tilida, 2026-yilgi lotin "
+    "alifbosida (Ö, Ğ, Ş, Ç, ʼ) yoz. Faqat berilgan sonlardan foydalan, yangi son yoki fakt qöşma. "
+    "Neytral yoz: signal tekşiriş uçun işora, ayblov emas. \"aybdor\", \"jinoyat\", \"kartel aniqlandi\" "
+    "kabi sözlarni işlatma. Qonun moddasini faqat berilgan röyxatdan esla."
+)
+EXPLAIN_SCHEMA = {
+    "type": "object",
+    "properties": {"text": {"type": "string"}},
+    "required": ["text"],
+    "additionalProperties": False,
+}
+
+
+def safe_prose(text: str | None, template: str, max_words: int | None = None) -> str:
+    """Model prose in the 2026 alphabet, or the template when it is empty, too long or accusatory."""
+    out = to_new((text or "").strip())
+    if not out:
+        return template
+    low = out.lower()
+    if any(b in low for b in BANNED):
+        log.warning("prose fell back to the template: banned wording")
+        return template
+    if max_words and len(out.split()) > max_words * 1.3:
+        return template
+    return out
+
+
+def explain_user(evidence: dict, kind_label: str, laws: list[LawArticle], template: str) -> str:
+    law_lines = "\n".join(f"- {a.id}: {a.title}" for a in laws) or "- (yöq)"
+    return (
+        f"Signal turi: {kind_label}\n"
+        f"Dalillar (JSON): {json.dumps(evidence, ensure_ascii=False, sort_keys=True)}\n"
+        f"Moddalar:\n{law_lines}\n"
+        f"Shablon matn: {template}\n\n"
+        "Inspektor uçun köpi bilan 3 gapdan iborat tuşuntiriş yoz: nima kuzatildi, qaysi sonlar, "
+        "nimani tekşiriş kerak. JSON: {\"text\": \"...\"}."
+    )
+
+
+def summary_user(market_title: str, signals: list[dict]) -> str:
+    rows = "\n".join(
+        f"- {s.get('kind_label', s.get('kind'))} {s.get('start')}–{s.get('end')}, ball {s.get('score')}, "
+        f"qaror {s.get('decision', 'pending')}: {s.get('explanation', '')}"
+        for s in signals
+    ) or "- signal yöq"
+    return (
+        f"Bozor: {market_title}\nSignallar:\n{rows}\n\n"
+        "Bozor böyiça hisobot uçun 120 sözdan oşmaydigan xulosa yoz: asosiy belgilar, qaysilari tasdiqlangan, "
+        "keyingi tekşiruv qadamlari. JSON: {\"text\": \"...\"}."
+    )
+
+
+def summary_template(market_title: str, signals: list[dict]) -> str:
+    if not signals:
+        return f"{market_title} bozorida tanlangan davrda signal yöq."
+    confirmed = sum(1 for s in signals if s.get("decision") == "confirmed")
+    kinds = ", ".join(sorted({str(s.get("kind_label", s.get("kind"))) for s in signals}))
+    return (
+        f"{market_title} bozorida {len(signals)} ta signal bor ({kinds}); {confirmed} tasi inspektor tomonidan "
+        "tasdiqlangan. Har bir signal dalillari va moddalari quyida berilgan; ular tekşiriş uçun işora, ayblov emas."
+    )
+
+
+class LLM(Protocol):
+    def triage(self, clauses: list[Clause], profile: Profile) -> dict[str, str | None]:
+        ...
+
+    def classify(self, clause: Clause, laws: list[LawArticle], profile: Profile) -> dict:
+        ...
+
+    def explain_signal(self, evidence: dict, kind_label: str, laws: list[LawArticle], template: str) -> str:
+        ...
+
+    def report_summary(self, market_title: str, signals: list[dict]) -> str:
+        ...
+
+
+class _TemplateProse:
+    """Market prose for the offline LLMs: the templates, unchanged."""
+
+    def explain_signal(self, evidence: dict, kind_label: str, laws: list[LawArticle], template: str) -> str:
+        return template
+
+    def report_summary(self, market_title: str, signals: list[dict]) -> str:
+        return summary_template(market_title, signals)
+
+
+# ---------------------------------------------------------------- base
+
+
+class _PromptLLM:
+    """Builds requests; subclasses decide how a request is answered."""
+
+    def __init__(self, triage_model: str, analyze_model: str):
+        self.triage_model = triage_model
+        self.analyze_model = analyze_model
+        self.usage: dict[str, dict[str, int]] = {}
+
+    @property
+    def name(self) -> str:
+        return self.analyze_model
+
+    def _call(self, kind: str, key: str, request: dict) -> dict:
+        raise NotImplementedError
+
+    def triage(self, clauses: list[Clause], profile: Profile) -> dict[str, str | None]:
+        out: dict[str, str | None] = {}
+        for i in range(0, len(clauses), TRIAGE_BATCH):
+            batch = clauses[i : i + TRIAGE_BATCH]
+            request = {
+                "model": self.triage_model,
+                "effort": "low",
+                "system": triage_system(profile),
+                "user": triage_user(batch),
+                "schema": triage_schema(profile),
+                "max_tokens": 4000,
+            }
+            resp = self._call("triage", _key(PROMPT_VERSION, request), request)
+            by_id = {r["id"]: r for r in resp.get("results", [])}
+            for c in batch:
+                r = by_id.get(c.id)
+                if r is None:
+                    # A clause the model skipped is sent on to classify, to be safe.
+                    out[c.id] = profile.categories[0]
+                elif r["suspicious"]:
+                    cat = r.get("category")
+                    out[c.id] = cat if cat in profile.categories else profile.categories[0]
+                else:
+                    out[c.id] = None
+        return out
+
+    def classify(self, clause: Clause, laws: list[LawArticle], profile: Profile) -> dict:
+        request = {
+            "model": self.analyze_model,
+            "effort": "medium",
+            "system": classify_system(profile),
+            "user": classify_user(clause, laws),
+            "schema": classify_schema(profile),
+            "max_tokens": 8000,
+        }
+        return _clean_classify(self._call("classify", _key(PROMPT_VERSION, request), request))
+
+    def explain_signal(self, evidence: dict, kind_label: str, laws: list[LawArticle], template: str) -> str:
+        request = {
+            "model": self.analyze_model,
+            "effort": "low",
+            "system": PROSE_SYSTEM,
+            "user": explain_user(evidence, kind_label, laws, template),
+            "schema": EXPLAIN_SCHEMA,
+            "max_tokens": 2000,
+        }
+        try:
+            text = self._call("explain", _key(PROSE_VERSION, request), request).get("text")
+        except LLMError as e:
+            log.warning("signal prose fell back to the template: %s", e)
+            return template
+        return safe_prose(text, template)
+
+    def report_summary(self, market_title: str, signals: list[dict]) -> str:
+        template = summary_template(market_title, signals)
+        request = {
+            "model": self.analyze_model,
+            "effort": "low",
+            "system": PROSE_SYSTEM,
+            "user": summary_user(market_title, signals),
+            "schema": EXPLAIN_SCHEMA,
+            "max_tokens": 3000,
+        }
+        try:
+            text = self._call("summary", _key(PROSE_VERSION, request), request).get("text")
+        except LLMError as e:
+            log.warning("report summary fell back to the template: %s", e)
+            return template
+        return safe_prose(text, template, max_words=120)
+
+    def stats(self) -> dict:
+        total = 0.0
+        for model, u in self.usage.items():
+            p = PRICES.get(model)
+            if not p:
+                continue
+            total += (
+                u.get("input_tokens", 0) * p[0]
+                + u.get("output_tokens", 0) * p[1]
+                + u.get("cache_read_input_tokens", 0) * p[2]
+                + u.get("cache_creation_input_tokens", 0) * p[3]
+            ) / 1_000_000
+        return {"usage": self.usage, "cost_usd": round(total, 6), "prompt_version": PROMPT_VERSION}
+
+    def _add_usage(self, model: str, usage: dict) -> None:
+        acc = self.usage.setdefault(model, {})
+        for k, v in usage.items():
+            if isinstance(v, int):
+                acc[k] = acc.get(k, 0) + v
+
+
+# ---------------------------------------------------------------- Claude
+
+
+class ClaudeLLM(_PromptLLM):
+    def __init__(self, settings, recorder: Recorder | None = None, client=None):
+        super().__init__(settings.triage_model, settings.analyze_model)
+        self.recorder = recorder
+        self.use_fallback = True
+        if client is None:
+            import anthropic
+
+            # max_retries=2: the SDK retries 429 / overload / 5xx with backoff, 3 tries total.
+            client = anthropic.Anthropic(api_key=settings.anthropic_api_key, max_retries=2)
+        self.client = client
+
+    def _call(self, kind: str, key: str, request: dict) -> dict:
+        if self.recorder:
+            hit = self.recorder.load(kind, key)
+            if hit is not None:
+                return hit["response"]
+        import anthropic
+
+        params = dict(
+            model=request["model"],
+            max_tokens=request["max_tokens"],
+            system=[
+                {"type": "text", "text": request["system"], "cache_control": {"type": "ephemeral"}}
+            ],
+            messages=[{"role": "user", "content": request["user"]}],
+            output_config={
+                "effort": request["effort"],
+                "format": {"type": "json_schema", "schema": request["schema"]},
+            },
+        )
+        try:
+            response = None
+            if request["model"].startswith("claude-sonnet-5-5") and self.use_fallback:
+                # Server-side fallback if a safety classifier declines the request.
+                try:
+                    response = self.client.beta.messages.create(
+                        betas=["server-side-fallback-2026-07-01"], fallbacks="default", **params
+                    )
+                except anthropic.BadRequestError as e:
+                    if "fallback" not in str(e).lower():
+                        raise
+                    log.warning("server-side fallback rejected, continuing without it: %s", e)
+                    self.use_fallback = False
+            if response is None:
+                response = self.client.messages.create(**params)
+        except anthropic.APIError as e:
+            raise LLMError(f"{kind}: {type(e).__name__}: {e}") from e
+
+        if response.stop_reason == "refusal":
+            raise LLMError(f"{kind}: refused ({getattr(response, 'stop_details', None)})")
+        if response.stop_reason == "max_tokens":
+            raise LLMError(f"{kind}: output truncated at max_tokens")
+        text = next((b.text for b in response.content if b.type == "text"), None)
+        if text is None:
+            raise LLMError(f"{kind}: no text block in response")
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            raise LLMError(f"{kind}: invalid JSON: {e}") from e
+
+        usage = {
+            k: getattr(response.usage, k, 0) or 0
+            for k in (
+                "input_tokens",
+                "output_tokens",
+                "cache_read_input_tokens",
+                "cache_creation_input_tokens",
+            )
+        }
+        self._add_usage(response.model or request["model"], usage)
+        if self.recorder:
+            self.recorder.save(kind, key, request, data, dict(usage, model=response.model))
+        return data
+
+
+class ReplayLLM(_PromptLLM):
+    """Answers only from recorded responses; never calls the API."""
+
+    def __init__(self, run_dir: Path, triage_model: str | None = None, analyze_model: str | None = None):
+        from .config import ANALYZE_MODEL, TRIAGE_MODEL
+
+        super().__init__(triage_model or TRIAGE_MODEL, analyze_model or ANALYZE_MODEL)
+        self.recorder = Recorder(run_dir)
+
+    def _call(self, kind: str, key: str, request: dict) -> dict:
+        hit = self.recorder.load(kind, key)
+        if hit is None:
+            raise LLMError(f"no recorded {kind} response for key {key}")
+        usage = hit.get("usage", {})
+        self._add_usage(usage.get("model") or request.get("model", ""), usage)
+        return hit["response"]
+
+
+# ---------------------------------------------------------------- offline fakes
+
+
+class FakeLLM(_TemplateProse):
+    """Test double: rules map a substring of the clause to a classify result."""
+
+    name = "fake"
+
+    def __init__(self, rules: dict[str, dict], fail_on_classify_call: int | None = None):
+        self.rules = {_norm(k): v for k, v in rules.items()}
+        self.fail_on = fail_on_classify_call
+        self.calls = 0
+
+    def _match(self, text: str) -> dict | None:
+        t = _norm(text)
+        return next((r for k, r in self.rules.items() if k in t), None)
+
+    def triage(self, clauses: list[Clause], profile: Profile) -> dict[str, str | None]:
+        out = {}
+        for c in clauses:
+            r = self._match(c.text)
+            out[c.id] = (r.get("category") or profile.categories[0]) if r else None
+        return out
+
+    def classify(self, clause: Clause, laws: list[LawArticle], profile: Profile) -> dict:
+        self.calls += 1
+        if self.fail_on is not None and self.calls == self.fail_on:
+            raise LLMError("simulated rate limit")
+        r = self._match(clause.text)
+        if r is None:
+            return {"unfair": False, "category": None, "law_refs": [], "severity": None,
+                    "rationale": "", "quote": ""}
+        return dict(r)
+
+    def stats(self) -> dict:
+        return {"usage": {}, "cost_usd": 0.0, "prompt_version": "fake"}
+
+
+_SENTENCE = re.compile(r"[^.!?;\n]+[.!?;]?")
+
+
+class KeywordLLM(_TemplateProse):
+    """Rule-based stand-in used for the demo (no API key) and as the benchmark baseline.
+
+    A clause is flagged when it contains one of the profile's keywords for a
+    category; the law refs are the category's anchor articles.
+    """
+
+    name = "keyword-baseline"
+
+    def _hit(self, text: str, profile: Profile) -> tuple[str, str] | None:
+        t = _norm(text)
+        for cat in profile.categories:
+            for kw in profile.keywords.get(cat, []):
+                if _norm(kw) in t:
+                    return cat, kw
+        return None
+
+    def triage(self, clauses: list[Clause], profile: Profile) -> dict[str, str | None]:
+        return {c.id: (h[0] if (h := self._hit(c.text, profile)) else None) for c in clauses}
+
+    def classify(self, clause: Clause, laws: list[LawArticle], profile: Profile) -> dict:
+        hit = self._hit(clause.text, profile)
+        if hit is None:
+            return {"unfair": False, "category": None, "law_refs": [], "severity": None,
+                    "rationale": "", "quote": ""}
+        cat, kw = hit
+        quote = next(
+            (s.strip() for s in _SENTENCE.findall(clause.text) if _norm(kw) in _norm(s)),
+            clause.text[:200],
+        )
+        from .profiles import CATEGORY_LABELS
+
+        allowed = {a.id for a in laws}
+        refs = [r for r in profile.anchors.get(cat, []) if r in allowed][:2]
+        return {
+            "unfair": True,
+            "category": cat,
+            "law_refs": refs,
+            "severity": "medium",
+            "rationale": (
+                f"Bandda «{kw}» iborasi bor. Bu «{CATEGORY_LABELS.get(cat, cat)}» toifasiga "
+                "xos şart. Kalit söz qoidasi asosida topildi, inspektor tekşirişi kerak."
+            ),
+            "quote": quote[:300],
+        }
+
+    def stats(self) -> dict:
+        return {"usage": {}, "cost_usd": 0.0, "prompt_version": "keywords"}
+
+
+# ---------------------------------------------------------------- Gemini
+
+
+class GeminiLLM(_PromptLLM):
+    """Same prompts and JSON schemas on Google's Gemini API (google-genai SDK, models.generate_content)."""
+
+    def __init__(self, settings, recorder: Recorder | None = None, client=None):
+        super().__init__(settings.gemini_model, settings.gemini_model)
+        self.recorder = recorder
+        if client is None:
+            from google import genai
+
+            client = genai.Client(api_key=settings.gemini_api_key)
+        self.client = client
+
+    def _call(self, kind: str, key: str, request: dict) -> dict:
+        if self.recorder:
+            hit = self.recorder.load(kind, key)
+            if hit is not None:
+                return hit["response"]
+        config = {
+            "system_instruction": request["system"],
+            "response_mime_type": "application/json",
+            "response_json_schema": request["schema"],
+            "max_output_tokens": request["max_tokens"],
+        }
+        try:
+            response = self.client.models.generate_content(model=request["model"], contents=request["user"], config=config)
+        except Exception as e:  # the SDK raises its own error tree; the caller only needs LLMError
+            raise LLMError(f"{kind}: {type(e).__name__}: {e}") from e
+        text = getattr(response, "text", None)
+        if not text:
+            raise LLMError(f"{kind}: empty Gemini response")
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            raise LLMError(f"{kind}: invalid JSON: {e}") from e
+        meta = getattr(response, "usage_metadata", None)
+        usage = {
+            "input_tokens": getattr(meta, "prompt_token_count", 0) or 0,
+            "output_tokens": (getattr(meta, "candidates_token_count", 0) or 0) + (getattr(meta, "thoughts_token_count", 0) or 0),
+        }
+        self._add_usage(request["model"], usage)
+        if self.recorder:
+            self.recorder.save(kind, key, request, data, dict(usage, model=request["model"]))
+        return data
+
+
+def get_llm(settings, run_dir: Path | None = None):
+    """The LLM for the app. ZIYRAK_LLM: auto (Claude, then Gemini, then rules), claude, gemini or keyword.
+    Fake mode and a missing key always give the rule-based KeywordLLM."""
+    mode = getattr(settings, "llm", "auto")
+    cache = Recorder(run_dir or settings.path(settings.runs_dir) / "cache")
+    if settings.fake_llm or mode == "keyword":
+        return KeywordLLM()
+    if mode in ("auto", "claude") and settings.anthropic_api_key:
+        return ClaudeLLM(settings, cache)
+    if mode in ("auto", "gemini") and getattr(settings, "gemini_api_key", None):
+        return GeminiLLM(settings, cache)
+    return KeywordLLM()

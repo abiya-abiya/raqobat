@@ -1,0 +1,85 @@
+/* Saves a case the way a notebook does: the board 800 ms after the last change, title and status at once.
+   Saves run one after another, each with the version the last one returned; a 409 means another tab
+   saved a newer board, and the caller reloads instead of overwriting it. */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError } from "../../lib/api";
+import type { Board, Case, CasePatch } from "../../lib/types";
+
+export type SaveState = "saved" | "saving" | "error";
+const DELAY = 800;
+
+export function useAutosave(initial: Case, onConflict: () => void, onSaved?: (c: Case) => void) {
+  const id = initial.id;
+  const version = useRef(initial.version);
+  const savedBoard = useRef(JSON.stringify(initial.board));
+  const pendingBoard = useRef<Board | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const conflictRef = useRef(onConflict);
+  conflictRef.current = onConflict;
+  const savedRef = useRef(onSaved);
+  savedRef.current = onSaved;
+  const [state, setState] = useState<SaveState>("saved");
+
+  const send = useCallback(
+    (fields: Omit<CasePatch, "version">) => {
+      setState("saving");
+      chain.current = chain.current.then(async () => {
+        try {
+          const c = await api.radar.patchCase(id, { ...fields, version: version.current });
+          version.current = c.version;
+          if (fields.board) savedBoard.current = JSON.stringify(fields.board);
+          setState(pendingBoard.current ? "saving" : "saved");
+          savedRef.current?.(c);
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 409) {
+            pendingBoard.current = null;
+            window.clearTimeout(timer.current);
+            conflictRef.current();
+            setState("saved");
+          } else setState("error");
+        }
+      });
+      return chain.current;
+    },
+    [id],
+  );
+
+  const flush = useCallback(() => {
+    window.clearTimeout(timer.current);
+    const b = pendingBoard.current;
+    pendingBoard.current = null;
+    if (b && JSON.stringify(b) !== savedBoard.current) void send({ board: b });
+  }, [send]);
+
+  /** Queue the board; it is sent once the inspector pauses. */
+  const saveBoard = useCallback(
+    (b: Board) => {
+      if (JSON.stringify(b) === savedBoard.current) return;
+      pendingBoard.current = b;
+      setState("saving");
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(flush, DELAY);
+    },
+    [flush],
+  );
+
+  /** After a reload from the server: the new state is the saved one. */
+  const reset = useCallback((c: Case) => {
+    version.current = c.version;
+    savedBoard.current = JSON.stringify(c.board);
+    pendingBoard.current = null;
+    window.clearTimeout(timer.current);
+    setState("saved");
+  }, []);
+
+  // leaving the page still saves the last change
+  useEffect(() => flush, [flush]);
+  useEffect(() => {
+    const before = () => flush();
+    window.addEventListener("beforeunload", before);
+    return () => window.removeEventListener("beforeunload", before);
+  }, [flush]);
+
+  return { state, saveBoard, save: send, reset };
+}

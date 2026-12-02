@@ -1,0 +1,108 @@
+Foydalanish shartlari
+Ushbu Shartnoma Foydalanuvchilar uchun Prom.uz saytining (keyinchalik “Sayt”) axborot materiallaridan foydalanish shartlarini belgilaydi.
+1.Umumiy shartlar
+1.1. Saytning axborot materiallaridan foydalanish O‘zbekiston Respublikasining amaldagi qonunchiligi normalari bilan tartibga solinadi.
+1.2. Ushbu Shartnoma ommaviy oferta hisoblanadi. Saytning axborot materiallariga kirish orqali Foydalanuvchi ushbu Shartnomaga qo'shilgan deb hisoblanadi.
+1.3. Sayt ma'muriyati istalgan vaqtda ushbu Shartnoma shartlarini bir tomonlama o'zgartirishga haqli. Bunday o'zgartirishlar Shartnomaning yangi versiyasi saytda joylashtirilgan kundan boshlab 3 (Uch) kundan keyin kuchga kiradi. Agar Foydalanuvchi kiritilgan o'zgartirishlarga rozi bo'lmasa, u Saytga kirishdan voz kechishi, Saytning axborot materiallaridan foydalanishni to'xtatishi shart.
+2. Umumiy qoidalar
+2.1. Saytdan foydalanish shartlari, jumladan, Roʻyxatdan oʻtish, eʼlonlarni chop etish va Pullik xizmatlarni sotib olish qoidalari, shuningdek, toʻlov va shikoyatlar berish tartibi bilan bogʻliq masalalar Qoidalarda belgilangan. Saytning har bir foydalanuvchisi Qoidalarning mazmuni bilan tanishishi shart.
+2.2. Mehmonlar veb-saytning faqat cheklangan funksiyalaridan qonun va adolat tamoyillariga muvofiq, ushbu Qoidalarda belgilangan shartlar asosida foydalanishlari mumkin.
+2.3. Veb-saytda e'lon qilingan kontent, jumladan, E'lonlar, ularning shaklidan qat'i nazar, ya'ni matn, grafik va video materiallar intellektual mulk huquqlari, shu jumladan mualliflik va sanoat mulki huquqlari, Prom.uz, sotuvchilar yoki uchinchi shaxslarga tegishli. Ushbu kontentdan vakolatli shaxsning yozma roziligisiz hech qanday tarzda foydalanish mumkin emas. Veb-saytda mavjud bo'lgan har qanday ma'lumotlarni yig'ish, qayta ishlash, boshqa saytlarda va Internetdan tashqarida uchinchi shaxslarga o'tkazish taqiqlanadi. Shuningdek, Prom.uz ruxsatisiz Prom.uz veb-saytining belgilaridan, jumladan, xarakterli grafik elementlardan foydalanish taqiqlanadi.
+2.4. Prom.uz Bitim ishtirokchisi emas.
+2.5. Veb-sayt ichida siz quyidagi amallarni bajarishingiz mumkin:
+a. veb-sayt kontentini ko'rish;
+b. Hisob yozuvi va unga tegishli funktsiyalardan foydalanish;
+c. E’lonlarni joylashtirish;
+d. reklama xizmatidan foydalanish.
+2.6. Veb-sayt kontenti, Hisob yozuvini ko'rish va e'lonlarni nashr qilish xizmatlari portal qoidalariga muvofiq bo'lsa, bepul taqdim etiladi. Boshqa xizmatlar pullik.
+2.7. Foydalanuvchilar alohida huquqiy munosabatlar asosida Prom.uz bo’lmagan, tashqi yetkazib beruvchilar tomonidan taqdim etilayotgan yetkazib berish va to‘lov xizmatlaridan foydalanadilar.
+2.8. Veb-saytdan to'liq foydalanish uchun Internetga ulangan qurilma quyidagi talablarga javob berishi kerak:
+a. HTTPS protokoli orqali ikki tomonlama aloqani ta'minlovchi uzluksiz Internet aloqasi;
+b. Google Chrome, Mozilla Firefox, Opera, Microsoft Edge, Internet Explorer kabi HTML5 standarti va Cascading Style Sheets (CSS3) texnologiyasini qo'llab-quvvatlaydigan so'nggi versiyadagi to'g'ri o'rnatilgan va sozlangan veb-brauzer;
+c. JavaScript va cookie-fayllarni qo'llab-quvvatlash yoqilgan (odatda brauzerlarda yoqilgan bo’ladi);
+2.9. Prom.uz veb-saytning uzluksiz ishlashi uchun barcha sa'y-harakatlarni amalga oshiradi. Yuqori sifatli xizmatlar va veb-saytning samarali ishlashini ta'minlash maqsadida Prom.uz quyida ko’rstilgan holatlarda Veb-sayt faoliyatini to'xtatish huquqini o'zida saqlab qoladi:
+a. Texnik tanaffuslar tungi vaqtda (22 dan 06 gacha) o'tkazilishi mumkin, bu vaqtda Prom.uz saytining ayrim funksiyalari va xizmatlari cheklangan yoki mavjud bo'lmasligi mumkin.
+b. Texnik nosozlik - Prom.uz mas'ul bo'lgan holatlar tufayli texnik xatolik yuzaga kelishi, buning natijasida:
+· Foydalanuvchilarning aksariyati yoki barchasi Xizmatga kira olmaydilar;
+· Saytning asosiy funksiyalaridan foydalanib bo’lmaydi yoki to'g'ri ishlamaydi, xususan, bu e'lonlarni nashr etish, ko'rsatish yoki yangilash mumkin emasligi bilan bog'liq.
+2.10. Veb-saytda e'lon qilingan e'lonlar tegishli toifalar bo'yicha xronologik tartibda, ya'ni quyidagi tamoyil bo'yicha ko'rsatiladi: Foydalanuvchi E'lonni qanchalik kech e'lon qilsa, u Reklama xizmatlarini hisobga olgan holda ro'yxatda shunchalik yuqori bo'ladi.
+3. Foydalanuvchining majburiyatlari
+3.1. Foydalanuvchi O‘zbekiston Respublikasi qonunchiligini buzuvchi deb hisoblanishi mumkin bo‘lgan, Saytning normal ishlashini buzilishiga olib keladigan yoki olib kelishi mumkin bo‘lgan harakatlarni qilmaslikka rozilik beradi.
+3.2. Sayt materiallaridan mualliflik huquqi egalarining roziligisiz foydalanishga yo'l qo'yilmaydi.
+3.3. Foydalanuvchining Saytdagi sharhlari va boshqa yozuvlari O‘zbekiston Respublikasi qonunchiligi talablariga hamda umumiy e’tirof etilgan axloqiy va manaviy me’yorlariga zid bo‘lmasligi kerak.
+3.4. Sayt ma'muriyati saytda havolalari mavjud bo’lgan tashqi resurslarga tashrif buyurish va ulardan foydalanish uchun javobgar emasligi haqida Foydalanuvchi ogohlantirgan.
+3.5. Foydalanuvchi saytda joylashtirilgan tashqi resurslardan olingan malumotlar va havolalarda foydalanib Saytning har qanday mazmuni, mualliflik huquqini ro'yxatdan o'tkazish va bunday ro'yxatdan o'tganlik haqida malumotlar, tovarlar yoki xizmatlar to'g'risidagi ma'lumotlar, saytga kiritilgan yoki tashqi saytlardan olingan Foydalanuvchining resurslari yoki boshqa kontaktlari bilan bog'liq har qanday mumkin bo'lgan yoki yetkazilgan yo'qotishlar yoki zararlarga Sayt ma'muriyati javobgar emasligiga va Foydalanuvchi oldida bevosita yoki bilvosita majburiyatlarga ega emasligiga rozilik bildiradi.
+3.6. Foydalanuvchi Saytning barcha axborot materiallari va xizmatlari yoki ularning biron bir qismi reklama bilan birga bo'lishi mumkinligi haqidagi shartni qabul qiladi. Foydalanuvchi Sayt ma'muriyati bunday reklama bilan bog'liq hech qanday javobgarlik va majburiyatlarga ega emasligiga rozi.
+4. Hisob yozuvi
+4.1. Xizmatlarning funksional imkoniyatlaridan to'liq foydalanish uchun Mehmon hisob yozuvini ro'yxatdan o'tkazishi va veb-saytdan ro'yxatdan o'tgan Foydalanuvchi sifatida foydalanishni boshlashi kerak. Hisob yozuvi, boshqa narsalar qatori, veb-saytning quyidagi funktsiyalarini ham ta'minlaydi:
+a. chop etilgan e'lonlarni chop etish va boshqarish;
+b. boshqa foydalanuvchilarning e'lonlarini ko'rish;
+c. reklama xizmatlariga buyurtma berish;
+4.2. Foydalanuvchi faqat tegishli miqdorda huquqiy layoqatga ega bo'lgan yuridik shaxs va rasmiy ro'yxatdan o'tgan tashkilot bo'lishi mumkin. Faqat kompaniya nomidan harakat qilish huquqiga ega bo'lgan shaxs Hisob yozuvini yaratishi va Veb-saytda har qanday faoliyatni amalga oshirishi mumkin.
+4.3. Foydalanuvchi faqat bitta akkauntga ega bo'lishi mumkin. Ushbu qoida quyidagi hollarda qo'llanilmaydi:
+a. Foydalanuvchi biznesning turli vakillari yoki filiallari Hisob yozuvlarini yuritish uchun tadbirkorlik faoliyati davomida turli xil hisob yozuvlaridan foydalanadi, Hisob yozuvlarining birida faol e’lonlar to’plamiga ega bo’lishi va Hisob yozuvlarida joylashtirilgan e'lonlar bir xil toifalar ichida takrorlanmasligi sharti bilan.
+Mavjud akkaunt paroli unutilgan bo'lsa, [email protected] elektron pochta manziliga xat yozish orqali portal menejeriga murojaat qilish va shaxsiy kabinetga yangi kirishni so'rashi kerak.
+Shu bilan birga, bu boradagi barcha istisnolar Prom.uz tomonidan batafsil ko‘rib chiqilishi kerak, u ko‘rib chiqish muddati davomida Hisob yozuvini to‘xtatib turish yoki yuqoridagi istisnoni qo‘llashni asoslovchi holatlar tasdiqlanmasa, Hisob yozuvlarni o‘chirish huquqiga ega.
+Yuqoridagi istisno, agar ular Foydalanuvchi tomonidan faqat Xizmat doirasida ko'rsatilgan xizmatlar uchun to'lovdan qochish maqsadida foydalanilgan bo'lsa qo'llanilmaydi.
+4.4. Hisob yozuvini ro'yxatdan o'tkazish uchun sizga kerak:
+a. veb-saytda mavjud bo'lgan shaklni to'ldiring va kerakli ma'lumotlarni, shu jumladan elektron pochta manzilingizni yoki uyali aloqa operatorining telefon raqamini va noyob parolni taqdim eting;
+b. Qoidalar va ularga qo'shimchalar bilan tanishib chiqing, ularning shartlarini qabul qiling.
+4.5. Prom.uz Foydalanuvchilar, Foydalanuvchilar va Mehmonlar nomidan ish yurituvchi shaxslarning shaxsiy maʼlumotlarini Maxfiylik siyosati hamda Cookie fayllari va shunga oʻxshash texnologiyalar boʻyicha siyosat shartlariga muvofiq qayta ishlaydi.
+4.6. Foydalanuvchi Roʻyxatdan oʻtish paytida va Saytdan foydalanish jarayonida taqdim etilgan maʼlumotlarning aniq, toʻgʻri va dolzarb ekanligini hamda ushbu maʼlumotlardan foydalanish huquqiga ega ekanligini kafolatlaydi. Agar malumatlar o'zgartirilsa, foydalanuvchi ularni yangilash majburiyatini oladi. Agar taqdim etilgan ma'lumotlar yuqoridagi talablarga javob bermasa, Prom.uz Hisob yozuvini bloklash huquqini o'zida saqlab qoladi.
+4.7. Yuridik shaxs bo‘lgan Foydalanuvchi nomidan Veb-saytdan foydalanayotgan shaxs ushbu Foydalanuvchi nomidan Veb-saytda harakat qilish va barcha harakatlarni amalga oshirish uchun tegishli tartibda vakolat berilganligini tasdiqlaydi.
+4.8. Foydalanuvchi Hisob yozuviga kirish ma'lumotlarini maxfiy saqlash va ularni ruxsatsiz uchinchi shaxslarning kirishidan himoya qilish majburiyatini oladi. Foydalanuvchi ruxsat etilmagan uchinchi shaxslar akkauntga kirish huquqiga ega bo‘lganligidan xabardor bo‘lsa, darhol Prom.uz ga xabar beradi va iloji bo‘lsa, kirish ma’lumotlarini darhol o‘zgartiradi.
+4.9. Hisob yozuvini yuritish bo'yicha shartnoma u faollashtirilgandan keyin noma'lum muddatga tuziladi. Hisob yozuvini yuritish shartnomasi foydalanuvchi tomonidan quyidagi qoidalarga rioya qilgan holda bekor qilinishi mumkin:
+a. Hisob yozuvini o'chirish huquqi Foydalanuvchining qonun va ushbu Qoidalarda nazarda tutilgan shartnomadan chiqish yoki uni bekor qilish huquqiga ta'sir qilmaydi;
+b. Hisob yozuvini o'chirish [email protected] elektron pochta manziliga yozma ravishda o'chirish to'g'risida xabar yuborish orqali mumkin;
+c. Foydalanuvchi Hisob yozuvini o‘chirib tashlaganidan so‘ng, Prom.uz va Foydalanuvchi o‘rtasida Saytda ko‘rsatiladigan xizmatlar bo‘yicha qolgan shartnomalar o‘z kuchini yo‘qotadi;
+e. Hisob yozuvini o'chirish yoki Hisob yozuvi shartnomasini bekor qilgandan so'ng, Foydalanuvchi veb-saytdan foydalanish paytida taqdim etilgan yoki yaratilgan ma'lumotlarga kirish huquqini yo'qotadi.
+4.10. Xizmatni toʻgʻri ishlashini taʼminlash va foydalanuvchilarning xavfsizligini himoya qilish uchun Prom.uz Foydalanuvchi tomonidan taqdim etilgan maʼlumotlarning toʻgʻriligi va haqqoniyligini qoʻshimcha ravishda tekshirish, Foydalanuvchidan uning shaxsini, E’londa mavjud maʼlumotlarni tasdiqlashni Prom.uz tanlagan usulda soʻrash huquqini oʻzida saqlab qoladi. Foydalanuvchining maʼlumotlari yoki shaxsini tasdiqlashga urinish muvaffaqiyatsiz yakunlangan taqdirda Prom.uz hisobni toʻxtatib qoʻyishi yoki bloklashi mumkin.
+5. E'lonlarni chop etish qoidalari
+5.1. Foydalanuvchi tomonidan Veb-saytda e'lon qilingan reklama uning barcha foydalanuvchilari ko’ra oladi. E'lon bilan bir qatorda boshqa foydalanuvchilarga E'lonni joylashtirgan Foydalanuvchi bilan bog'lanish va unga xabar yuborish imkonini beruvchi aloqa shakli ham mavjud bo'ladi.
+5.2. Eʼlon eʼlon qilingan vaqtda Foydalanuvchi eʼlonni Web sayt-Prom.uz va Prom.uz veb-sayt reklama qilinadigan hamkorlar, shuningdek, Internet orqali istalgan joyda, jumladan, qidiruv tizimlari (masalan, Google) koʻrsatish uchun uni toʻliq yoki qisman yozib olish, koʻpaytirish va tarqatish uchun eksklyuziv boʻlmagan, hududiy jihatdan cheklanmagan va bepul litsenziya beradi. Tashkilotga Guvoxnomasini taqdim etish Xizmatdan toʻliq foydalanish uchun zarur. Internet tarmog‘ining o‘ziga xos xususiyatlaridan kelib chiqqan holda, Prom.uz veb-sayt funksiyalaridan foydalangan holda nashr etilgan yoki uzatilgan kontentning boshqa Foydalanuvchilar o‘rtasida taqsimlanishi ustidan to‘liq nazoratga ega emas va shuning uchun uchinchi shaxslar oldida javobgar emas, ayniqsa, E'lonni uchinchi shaxslar tomonidan Xizmatga aloqador bo'lmagan veb-saytlar va portallarda nusxalash va tarqatish.
+5.3. Har bir E’lonning mazmuni Qoidalar talablariga muvofiq bo‘lishi, rost, bir ma’noli va tushunarli bo‘lishi, shuningdek, Prom.uz sanab o‘tilgan texnik talablarga javob berishi kerak. Foydalanuvchi E'lonning mazmunini qonun doirasida va quyidagi talablarga muvofiq belgilashi mumkin:
+a. E'lon rus tilida yozilgan bo’lishi va odatda qo'pol yoki haqoratli deb hisoblangan so'z va iboralarni o'z ichiga olmasligi kerak. Agar xohlasa, foydalanuvchi o'zbek tilida e'lon tavsifini qo'shishi mumkin;
+b. Foydalanuvchi E'lon bog'lanishi kerak bo'lgan mavzuga mos keladigan bitta toifani va kichik toifani tanlaydi;
+c. Foydalanuvchi tovarni umumiy narxi milliy valyutada yoki ekvivalentida (agar mavjud bo'lsa, QQS bilan birga) ko'rsatishi va ehtimol, e'lon tavsifida narx kelishinishi haqida ko'rsatishi kerak.
+d. Foydalanuvchi e'lonning sarlavhasi va tavsifida o'z xohishiga ko'ra Pozitsiyasining holatini (yangi yoki ishlatilgan) ko'rsatadi;
+e. E'londa Pozitsiyasining aniq, to'g'ri va to'liq tavsifi, shu jumladan Pozitsiyasining xususiyatlari to'g'risida haqiqatga to'g'ri keladigan va chalg'itmaydigan ma'lumotlar bo'lishi kerak;
+f. E'londa aloqa ma'lumotlari bo'lishi mumkin emas - bunday ma'lumot faqat kompaniyaning shaxsiy kabinetida ko'rsatilishi mumkin;
+g. E'lonning predmeti faqat Foydalanuvchiga tegishli bo'lgan yoki uni tasarruf etish yoki reklama qilish huquqiga ega bo'lgan obyekt (sotish uchun taklif) bo'lishi mumkin. Agar Eʼlonning predmeti Oʻzbekistondan tashqarida joylashgan boʻlsa, Foydalanuvchi bu haqda Eʼlonda aniq koʻrsatishi shart;
+h. Bitta e'lon bitta pozitsiyani taklif qilishi mumkin;
+i. E'londa bitta birlik, bir nechta birlik yoki komlekt/qadoq (komplekt deganda bir butunni tashkil etuvchi elementlar to'plami tushuniladi) taklif qilinishini ko'rsatish kerak.
+j. E’lon, reklama takliflari va boshqa reklama ma'lumotlari, veb-sayt manzillari va foydalanuvchilarni Prom.uz bilan bir xil yoki shunga o'xshash xizmatlarni (ya'ni Internet foydalanuvchilarining takliflari yoki reklamalari nashr qilish xizmatlari) taqdim etuvchi kompaniyalarning resurslariga olib keladigan boshqa elementlarni o'z ichiga olmaydi.
+5.4. Agar Foydalanuvchi E’lonni noto‘g‘ri Kategoriyada e’lon qilsa, Prom.uz uni boshqa Kategoriyaga ko‘chirish huquqiga ega.
+5.5. E'lonning pozitsiyasi quyidagilar bo'lishi mumkin emas:
+a. romantik, nikoh, jinsiy harakterdagi taklif;
+b. taqiqlangan tovarlar - amaldagi qonun hujjatlari bilan sotish taqiqlangan tovarlar, o'g'irlangan tovarlar yoki sud yoki ma'muriy nizo predmetiga aylangan tovarlar, ijro protsessida, bankrotlik to'g'risidagi ish yuritishda yoki ish yuritilayotgan shaxsning mulkida bo'lgan tovarlar.
+5.6. Foydalanuvchi Veb-saytda e’lonlarni quyidagicha e’lon qiladi:
+a. "E’lon qo'shish" belgisini yoki shunga o'xshash belgini bosish orqali
+5.7. Xizmatda reklamani joylashtirish moderator tomonidan tekshirilgandan so‘ng darhol boshlanadi (e’lon qilinishi to‘lov kiritilgan paytdan boshlab amalga oshiriladigan pullik reklamalar bundan mustasno), lekin quyidagi holatlardan biri ro‘y bermasa :
+a. Foydalanuvchi Pozitsiyasini sotgan;
+b. Foydalanuvchi E'lonni shunday o'zgartirganki, unda dastlab tasvirlanganidan boshqa pozitsiya ko'rsatilgan;
+c. Foydalanuvchi e'lonni olib tashladi.
+5.8. Prom.uz xizmat ko‘rsatish tamoyillariga muvofiq E’lonni olib tashlashga haqli.
+5.9. Eʼlonni Saytda joylashtirish davrida Foydalanuvchi uning mazmuni va ayrim parametrlarini oʻzgartirishi, shuningdek, ushbu Eʼlonni oʻchirib tashlashi mumkin.
+6. Bepul reklamalar
+6.1. Foydalanuvchilar Xizmatni nashr qilish qoidalariga rioya qilgan holda cheksiz miqdordagi e'lonlarni mustaqil ravishda joylashtirishlari mumkin, ammo bu takliflar 10 kungacha moderatsiya qilinishi mumkin.
+7. Pullik reklama
+7.1. Prom.uz xizmati Foydalanuvchining praysida e'lonlarni yuklashni taklif qiladi: buning uchun saytda E’lon reklamasining Asosiy, Standart yoki Kengaytirilgan paketlarini xarid qilish kerak. To‘plamlar shuningdek, top-e’lonlar, Googleda mahsulot reklamasi va tashqi hamkor xizmatlarida top-e’lonlar translyatsiyalarni o‘z ichiga oladi.
+7.2. E'lonlar to'plamini yoki bitta e’lonni veb-saytda mavjud bo'lgan tegishli shakl orqali sotib olish mumkin.
+7.3. Foydalanuvchining Reklama paketini sotib olishi bunday Foydalanuvchiga “Reklama beruvchi” maqomi berilishiga olib keladi.
+7.4. Servisda Reklama to‘plamini faollashtirish Prom.uz hisobiga to‘lov kelib tushgan paytda sodir bo‘ladi.
+8. E’lonni reklama qilish xizmatlari
+8.1. E'lonning jozibadorligini oshirish uchun Foydalanuvchi e'lonni ajratib ko'rsatish yoki uni top-e'longa joylashtirish ko'rinishidagi pullik reklama xizmatlaridan foydalanishi mumkin.
+8.2. Prom.uz reklama xizmatlarining samaradorligi uchun javobgar emas, bu E'longa yoki uning pozitsiyasiga qiziqishning haqiqiy ortishi sifatida tushuniladi.
+9. To'lov
+9.1. Veb-saytda Foydalanuvchiga tanlangan Pullik xizmatlarning joriy narxi haqida vizual tarzda ma'lumot beriladi. Veb-saytda ko'rsatilgan barcha narxlar milliy valyutada ifodalangan yalpi narxlar (shu jumladan qo'shilgan qiymat solig'i)dir.
+9.2. Xizmat doirasida amalga oshirilgan to'lovlar oldindan - ushbu Pullik xizmatga buyurtma berish uchun zarur bo'lgan to'liq miqdorda, u taqdim etilishidan oldin - shartnoma bo'yicha hisob-fakturani bank orqali to'lash orqali amalga oshirilishi kerak.
+9.3. Pullik xizmatlarni ko‘rsatish Promo-servis uchun to‘lov Prom.uz hisobiga to‘liq o‘tkazilgandan so‘ng boshlanishi kerak.
+9.4. Xizmatlar uchun haq to'lash imkoniyatini ta'minlaydigan har qanday tashkilotdan foydalanish alohida huquqiy munosabatlarni o'rnatish va uning qoidalarini qabul qilishni talab qiladi. Prom.uz bunday munosabatlarning ishtirokchisi emas va ularning mazmuni yoki ishlashiga aralashish imkoniyatiga ega emas. To'lov bilan bog'liq muammolar yuzaga kelgan taqdirda, foydalanuvchi shubhalarni aniqlash yoki shikoyat qilish uchun tegishli tashkilotga murojaat qilishi kerak. Biroq, istisno hollarda va texnik va tashkiliy imkoniyatlar doirasida Prom.uz Foydalanuvchiga muammoga oydinlik kiritishda yordam berishi mumkin. Prom.uz tashqi yetkazib beruvchilar tomonidan taqdim etilgan to‘lov xizmatlari uchun javobgar emas.
+9.5. Prom.uz, mavjud texnik imkoniyatlar va foydalanuvchini identifikatsiya qilish imkoniyati mavjud bo‘lgan taqdirda, Foydalanuvchiga ko‘rsatilgan pullik xizmatlar uchun Qabul qilish va o‘tkazish guvohnomasini taqdim etishi mumkin. Foydalanuvchi bunday dalolatnomani olgan kundan boshlab 5 (besh) kalendar kun ichida imzolash va imzolangan nusxasini Prom.uz ga yuborish yoki bir vaqtning o‘zida Prom.uz ga dalolatnomani imzolashdan asoslantirilgan rad etishni yuborish majburiyatini oladi, imzolashdan bosh tortish sabablari ko'rsatilgan holda. Agar ko‘rsatilgan muddatda Foydalanuvchi imzolangan dalolatnomani yoki uni imzolashdan asosli rad etishni yubormasa, Prom.uz tomonidan taqdim etilayotgan pullik xizmatlar sifati va taqdim etish shartlari bo‘yicha izohlarsiz qabul qilingan hisoblanadi.
+Qabul qilish-topshirish dalolatnomalari yuridik shaxs boʻlgan Reklama beruvchilarga faqat hisob-faktura asosida toʻgʻridan-toʻgʻri Prom.uz saytiga toʻlov amalga oshirilgan taqdirdagina taqdim etilishi mumkin.
+9.6. E'lonni ko'rsatish foydalanuvchi tomonidan olib tashlanganligi sababli muddatidan oldin to'xtatilgan taqdirda, agar Pozitsiya sotilgan bo'lsa yoki Foydalanuvchi E'lonning mavzusini o'zgartirgan bo'lsa, unda boshqa Pozitsiya ko'rsatilgan bo'lsa, lekin to'lov, foydalanilmagan muddat uchun ushbu E'lonni joylashtirish va tegishli Pullik xizmatlar uchun to'lov qaytarilmaydi.
+9.7. Qonun yoki Xizmat qoidalarini buzuvchi, xususan, noto‘g‘ri toifaga qo‘shilgan, bir-biriga o‘xshash yoki takrorlanadigan, qayta-qayta takrorlanadigan (spam), haqoratomuz yoki pornografik materiallarni o‘z ichiga olgan, firibgarlikka urinish, mualliflik huquqini buzuvchi reklamalar olib tashlanishi mumkin. ogohlantirishsiz.
+10. Boshqa shartlar
+10.1. Ushbu Shartnomadan kelib chiqadigan yoki u bilan bog‘liq barcha mumkin bo‘lgan nizolar O‘zbekiston Respublikasining amaldagi qonunchiligiga muvofiq hal qilinadi.
+10.2. Shartnoma qoidalari foydalanuvchilardan birortasi tomonidan buzilgan taqdirda sayt ma'muriyatining harakatsizligi Sayt ma'muriyatini keyinchalik uning manfaatlarini himoya qilish va axborot materiallariga mualliflik huquqlarini himoya qilish uchun tegishli choralarni ko'rish huquqidan mahrum qilmaydi. Sayt qonunga muvofiq himoyalangan. Foydalanuvchi ushbu Shartnomaning barcha bandlari bilan tanishligini tasdiqlaydi va ularni so'zsiz qabul qiladi.
+Foydalanuvchi ushbu Shartnomaning barcha bandlari bilan tanishligini tasdiqlaydi va ularni so'zsiz qabul qiladi.

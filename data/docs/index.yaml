@@ -1,0 +1,107 @@
+# Document corpus. Public documents are rebuilt by scripts/collect_docs.py;
+# synthetic samples are invented and belong to no real company.
+documents:
+- slug: yandex-market-uz-terms
+  company: Market Yandex Go
+  title: Xizmatdan foydalaniş şartlari
+  profile: consumer_offer
+  url: https://yandex.com/legal/market_termsofuse_uz/uz/
+  synthetic: false
+  versions:
+  - date: '2025-08-07'
+    file: 2025-08-07.txt
+    url: https://web.archive.org/web/20250807054140id_/https://yandex.com/legal/market_termsofuse_uz/uz/
+    source: wayback
+  - date: '2026-11-25'
+    file: 2026-11-25.txt
+    url: https://yandex.com/legal/market_termsofuse_uz/uz/
+    source: live
+  collection: Marketpleys va raqobat
+- slug: prom-uz-rules
+  company: Prom.uz
+  title: Foydalaniş şartlari
+  profile: consumer_offer
+  url: https://www.prom.uz/uz/rules/
+  synthetic: false
+  versions:
+  - date: '2023-12-04'
+    file: 2023-12-04.txt
+    url: https://web.archive.org/web/20231204041345id_/https://www.prom.uz/uz/rules/
+    source: wayback
+  - date: '2026-11-25'
+    file: 2026-11-25.txt
+    url: https://www.prom.uz/uz/rules/
+    source: live
+  collection: Marketpleys va raqobat
+- slug: beeline-user-agreement
+  company: Beeline Uzbekistan (Unitel)
+  title: Foydalanuvçi kelişuvi
+  profile: consumer_offer
+  url: https://beeline.uz/uploads/2025-10/5a58124b-9cdd-423a-91ce-7aedf85eaef8.pdf
+  synthetic: false
+  versions:
+  - date: '2026-11-25'
+    file: 2026-11-25.txt
+    url: https://beeline.uz/uploads/2025-10/5a58124b-9cdd-423a-91ce-7aedf85eaef8.pdf
+    source: live
+  collection: Telekom va obunalar
+- slug: beeline-loyalty-rules
+  company: Beeline Uzbekistan (Unitel)
+  title: Abonentlar sodiqligi dasturi qoidalari
+  profile: consumer_offer
+  url: https://beeline.uz/uploads/2023-7/a6c6bb82-dcb7-4362-bf72-258fb31e1aba.pdf
+  synthetic: false
+  versions:
+  - date: '2026-11-25'
+    file: 2026-11-25.txt
+    url: https://beeline.uz/uploads/2023-7/a6c6bb82-dcb7-4362-bf72-258fb31e1aba.pdf
+    source: live
+  collection: Telekom va obunalar
+- slug: click-privacy
+  company: CLICK
+  title: Şaxsiy maʼlumotlarni himoya qiliş siyosati
+  profile: privacy_policy
+  url: https://click.uz/uz/policypersonal
+  synthetic: false
+  versions:
+  - date: '2024-08-13'
+    file: 2024-08-13.txt
+    url: https://web.archive.org/web/20240813032431id_/https://click.uz/uz/policypersonal
+    source: wayback
+  - date: '2026-11-25'
+    file: 2026-11-25.txt
+    url: https://click.uz/uz/policypersonal
+    source: live
+  collection: Şaxsiy maʼlumotlar
+- slug: prom-uz-privacy
+  company: Prom.uz
+  title: Maxfiylik siyosati
+  profile: privacy_policy
+  url: https://www.prom.uz/uz/privacy/
+  synthetic: false
+  versions:
+  - date: '2023-12-04'
+    file: 2023-12-04.txt
+    url: https://web.archive.org/web/20231204024953id_/https://www.prom.uz/uz/privacy/
+    source: wayback
+  - date: '2026-11-25'
+    file: 2026-11-25.txt
+    url: https://www.prom.uz/uz/privacy/
+    source: live
+  collection: Şaxsiy maʼlumotlar
+- slug: namuna-market-seller
+  company: Namuna Market
+  title: Sotuvçilar uçun ommaviy oferta
+  profile: seller_agreement
+  url: null
+  synthetic: true
+  versions:
+  - date: '2026-10-01'
+    file: 2026-10-01.txt
+    source: synthetic
+    effective_date: '2026-10-01'
+  - date: '2026-11-20'
+    file: 2026-11-20.txt
+    source: synthetic
+    effective_date: '2026-11-30'
+  collection: Marketpleys va raqobat

@@ -1,0 +1,977 @@
+{
+ "summary": {
+  "date": "2026-12-02",
+  "seeds": [
+   1,
+   30
+  ],
+  "world": {
+   "days": 120,
+   "markets": 24
+  },
+  "precision_mean": 1.0,
+  "recall_mean": 1.0,
+  "precision_min": 1.0,
+  "recall_min": 1.0,
+  "fp_innocent_total": 0,
+  "median_delay_days": 4.5,
+  "by_kind": {
+   "dominant_spike": {
+    "planted": 30,
+    "found": 30
+   },
+   "parallel_price": {
+    "planted": 60,
+    "found": 60
+   },
+   "pass_through": {
+    "planted": 30,
+    "found": 30
+   },
+   "price_rigidity": {
+    "planted": 30,
+    "found": 30
+   },
+   "supply_withholding": {
+    "planted": 30,
+    "found": 30
+   }
+  }
+ },
+ "runs": [
+  {
+   "seed": 1,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.0,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 2,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 6.0,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 3,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 4,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 3.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 6,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 3.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 7,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.0,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 8,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 9,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 10,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 3.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 11,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 12,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.0,
+   "signals": 9,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 13,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.0,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 14,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 15,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.5,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 16,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.0,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 17,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 9,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 18,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.5,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 19,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 3.5,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 20,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.0,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 21,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.0,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 22,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 23,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 24,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 25,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.0,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 26,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.5,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 27,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.0,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 28,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 29,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 4.5,
+   "signals": 8,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  },
+  {
+   "seed": 30,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fp_innocent": 0,
+   "median_delay_days": 5.0,
+   "signals": 7,
+   "by_kind": {
+    "dominant_spike": {
+     "planted": 1,
+     "found": 1
+    },
+    "parallel_price": {
+     "planted": 2,
+     "found": 2
+    },
+    "pass_through": {
+     "planted": 1,
+     "found": 1
+    },
+    "price_rigidity": {
+     "planted": 1,
+     "found": 1
+    },
+    "supply_withholding": {
+     "planted": 1,
+     "found": 1
+    }
+   },
+   "unmatched": []
+  }
+ ],
+ "propane_weekly": {
+  "first_signal_week": null,
+  "rows": []
+ }
+}

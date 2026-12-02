@@ -1,0 +1,21 @@
+.env
+.venv/
+__pycache__/
+data/ziyrak.db
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/runs/
+# Raw lex.uz pages; rebuilt by scripts/build_law_corpus.py --refresh
+data/laws/raw/
+# Plan-execution scratch (ledger, briefs)
+.superpowers/
+*.egg-info/
+node_modules/
+frontend/dist/
+.pytest_cache/
+data/uploads/
+data/static/
+
+# Market radar: raw snapshots, caches, generated data
+data/radar/

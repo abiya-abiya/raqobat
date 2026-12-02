@@ -1,0 +1,79 @@
+# Named exchange markets. Order matters: the first market whose pattern matches a product wins,
+# so specific patterns come before general ones. Patterns are Python regexes, matched
+# case-insensitively against the product name. Titles use the 2026 Uzbek alphabet.
+# fx_beta: how strongly the price follows the USD rate (0.6 import-heavy, 0.2 domestic, 0.3 default).
+# kg_per_litr: density of a liquid that is sold both by the litre and by weight (typical values).
+groups:
+  energy: Yoqilği va energetika
+  build: Qurilish materiallari
+  food: Oziq-ovqat
+  agro: Qişloq xöjaligi
+  chem: Kimyo va öğitlar
+  metal: Metall
+  petchem: Neft-kimyo va plastmassa
+  other: Boşqa tovarlar
+
+markets:
+  # energy
+  - {code: lpg, title: Suyultirilgan gaz (propan-butan), unit: tonna, fx_beta: 0.6, kg_per_litr: 0.54, group: energy, patterns: ['сжиженн\w* газ', 'пропан', 'бутан', 'suyultirilgan gaz', '\bсуг\b']}
+  - {code: gasoline_95, title: Benzin AI-95, unit: tonna, fx_beta: 0.5, kg_per_litr: 0.75, group: energy, patterns: ['аи-?\s?95', 'ai-?\s?95']}
+  - {code: gasoline_92, title: Benzin AI-92, unit: tonna, fx_beta: 0.5, kg_per_litr: 0.745, group: energy, patterns: ['аи-?\s?9[12]', 'ai-?\s?9[12]']}
+  - {code: gasoline_80, title: Benzin AI-80, unit: tonna, fx_beta: 0.5, kg_per_litr: 0.73, group: energy, patterns: ['аи-?\s?80', 'ai-?\s?80', 'бензин']}
+  - {code: diesel, title: Dizel yoqilğisi, unit: tonna, fx_beta: 0.5, kg_per_litr: 0.84, group: energy, patterns: ['дизел', 'дизтоплив', '\bдт\b', 'dizel']}
+  - {code: jet_fuel, title: Aviakerosin, unit: tonna, fx_beta: 0.6, kg_per_litr: 0.8, group: energy, patterns: ['керосин', 'kerosin']}
+  - {code: fuel_oil, title: Mazut, unit: tonna, fx_beta: 0.4, kg_per_litr: 0.95, group: energy, patterns: ['мазут', 'mazut']}
+  - {code: motor_oil, title: Motor moyi, unit: tonna, fx_beta: 0.5, kg_per_litr: 0.89, group: energy, patterns: ['масло моторн', 'масло индустриал', 'motor moy']}
+  - {code: bitumen, title: Bitum, unit: tonna, fx_beta: 0.4, group: energy, patterns: ['битум', 'bitum']}
+  - {code: coal, title: Kömir, unit: tonna, fx_beta: 0.2, group: energy, patterns: ['уголь', 'kömir', "ko'mir"]}
+  # construction
+  - {code: cement_42, title: Portlandsement 42,5, unit: tonna, fx_beta: 0.2, group: build, patterns: ['цемент\w*.*42[,.]5', 'sement.*42[,.]5']}
+  - {code: cement_32, title: Portlandsement 32,5, unit: tonna, fx_beta: 0.2, group: build, patterns: ['цемент\w*.*32[,.]5', 'sement.*32[,.]5']}
+  - {code: cement_other, title: Sement (boşqa markalar), unit: tonna, fx_beta: 0.2, group: build, patterns: ['цемент', 'sement']}
+  - {code: clinker, title: Klinker, unit: tonna, fx_beta: 0.2, group: build, patterns: ['клинкер', 'klinker']}
+  - {code: brick, title: Ğişt, unit: dona, fx_beta: 0.2, group: build, patterns: ['кирпич', 'ğişt', "g'isht"]}
+  - {code: glass, title: Oyna va şişa, unit: kv metr, fx_beta: 0.3, group: build, patterns: ['стекло', 'oyna']}
+  - {code: timber, title: Yoğoç-taxta, unit: kub metr, fx_beta: 0.6, group: build, patterns: ['пиломатериал', 'доска', 'брус', 'лесоматериал']}
+  - {code: roofing, title: Profnastil va tom qoplamalari, unit: metr, fx_beta: 0.4, group: build, patterns: ['профнастил', 'шифер', 'черепиц']}
+  # metal
+  - {code: rebar, title: Armatura, unit: tonna, fx_beta: 0.3, group: metal, patterns: ['арматур', 'armatura']}
+  - {code: steel_pipe, title: Pölat quvur, unit: tonna, fx_beta: 0.4, group: metal, patterns: ['труба', 'quvur']}
+  - {code: rolled_steel, title: Prokat (şveller, burçak, list), unit: tonna, fx_beta: 0.4, group: metal, patterns: ['швеллер', 'уголок', 'балка', 'лист\w* стал', 'сталь листов', 'катанк', 'квадрат', 'полоса', 'прокат']}
+  - {code: wire, title: Sim va simtola, unit: tonna, fx_beta: 0.4, group: metal, patterns: ['проволок', 'катанк']}
+  - {code: copper, title: Katod mis, unit: tonna, fx_beta: 0.9, group: metal, patterns: ['медь', 'катодн']}
+  - {code: aluminium, title: Alyuminiy, unit: tonna, fx_beta: 0.9, group: metal, patterns: ['алюмин']}
+  # food
+  - {code: flour_top, title: Buğdoy uni (oliy nav), unit: tonna, fx_beta: 0.3, group: food, patterns: ['мука.*высш', 'oliy nav']}
+  - {code: flour_1, title: Buğdoy uni (1-nav), unit: tonna, fx_beta: 0.3, group: food, patterns: ['мука.*1\s*сорт', 'мука.*перв', 'un.*1-nav']}
+  - {code: flour_other, title: Un (boşqa navlar), unit: tonna, fx_beta: 0.3, group: food, patterns: ['мука', '\bun\b']}
+  - {code: sugar, title: Şakar, unit: tonna, fx_beta: 0.6, group: food, patterns: ['сахар', 'şakar', 'shakar']}
+  - {code: sunflower_oil, title: Kungaboqar yoği, unit: tonna, fx_beta: 0.6, kg_per_litr: 0.92, group: food, patterns: ['подсолнечн', 'kungaboqar']}
+  - {code: cottonseed_oil, title: Paxta yoği, unit: tonna, fx_beta: 0.3, kg_per_litr: 0.92, group: food, patterns: ['масло хлопков', 'хлопковое масло', 'paxta yoği']}
+  - {code: rice, title: Guruç, unit: tonna, fx_beta: 0.3, group: food, patterns: ['\bрис\b', 'guruç', 'guruch']}
+  - {code: ethanol, title: Etil spirti, unit: litr, fx_beta: 0.2, kg_per_litr: 0.789, group: food, patterns: ['спирт', 'spirt']}
+  # agriculture
+  - {code: wheat, title: Buğdoy, unit: tonna, fx_beta: 0.3, group: agro, patterns: ['пшениц', 'buğdoy', "bug'doy"]}
+  - {code: barley, title: Arpa, unit: tonna, fx_beta: 0.3, group: agro, patterns: ['ячмен', 'arpa']}
+  - {code: maize, title: Makkajöxori, unit: tonna, fx_beta: 0.3, group: agro, patterns: ['кукуруз', 'makkajö']}
+  - {code: bran, title: Kepak, unit: tonna, fx_beta: 0.2, group: agro, patterns: ['отруб', 'kepak']}
+  - {code: feed, title: Omixta yem, unit: tonna, fx_beta: 0.3, group: agro, patterns: ['комбикорм', 'yem\b']}
+  - {code: meal, title: Şrot va kunjara, unit: tonna, fx_beta: 0.3, group: agro, patterns: ['шрот', 'жмых', 'kunjara']}
+  - {code: cottonseed, title: Çigit, unit: tonna, fx_beta: 0.2, group: agro, patterns: ['семена хлопчатник', 'семена хлопка', 'çigit', 'chigit']}
+  - {code: cotton_fiber, title: Paxta tolasi, unit: tonna, fx_beta: 0.7, group: agro, patterns: ['хлопковое волокно', 'хлопок-волокно', 'paxta tolasi']}
+  # chemicals and fertilisers
+  - {code: urea, title: Karbamid, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['карбамид', 'мочевин', 'karbamid']}
+  - {code: ammonium_nitrate, title: Ammiakli selitra, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['аммиачн\w* селитр', 'selitra']}
+  - {code: ammophos, title: Ammofos, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['аммофос', 'ammofos']}
+  - {code: superphosphate, title: Superfosfat, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['суперфосфат', 'superfosfat']}
+  - {code: potassium_chloride, title: Kaliy xlorid, unit: tonna, fx_beta: 0.5, group: chem, patterns: ['калий хлорист', 'хлорид калия', 'kaliy xlorid']}
+  - {code: ammonium_sulfate, title: Ammoniy sulfat, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['сульфат аммони', 'ammoniy sulfat']}
+  - {code: fertilizer_other, title: Boşqa mineral öğitlar, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['удобрен', 'соль углеаммон', 'öğit']}
+  - {code: agrochem, title: Ösimliklarni himoya qiliş vositalari, unit: litr, fx_beta: 0.6, group: chem, patterns: ['гербицид', 'дефолиант', 'инсектицид', 'фунгицид', 'регулятор роста', 'пестицид']}
+  - {code: paint, title: Lok-böyoq mahsulotlari, unit: tonna, fx_beta: 0.5, group: chem, patterns: ['эмаль', 'краск', '\bлак\b', 'грунтовк']}
+  - {code: caustic_soda, title: Kaustik soda, unit: tonna, fx_beta: 0.4, group: chem, patterns: ['каустическ', 'натр едкий', 'гидроксид натрия']}
+  - {code: soda, title: Soda, unit: tonna, fx_beta: 0.3, group: chem, patterns: ['сода', 'натрий двууглекисл', 'карбонат натрия']}
+  - {code: sulfur, title: Texnik oltingugurt, unit: tonna, fx_beta: 0.5, group: chem, patterns: ['\bсера\b', 'oltingugurt']}
+  # petrochemicals
+  - {code: polyethylene, title: Polietilen, unit: tonna, fx_beta: 0.7, group: petchem, patterns: ['полиэтилен', 'polietilen']}
+  - {code: polypropylene, title: Polipropilen, unit: tonna, fx_beta: 0.7, group: petchem, patterns: ['полипропилен', 'polipropilen']}
+  - {code: methanol, title: Metanol, unit: tonna, fx_beta: 0.5, group: petchem, patterns: ['метанол', 'metanol']}
+  - {code: pvc, title: PVX (polivinilxlorid), unit: tonna, fx_beta: 0.7, group: petchem, patterns: ['поливинилхлорид', '\bпвх\b']}

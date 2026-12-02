@@ -1,0 +1,11 @@
+"""Benchmark CLI. See ziyrak/bench.py for the options."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ziyrak.bench import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

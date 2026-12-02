@@ -1,0 +1,916 @@
+@import "tailwindcss";
+
+/* Ziyrak AI tokens.
+   Interface speaks in Onest (sans); documents and law text in Literata (serif).
+   Cobalt and turquoise come from Samarkand tilework; saffron is the reviewer's marker. */
+@theme {
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Literata Variable", Georgia, "Times New Roman", serif;
+
+  --color-porcelain: #eef1f5;
+  --color-sheet: #ffffff;
+  --color-ink: #16213b;
+  --color-ink-soft: #46526b;
+  --color-ink-faint: #69738a;
+  --color-rule: #d9dee7;
+  --color-rule-strong: #c3cad6;
+
+  --color-cobalt: #1f3f8f;
+  --color-cobalt-hover: #2a52b0;
+  --color-cobalt-50: #e8eefa;
+  --color-cobalt-100: #d3def5;
+
+  --color-turquoise: #0b7f7a;
+  --color-turquoise-50: #e2f3f1;
+
+  --color-saffron: #ffd86b;
+  --color-saffron-50: #fff6d9;
+
+  --color-carmine: #b8302b;
+  --color-carmine-50: #fbeae8;
+  --color-amber: #a8620b;
+  --color-amber-bar: #e39a21;
+  --color-amber-50: #fcf1df;
+  --color-slate: #5b687f;
+  --color-slate-50: #eef1f5;
+  /* Low severity: a calm lapis, validated against carmine and amber (dataviz CVD checks). */
+  --color-low: #4f7cc4;
+  --color-low-ink: #2c5596;
+  --color-low-50: #eaf0fa;
+
+  --radius-ctl: 6px;
+  --radius-panel: 10px;
+
+  --shadow-overlay: 0 18px 50px -12px rgb(22 33 59 / 0.28), 0 2px 6px rgb(22 33 59 / 0.08);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-porcelain);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: var(--color-saffron);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt-hover);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* The reviewer's highlighter stroke: lower two thirds of the line, slightly ragged. */
+  .marker {
+    background-color: transparent;
+    color: inherit;
+    background-image: linear-gradient(
+      100deg,
+      rgb(255 216 107 / 0.35) 0,
+      rgb(255 216 107 / 0.85) 4px,
+      rgb(255 216 107 / 0.75) calc(100% - 4px),
+      rgb(255 216 107 / 0.4) 100%
+    );
+    background-size: 100% 68%;
+    background-position: 0 85%;
+    background-repeat: no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    border-radius: 2px;
+  }
+  .doc-text {
+    font-family: var(--font-serif);
+    font-size: 16.5px;
+    line-height: 1.7;
+    font-variation-settings: "opsz" 14;
+    color: var(--color-ink);
+    hyphens: auto;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) transparent;
+  }
+}
+
+/* ------------------------------------------------------------------ effects */
+
+@theme {
+  --color-night: #0a1430;
+  --color-night-2: #10204b;
+  --color-glow-turquoise: #22b8ad;
+  --color-saffron-deep: #f2b631;
+}
+
+@layer components {
+  /* Samarkand ribbon: the tile colours as one thin line. */
+  .tile-stripe {
+    background: linear-gradient(90deg, #1f3f8f 0%, #2a52b0 30%, #0b7f7a 55%, #22b8ad 70%, #ffd86b 88%, #f2b631 100%);
+  }
+  .grad-tile {
+    background-image: linear-gradient(135deg, #1f3f8f 0%, #2a52b0 45%, #0b7f7a 100%);
+  }
+  .grad-text {
+    background-image: linear-gradient(100deg, #ffffff 10%, #cfe0ff 45%, #9ff0e6 75%, #ffe29a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .glass {
+    background: rgb(255 255 255 / 0.06);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+  }
+  .grad-border {
+    position: relative;
+    isolation: isolate;
+  }
+  .grad-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(140deg, rgb(42 82 176 / 0.55), rgb(11 127 122 / 0.25) 40%, rgb(255 216 107 / 0.55));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .spotlight {
+    position: relative;
+    --mx: 50%;
+    --my: 50%;
+  }
+  .spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgb(42 82 176 / 0.1), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .spotlight:hover::after {
+    opacity: 1;
+  }
+  /* The marker draws itself like a brush when a clause gets selected. */
+  .marker-draw {
+    animation: brush-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .aurora-blob {
+    position: absolute;
+    width: 46vmax;
+    height: 46vmax;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.55;
+    will-change: transform;
+  }
+  .aurora-a {
+    background: radial-gradient(circle, #2a52b0 0%, transparent 65%);
+    top: -18vmax;
+    left: -10vmax;
+    animation: drift-a 22s ease-in-out infinite alternate;
+  }
+  .aurora-b {
+    background: radial-gradient(circle, #0b7f7a 0%, transparent 65%);
+    bottom: -22vmax;
+    right: -8vmax;
+    animation: drift-b 26s ease-in-out infinite alternate;
+  }
+  .aurora-c {
+    background: radial-gradient(circle, rgb(255 216 107 / 0.7) 0%, transparent 60%);
+    width: 30vmax;
+    height: 30vmax;
+    top: 30%;
+    right: 22%;
+    opacity: 0.22;
+    animation: drift-c 30s ease-in-out infinite alternate;
+  }
+  .marquee {
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .marquee-track {
+    animation: marquee linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+  .scan-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 90px;
+    background: linear-gradient(180deg, transparent, rgb(34 184 173 / 0.14) 45%, rgb(34 184 173 / 0.35) 50%, transparent 52%);
+    animation: scan 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    pointer-events: none;
+  }
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.8s ease;
+  }
+  .btn-shine:hover::after {
+    transform: translateX(120%);
+  }
+}
+
+@layer components {
+  .hero-pulse {
+    animation: hero-pulse 3.2s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .hero-spin {
+    animation: spin 40s linear infinite;
+  }
+  .hero-spin-slow {
+    animation: spin 90s linear infinite;
+  }
+
+  /* ---------------------------------------------------- investigation board */
+  .board {
+    background: linear-gradient(180deg, #0b1636, #08112a);
+    isolation: isolate;
+  }
+  .board .react-flow__controls {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+  }
+  .board .react-flow__controls-button {
+    background: rgb(255 255 255 / 0.92);
+    border-bottom-color: var(--color-rule);
+  }
+  .board .react-flow__minimap {
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgb(10 20 48 / 0.85);
+  }
+  .card-pin::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 35%, #ff8f84, #b8302b 70%);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+  }
+  .string-flow {
+    stroke-dasharray: 6 8;
+    animation: string-flow 1.2s linear infinite;
+  }
+}
+
+@theme {
+  --color-verdict-green: #16a34a;
+  --color-verdict-green-50: #e7f8ee;
+  --color-verdict-red: #dc2626;
+  --color-verdict-red-50: #fdecec;
+}
+
+@layer components {
+  /* ---------------------------------------------------- inspector's desk canvas */
+  .desk-canvas {
+    background: linear-gradient(180deg, #0b1636, #08112a);
+    /* own stacking context: the sky stays under the graph */
+    isolation: isolate;
+  }
+  .desk-canvas .react-flow__minimap {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15);
+  }
+  .desk-canvas .react-flow__node {
+    transition: opacity 0.3s;
+  }
+  .desk-canvas .react-flow__node.desk-dim {
+    opacity: 0.22;
+  }
+  .desk-animating .react-flow__node {
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+  }
+  .desk-tool {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    padding: 0 0.9rem;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    background: rgb(10 20 48 / 0.8);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+    backdrop-filter: blur(8px);
+    transition: background 0.2s;
+  }
+  .desk-tool:hover {
+    background: rgb(42 82 176 / 0.85);
+  }
+  .desk-tool-accent {
+    color: #0a1430;
+    background: #ffd86b;
+    box-shadow: 0 10px 26px -12px rgb(255 216 107 / 0.7);
+  }
+  .desk-tool-accent:hover {
+    background: #ffe597;
+  }
+  .desk-zoom {
+    display: inline-grid;
+    place-items: center;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    border-radius: 999px;
+    transition: background 0.2s;
+  }
+  .desk-zoom:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+  /* ------------------------------------------------------------------ the sky behind graphs */
+  .canvas-backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .canvas-backdrop > * {
+    position: absolute;
+    pointer-events: none;
+  }
+  .tone-cobalt {
+    --neb-a: rgb(42 82 176 / 0.46);
+    --neb-b: rgb(255 107 94 / 0.13);
+    --neb-c: rgb(255 216 107 / 0.13);
+  }
+  .tone-teal {
+    --neb-a: rgb(22 169 158 / 0.34);
+    --neb-b: rgb(42 82 176 / 0.4);
+    --neb-c: rgb(255 216 107 / 0.11);
+  }
+  .tone-gold {
+    --neb-a: rgb(255 216 107 / 0.2);
+    --neb-b: rgb(42 82 176 / 0.42);
+    --neb-c: rgb(255 107 94 / 0.12);
+  }
+  .tone-dawn {
+    --neb-a: rgb(22 169 158 / 0.3);
+    --neb-b: rgb(255 216 107 / 0.17);
+    --neb-c: rgb(255 107 94 / 0.14);
+  }
+  .neb {
+    width: 75%;
+    aspect-ratio: 1;
+    border-radius: 999px;
+    will-change: transform;
+  }
+  .neb-a {
+    left: -20%;
+    top: -38%;
+    background: radial-gradient(closest-side, var(--neb-a), transparent);
+    animation: neb-a 52s ease-in-out infinite alternate;
+  }
+  .neb-b {
+    right: -26%;
+    top: 4%;
+    background: radial-gradient(closest-side, var(--neb-b), transparent);
+    animation: neb-b 66s ease-in-out infinite alternate;
+  }
+  .neb-c {
+    left: 18%;
+    bottom: -52%;
+    background: radial-gradient(closest-side, var(--neb-c), transparent);
+    animation: neb-c 74s ease-in-out infinite alternate;
+  }
+  /* stars drift slower than the graph when it pans: the far layer barely moves, the near one more */
+  .stars {
+    inset: -4%;
+    transform-origin: 50% 50%;
+  }
+  .stars-far {
+    opacity: 0.55;
+    background-image:
+      radial-gradient(1.2px 1.2px at 18px 24px, rgb(255 255 255 / 0.75), transparent),
+      radial-gradient(1px 1px at 96px 70px, rgb(200 220 255 / 0.7), transparent),
+      radial-gradient(1.3px 1.3px at 150px 140px, rgb(255 230 170 / 0.6), transparent),
+      radial-gradient(1px 1px at 60px 160px, rgb(255 255 255 / 0.6), transparent),
+      radial-gradient(1px 1px at 170px 40px, rgb(190 210 255 / 0.6), transparent);
+    background-size: 190px 190px;
+    background-position: calc(var(--pan-x, 0px) * 0.05) calc(var(--pan-y, 0px) * 0.05);
+  }
+  .stars-near {
+    opacity: 0.7;
+    background-image:
+      radial-gradient(1.6px 1.6px at 40px 60px, rgb(255 255 255 / 0.75), transparent),
+      radial-gradient(1.8px 1.8px at 210px 180px, rgb(255 216 107 / 0.6), transparent),
+      radial-gradient(1.4px 1.4px at 130px 250px, rgb(170 200 255 / 0.65), transparent);
+    background-size: 280px 280px;
+    background-position: calc(var(--pan-x, 0px) * 0.14) calc(var(--pan-y, 0px) * 0.14);
+    transform: scale(calc(0.94 + var(--pan-z, 1) * 0.06));
+    animation: twinkle 7s ease-in-out infinite alternate;
+  }
+  .canvas-spot {
+    inset: 0;
+    opacity: var(--spot, 0);
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgb(150 185 255 / 0.11), rgb(150 185 255 / 0.035) 45%, transparent 70%);
+    transition:
+      opacity 0.5s,
+      --mx 0.18s ease-out,
+      --my 0.18s ease-out;
+  }
+  .canvas-vignette {
+    inset: 0;
+    box-shadow: inset 0 0 160px 40px rgb(3 8 22 / 0.65);
+  }
+  /* ------------------------------------------------------------------ page backdrops */
+  .mesh-backdrop {
+    isolation: isolate;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #f8fafd 0%, transparent 60%),
+      linear-gradient(180deg, #f2f5f9 0%, #eef1f6 50%, #e8ecf3 100%);
+  }
+  .mesh-blob {
+    position: absolute;
+    width: 62vmax;
+    height: 62vmax;
+    border-radius: 999px;
+    will-change: transform;
+  }
+  .mesh-1 {
+    left: -22vmax;
+    top: -26vmax;
+    background: radial-gradient(closest-side, rgb(42 82 176 / 0.26), transparent);
+    animation: mesh-a 48s ease-in-out infinite alternate;
+  }
+  .mesh-2 {
+    right: -24vmax;
+    top: 4vmax;
+    background: radial-gradient(closest-side, rgb(22 169 158 / 0.22), transparent);
+    animation: mesh-b 60s ease-in-out infinite alternate;
+  }
+  .mesh-3 {
+    left: 10vmax;
+    bottom: -34vmax;
+    background: radial-gradient(closest-side, rgb(255 216 107 / 0.36), transparent);
+    animation: mesh-c 66s ease-in-out infinite alternate;
+  }
+  .mesh-4 {
+    right: -6vmax;
+    bottom: -30vmax;
+    background: radial-gradient(closest-side, rgb(255 107 94 / 0.15), transparent);
+    animation: mesh-a 72s ease-in-out infinite alternate-reverse;
+  }
+  .mesh-deep .mesh-1 {
+    background: radial-gradient(closest-side, rgb(42 82 176 / 0.3), transparent);
+  }
+  .mesh-deep .mesh-2 {
+    background: radial-gradient(closest-side, rgb(22 169 158 / 0.26), transparent);
+  }
+  .mesh-deep .mesh-3 {
+    background: radial-gradient(closest-side, rgb(255 216 107 / 0.42), transparent);
+  }
+  .mesh-pattern {
+    mask-image: radial-gradient(90% 60% at 50% 0%, #000, transparent 72%);
+  }
+  /* fine grain keeps the soft gradients from banding */
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .grain-dark {
+    opacity: 0.1;
+    mix-blend-mode: overlay;
+  }
+  /* night bands: a grid floor in perspective, running toward the horizon */
+  .night-floor {
+    position: absolute;
+    left: -40%;
+    right: -40%;
+    bottom: 0;
+    height: 100%;
+    background-image:
+      linear-gradient(rgb(140 170 255 / 0.22) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(140 170 255 / 0.22) 1px, transparent 1px);
+    background-size: 60px 60px;
+    transform: rotateX(74deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(to top, #000 5%, transparent 75%);
+    animation: floor-run 16s linear infinite;
+  }
+  /* white sections: fine dots under a soft spotlight */
+  .dot-field {
+    background-image:
+      radial-gradient(60% 50% at 50% 35%, rgb(42 82 176 / 0.07), transparent 70%),
+      radial-gradient(rgb(31 63 143 / 0.16) 1px, transparent 1.5px);
+    background-size:
+      100% 100%,
+      22px 22px;
+    mask-image: radial-gradient(75% 65% at 50% 40%, #000, transparent 78%);
+  }
+  .corner-glow {
+    position: absolute;
+    z-index: -1;
+    width: 46vmax;
+    height: 46vmax;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .corner-glow-a {
+    right: -18vmax;
+    top: -20vmax;
+    background: radial-gradient(closest-side, rgb(255 216 107 / 0.28), transparent);
+  }
+  .corner-glow-b {
+    left: -18vmax;
+    bottom: -22vmax;
+    background: radial-gradient(closest-side, rgb(22 169 158 / 0.16), transparent);
+  }
+  .desk-zoom-full {
+    color: #ffd86b;
+  }
+  .desk-zoom-full:hover {
+    background: rgb(255 216 107 / 0.2);
+  }
+  /* full size opens with a short grow, so the change is felt */
+  .desk-enter {
+    animation: desk-enter 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* company: a round seal with a saffron rim, nothing else on the board looks like it */
+  .desk-seal {
+    background: radial-gradient(circle at 50% 30%, #234aa6 0%, #12286a 55%, #0a1430 100%);
+    box-shadow:
+      0 0 0 6px #0a1430,
+      0 0 0 9px #ffd86b,
+      0 0 0 18px rgb(255 216 107 / 0.16),
+      0 0 110px 30px rgb(42 82 176 / 0.55);
+  }
+  .desk-seal::before {
+    content: "";
+    position: absolute;
+    inset: 16px;
+    border-radius: 999px;
+    border: 1.5px dashed rgb(255 216 107 / 0.5);
+    pointer-events: none;
+  }
+  .desk-root .desk-seal::before {
+    animation: spin 90s linear infinite;
+  }
+  .desk-seal-selected {
+    box-shadow:
+      0 0 0 6px #0a1430,
+      0 0 0 10px #ffffff,
+      0 0 0 20px rgb(255 255 255 / 0.18),
+      0 0 110px 30px rgb(42 82 176 / 0.6);
+  }
+  /* document: the folded top-right corner of the sheet */
+  .desk-fold {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 30px;
+    height: 30px;
+    border-bottom-left-radius: 5px;
+    background: linear-gradient(225deg, transparent 50%, #c3d0e4 50%);
+    filter: drop-shadow(-2px 3px 2px rgb(0 0 0 / 0.25));
+    pointer-events: none;
+  }
+  /* semantic zoom: far away, every card shows one big line instead of small print */
+  .desk-far-face {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .desk-far .desk-far-face {
+    display: flex;
+  }
+  /* the verdict badge grows when the board is far away, so a decision is seen at a glance */
+  .desk-verdict-badge {
+    transition: scale 0.3s;
+  }
+  .desk-far .desk-verdict-badge {
+    scale: 1.8;
+  }
+  .desk-edge-label {
+    display: flex;
+  }
+  .desk-far .desk-edge-label:not([data-active="true"]) {
+    display: none;
+  }
+  .desk-root .card-pin::before {
+    background: radial-gradient(circle at 35% 35%, #fff3c4, #f2b631 70%);
+  }
+}
+
+@keyframes hero-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes string-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes brush-draw {
+  from {
+    background-size: 0% 68%;
+  }
+  to {
+    background-size: 100% 68%;
+  }
+}
+@keyframes drift-a {
+  to {
+    transform: translate(14vmax, 8vmax) scale(1.15);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate(-12vmax, -6vmax) scale(1.1);
+  }
+}
+@keyframes drift-c {
+  to {
+    transform: translate(-10vmax, 6vmax) scale(1.25);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes scan {
+  0% {
+    top: -90px;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes mesh-a {
+  to {
+    transform: translate3d(9vmax, 7vmax, 0) scale(1.12);
+  }
+}
+@keyframes mesh-b {
+  to {
+    transform: translate3d(-11vmax, 9vmax, 0) scale(0.9);
+  }
+}
+@keyframes mesh-c {
+  to {
+    transform: translate3d(7vmax, -9vmax, 0) scale(1.1);
+  }
+}
+@property --mx {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+@property --my {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+@keyframes neb-a {
+  to {
+    transform: translate3d(10%, 8%, 0) scale(1.12);
+  }
+}
+@keyframes neb-b {
+  to {
+    transform: translate3d(-12%, 10%, 0) scale(0.9);
+  }
+}
+@keyframes neb-c {
+  to {
+    transform: translate3d(8%, -10%, 0) scale(1.1);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@keyframes floor-run {
+  to {
+    background-position:
+      0 60px,
+      0 0;
+  }
+}
+
+@keyframes desk-enter {
+  from {
+    opacity: 0.35;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- desk over React Flow
+   React Flow's stylesheet is not in a cascade layer, so it outranks every @layer rule.
+   Rules that change React Flow's own elements therefore live here, unlayered. */
+
+/* strings are easy to catch: the invisible hit line is about 28 px wide on screen at any zoom */
+.desk-canvas .react-flow__edge-interaction {
+  stroke-width: calc(28px / var(--desk-zoom, 1));
+}
+.desk-canvas .react-flow__edge {
+  cursor: pointer;
+}
+.desk-canvas .react-flow__edge:hover .desk-string {
+  filter: drop-shadow(0 0 5px rgb(255 216 107 / 0.95));
+}
+.desk-canvas .react-flow__edge:hover .desk-string-glow {
+  stroke-opacity: 0.55;
+}
+
+/* the "+" port on a card's right edge: drag from it to another card */
+.desk-canvas .react-flow__handle.desk-port {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #ffd86b;
+  box-shadow: 0 4px 12px -2px rgb(0 0 0 / 0.6);
+  opacity: 0;
+  cursor: crosshair;
+  transition:
+    opacity 0.15s,
+    scale 0.15s;
+}
+.desk-canvas .react-flow__node:hover .desk-port,
+.desk-canvas .react-flow__node.selected .desk-port {
+  opacity: 1;
+}
+.desk-canvas .react-flow__handle.desk-port:hover {
+  scale: 1.25;
+}
+
+/* picking the second card for "Ulaş" */
+.desk-canvas.desk-linking .react-flow__pane,
+.desk-canvas.desk-linking .react-flow__node {
+  cursor: crosshair;
+}
+.desk-canvas.desk-linking .react-flow__node:not(.desk-link-source):hover {
+  outline: 3px dashed #ffd86b;
+  outline-offset: 8px;
+  border-radius: 18px;
+}
+.desk-canvas .react-flow__node.desk-link-source {
+  outline: 3px solid #ffd86b;
+  outline-offset: 8px;
+  border-radius: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-enter,
+  .desk-root .desk-seal::before,
+  .mesh-blob,
+  .night-floor,
+  .neb,
+  .stars-near {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ print: the market report on A4 */
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  /* the app's chrome, the hero and every control stay on screen only */
+  .app-header,
+  [role="tablist"],
+  button,
+  .no-print,
+  .mesh-backdrop,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  .print-avoid {
+    break-inside: avoid;
+  }
+  .print-break {
+    break-before: page;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}

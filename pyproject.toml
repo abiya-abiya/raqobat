@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ziyrak"
+version = "0.1.0"
+description = "AI review of digital platform offers and contracts against Uzbek law"
+authors = [{ name = "Ziyrak AI team" }]
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.7",
+  "httpx>=0.27",
+  "trafilatura>=1.12",
+  "pdfplumber>=0.11",
+  "python-docx>=1.1",
+  "rank-bm25>=0.2.2",
+  "PyYAML>=6.0",
+  "anthropic>=0.40",
+  "python-dotenv>=1.0",
+  "Django>=5.1,<6",
+  "djangorestframework>=3.15",
+  "drf-spectacular>=0.27",
+  "whitenoise>=6.7",
+]
+
+[project.optional-dependencies]
+dense = ["sentence-transformers>=3.0", "torch"]
+gemini = ["google-genai>=3.0"]
+browser = ["playwright>=1.45"]
+dev = ["pytest>=8", "pytest-django>=4.9"]
+
+[tool.setuptools.packages.find]
+include = ["ziyrak*"]
+
+[tool.setuptools.package-data]
+ziyrak = ["profiles/*.yaml", "market/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "backend"]
+pythonpath = [".", "backend"]
+DJANGO_SETTINGS_MODULE = "config.settings"
+markers = [
+  "network: needs internet access (skipped by default)",
+  "gpu: needs the dense model on a GPU (skipped by default)",
+]
+addopts = "-m 'not network and not gpu'"

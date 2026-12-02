@@ -1,0 +1,39 @@
+# Scalability and public-sector deployment roadmap
+
+## 1. Pilot inside the Competition Committee (months 0–3)
+
+- Run Ziyrak AI as an internal service for one inspector team, on Committee infrastructure.
+- Load the offers of the platforms recognised as dominant under the 2024 digital-platform criteria into the watchlist; the daily watcher stores every new edition and flags changes published less than 15 days before they take effect.
+- The team lawyer confirms the draft benchmark labels (`data/gold/`), and the benchmark is rerun on the confirmed set.
+- Measure time per review against the current manual process (March 2026: 45 shortcomings found in marketplace offers by hand).
+
+## 2. Integration with Fair Tech (months 3–6)
+
+- Ziyrak AI is a module, not a replacement: Fair Tech calls the REST API documented at `/api/schema/` (OpenAPI 3).
+- Single sign-on and inspector roles come from Fair Tech; every decision (confirm / reject, note, time) is stored for audit.
+- Directive drafts are exported to the Committee's document flow as DOCX, then as structured data.
+
+## 3. Scale (months 6–12)
+
+- PostgreSQL with pgvector replaces SQLite; law articles and clauses get dense embeddings (bge-m3) for retrieval next to BM25.
+- Analysis jobs move to a queue (Celery or RQ) so many documents are processed in parallel; the Claude Message Batches API halves the cost of large overnight runs.
+- Watch every dominant platform and the largest sellers' public terms, not only marketplaces: banks (BNPL), telecom, ride-hailing, delivery.
+
+## 4. More document types (profiles)
+
+Each new document type is a profile: a taxonomy subset, the laws that apply and prompt hints. Planned profiles:
+
+- tender technical specifications (state procurement portal),
+- draft normative acts (regulation.gov.uz), checked for competition restrictions,
+- construction, car sale and education contracts attached to citizen complaints,
+- dealer and distributor agreements obtained under competition law art. 32.
+
+## 5. Inputs
+
+- OCR (Tesseract, Uzbek and Russian) for scanned complaints and contracts.
+- Dark-pattern scanner for checkout pages: pre-ticked consent boxes, hidden fees, hard-to-find cancellation.
+
+## 6. Data sovereignty
+
+- Personal data in documents is not needed for analysis; a redaction step removes it before any text leaves the Committee network.
+- For fully on-premises operation, the LLM layer (`ziyrak/llm.py`) has one interface; an on-premises model can replace Claude without changing the pipeline, the API or the UI. Quality is compared on the same benchmark before a switch.

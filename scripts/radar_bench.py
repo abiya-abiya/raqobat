@@ -1,0 +1,130 @@
+"""Run the radar benchmark and write docs/radar-benchmark.md and .json.
+
+    python scripts/radar_bench.py [--seeds 1-30]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import date
+from pathlib import Path
+from statistics import mean, median
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from ziyrak.market import bench, screens, synthetic  # noqa: E402
+
+KIND_LABEL = {k: v["label"] for k, v in screens.KINDS.items()}
+END = date(2026, 11, 30)
+
+
+def _seeds(text: str) -> list[int]:
+    a, _, b = text.partition("-")
+    return list(range(int(a), int(b or a) + 1))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", default="1-30")
+    args = ap.parse_args()
+    seeds = _seeds(args.seeds)
+
+    runs = []
+    for s in seeds:
+        r = bench.evaluate(synthetic.generate(seed=s, days=120, end=END))
+        runs.append({"seed": s, **r})
+    kinds: dict[str, dict] = {}
+    for r in runs:
+        for k, v in r["by_kind"].items():
+            kinds.setdefault(k, {"planted": 0, "found": 0})
+            kinds[k]["planted"] += v["planted"]
+            kinds[k]["found"] += v["found"]
+    delays = [r["median_delay_days"] for r in runs if r["median_delay_days"] is not None]
+    summary = {
+        "date": date.today().isoformat(),
+        "seeds": [seeds[0], seeds[-1]],
+        "world": {"days": 120, "markets": 24},
+        "precision_mean": round(mean(r["precision"] for r in runs), 3),
+        "recall_mean": round(mean(r["recall"] for r in runs), 3),
+        "precision_min": min(r["precision"] for r in runs),
+        "recall_min": min(r["recall"] for r in runs),
+        "fp_innocent_total": sum(r["fp_innocent"] for r in runs),
+        "median_delay_days": median(delays) if delays else None,
+        "by_kind": kinds,
+    }
+    csv_path = ROOT / "data" / "radar_history" / "lpg_weekly.csv"
+    lpg = bench.backtest_weekly(csv_path)
+    out = {"summary": summary, "runs": runs, "propane_weekly": lpg}
+    (ROOT / "docs" / "radar-benchmark.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ROOT / "docs" / "radar-benchmark.md").write_text(_markdown(summary, lpg), encoding="utf-8")
+    print(json.dumps(summary, ensure_ascii=False))
+
+
+def _markdown(s: dict, lpg: dict) -> str:
+    rows = "\n".join(
+        f"| {KIND_LABEL.get(k, k)} (`{k}`) | {v['planted']} | {v['found']} | {v['found'] / v['planted']:.0%} |"
+        for k, v in sorted(s["by_kind"].items())
+    )
+    if lpg["rows"]:
+        weeks = "\n".join(
+            f"| {r['week_start']} | {r['price']:,.0f} | {r['offered']:,.0f} | {'ha' if r['signal'] else ''} | [manba]({r['source_url']}) |"
+            for r in lpg["rows"]
+        )
+        backtest = (
+            f"Birinçi signal haftasi: **{lpg['first_signal_week'] or 'yöq'}**.\n\n"
+            "| Hafta | Örtaça narx, söm/t | Çiqarilgan, t | Signal | Manba |\n|---|---|---|---|---|\n" + weeks
+        )
+    else:
+        backtest = (
+            "**Hali ötkazilmadi: tekşirilgan haftalik qator yöq.** `data/radar_history/lpg_weekly.csv` böş.\n\n"
+            "Qidirilgan manbalar va natija:\n"
+            "- UZEX \"Haftalik kotirovkalar\" sahifasida faqat oxirgi 4 haftaning PDF fayllari bor.\n"
+            "- UZEX va yuz.uz haftalik dayjestlarida yil körsatilmagan. Topilgan sonlar (tonnasiga 2,4–6,7 mln söm) "
+            "2025–2026-yil narxlariga (8 mln sömdan yuqori) mos kelmaydi.\n"
+            "- kun.uz (2026-01-08) faqat kunlik sonlarni beradi: uç savdo kunida sotuv 2 375 tonnadan 1 832 tonnaga tuşgan.\n"
+            "- Bitimlar reyestrida (`/Trade/List`) mahsulot böyiça qidirilganda server 500 xato qaytaradi.\n\n"
+            "Qoida: sonni taxmin qilgandan körä haftani tuşirib qoldiramiz. Data kelgaç, `python scripts/radar_bench.py` qayta işga tuşiriladi."
+        )
+    return f"""# Bozor radari: benchmark
+
+Sana: {s['date']}. `python scripts/radar_bench.py` bilan yaratilgan, qölda tahrir qilinmaydi.
+
+## 1. Sintetik dunyo
+
+{s['seeds'][0]}–{s['seeds'][1]} seedlar, har birida {s['world']['days']} savdo kuni va {s['world']['markets']} ta bozor.
+Har bir dunyoga javobi maʼlum stsenariylar ekilgan: propan tipidagi kelişuv (narx +27%, hajm −50%), sement narxining bir nuqtaga qotişi,
+şakar bozorida ustun mavqedagi sotuvçining narx sakraşi, unning ulgurji narxi tuşganda çakana narxning tuşmasligi va armatura bozorida aloqador sotuvçilarning parallel narxi.
+"Begunoh" hodisalar ham bor: dollar kursining +12% sakraşi va buğdoy narxining sekin mavsumiy ösişi.
+
+| Körsatkiç | Qiymat |
+|---|---|
+| Precision (örtaça / eng past) | {s['precision_mean']:.2f} / {s['precision_min']:.2f} |
+| Recall (örtaça / eng past) | {s['recall_mean']:.2f} / {s['recall_min']:.2f} |
+| Begunoh hodisalardagi soxta signallar (jami) | {s['fp_innocent_total']} |
+| Aniqlaş keçikişi, mediana | {s['median_delay_days']} savdo kuni |
+
+| Signal turi | Ekilgan | Topilgan | Ulushi |
+|---|---|---|---|
+{rows}
+
+**Halol izoh.** Bu dunyoni biz yasaganmiz, ekranlarni ham biz yozganmiz, şuning uçun yuqori natija kutilgan edi.
+Bu jadval faqat qoidalar işlayotganini va kurs sakraşi bilan mavsumiy ösişda jim turişini körsatadi. Haqiqiy bozordagi aniqlik emas.
+Ikki tuzatiş qilindi va ular kodda körinadi.
+1. Bozor indeksi zanjirli qilindi. Endi u katta sotuvçi bir kun savdoga çiqmaganda sakramaydi.
+2. Çakana asimmetriya ekrani ulgurji narxni bir lag oldingi oyna bilan solişturadi.
+Ikkala tuzatiş ham sintetik testlarda topildi. Propan datasiga qarab heç qanday sozlaş qilinmagan.
+
+## 2. Propan: haftalik backtest
+
+Qoida: çiqarilgan hajm oldingi 4 hafta örtaçasining 80% idan kam va narx bir haftada kamida 5% ösgan.
+Bu bozor darajasidagi va haftalik tekşiruv. U kelişganlarni nomma-nom körsata olmaydi.
+
+{backtest}
+"""
+
+
+if __name__ == "__main__":
+    main()

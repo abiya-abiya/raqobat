@@ -1,0 +1,47 @@
+# Bozor radari: benchmark
+
+Sana: 2026-12-02. `python scripts/radar_bench.py` bilan yaratilgan, qölda tahrir qilinmaydi.
+
+## 1. Sintetik dunyo
+
+1–30 seedlar, har birida 120 savdo kuni va 24 ta bozor.
+Har bir dunyoga javobi maʼlum stsenariylar ekilgan: propan tipidagi kelişuv (narx +27%, hajm −50%), sement narxining bir nuqtaga qotişi,
+şakar bozorida ustun mavqedagi sotuvçining narx sakraşi, unning ulgurji narxi tuşganda çakana narxning tuşmasligi va armatura bozorida aloqador sotuvçilarning parallel narxi.
+"Begunoh" hodisalar ham bor: dollar kursining +12% sakraşi va buğdoy narxining sekin mavsumiy ösişi.
+
+| Körsatkiç | Qiymat |
+|---|---|
+| Precision (örtaça / eng past) | 1.00 / 1.00 |
+| Recall (örtaça / eng past) | 1.00 / 1.00 |
+| Begunoh hodisalardagi soxta signallar (jami) | 0 |
+| Aniqlaş keçikişi, mediana | 4.5 savdo kuni |
+
+| Signal turi | Ekilgan | Topilgan | Ulushi |
+|---|---|---|---|
+| Ustun mavqe narxi (`dominant_spike`) | 30 | 30 | 100% |
+| Parallel narx (`parallel_price`) | 60 | 60 | 100% |
+| Çakana narx asimmetriyasi (`pass_through`) | 30 | 30 | 100% |
+| Narx qotişi (`price_rigidity`) | 30 | 30 | 100% |
+| Hajmni uşlab qoliş (`supply_withholding`) | 30 | 30 | 100% |
+
+**Halol izoh.** Bu dunyoni biz yasaganmiz, ekranlarni ham biz yozganmiz, şuning uçun yuqori natija kutilgan edi.
+Bu jadval faqat qoidalar işlayotganini va kurs sakraşi bilan mavsumiy ösişda jim turişini körsatadi. Haqiqiy bozordagi aniqlik emas.
+Ikki tuzatiş qilindi va ular kodda körinadi.
+1. Bozor indeksi zanjirli qilindi. Endi u katta sotuvçi bir kun savdoga çiqmaganda sakramaydi.
+2. Çakana asimmetriya ekrani ulgurji narxni bir lag oldingi oyna bilan solişturadi.
+Ikkala tuzatiş ham sintetik testlarda topildi. Propan datasiga qarab heç qanday sozlaş qilinmagan.
+
+## 2. Propan: haftalik backtest
+
+Qoida: çiqarilgan hajm oldingi 4 hafta örtaçasining 80% idan kam va narx bir haftada kamida 5% ösgan.
+Bu bozor darajasidagi va haftalik tekşiruv. U kelişganlarni nomma-nom körsata olmaydi.
+
+**Hali ötkazilmadi: tekşirilgan haftalik qator yöq.** `data/radar_history/lpg_weekly.csv` böş.
+
+Qidirilgan manbalar va natija:
+- UZEX "Haftalik kotirovkalar" sahifasida faqat oxirgi 4 haftaning PDF fayllari bor.
+- UZEX va yuz.uz haftalik dayjestlarida yil körsatilmagan. Topilgan sonlar (tonnasiga 2,4–6,7 mln söm) 2025–2026-yil narxlariga (8 mln sömdan yuqori) mos kelmaydi.
+- kun.uz (2026-01-08) faqat kunlik sonlarni beradi: uç savdo kunida sotuv 2 375 tonnadan 1 832 tonnaga tuşgan.
+- Bitimlar reyestrida (`/Trade/List`) mahsulot böyiça qidirilganda server 500 xato qaytaradi.
+
+Qoida: sonni taxmin qilgandan körä haftani tuşirib qoldiramiz. Data kelgaç, `python scripts/radar_bench.py` qayta işga tuşiriladi.

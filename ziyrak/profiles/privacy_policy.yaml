@@ -1,0 +1,15 @@
+# Privacy policy or personal-data processing consent.
+# Anchors are a first draft and must be confirmed by the team lawyer.
+name: privacy_policy
+title: Maxfiylik siyosati
+categories:
+  - C5_forced_data_consent
+  - X_other_violation
+laws: [personal_data, consumer]
+hints: |
+  C5_forced_data_consent: şaxsiy maʼlumotlarni yiğiş, uçinçi şaxslarga beriş, transçegaraviy uzatiş yoki reklama uçun işlatişga rozilik xizmatdan foydalaniş şarti sifatida majburan olinadi, rozilikni qaytarib oliş imkoni berilmaydi yoki maqsad va muddat körsatilmaydi.
+  X_other_violation: band yuqoridagi toifalarga tuşmaydi, lekin berilgan qonun moddasiga aniq zid; zidlikni va moddani körsating.
+keywords:
+  C5_forced_data_consent: [uchinchi shaxslarga, rozilik bildiradi, roziligini beradi, chet elga, transchegaraviy, третьим лицам, даёт согласие, дает согласие, трансграничн]
+anchors:
+  C5_forced_data_consent: [personal_data:21, personal_data:18, personal_data:13, personal_data:15]
