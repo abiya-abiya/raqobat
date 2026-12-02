@@ -175,3 +175,37 @@ def test_settings_read_backup_key(monkeypatch):
         assert get_settings().gemini_keys == ("placeholder-1", "placeholder-2")
     finally:
         get_settings.cache_clear()
+
+
+def test_busy_model_on_every_key_moves_to_fallback_model(tmp_path):
+    from ziyrak import llm as llm_mod
+
+    llm_mod._key_cooldown.clear()
+
+    class Busy(Exception):
+        code = 503
+
+    def client():
+        c = FakeGenai("Lite model javobi.")
+        inner = c.models.generate_content
+
+        def gen(*, model, contents, config=None):
+            if model == "gemini-test":
+                c.calls.append({"model": model})
+                raise Busy("503 UNAVAILABLE")
+            return inner(model=model, contents=contents, config=config)
+
+        c.models.generate_content = gen
+        return c
+
+    a, b = client(), client()
+    s = Settings(
+        gemini_api_key="placeholder-1",
+        gemini_backup_keys=("placeholder-2",),
+        gemini_model="gemini-test",
+        gemini_fallback_models=("gemini-lite-test",),
+    )
+    llm = GeminiLLM(s, None, clients=[a, b])
+    assert llm.explain_signal(EVIDENCE, "Parallel narx", [LAW], TEMPLATE) == "Lite model javobi."
+    assert [c["model"] for c in a.calls] == ["gemini-test", "gemini-lite-test"] and [c["model"] for c in b.calls] == ["gemini-test"]
+    assert "gemini-lite-test" in llm.stats()["usage"]

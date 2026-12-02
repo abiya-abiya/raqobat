@@ -584,6 +584,8 @@ class KeywordLLM(_TemplateProse):
 
 
 KEY_REST_SECONDS = 60
+BUSY_REST_SECONDS = 300  # a model answering 5xx ("high demand") is skipped longer than a key at its quota
+REQUEST_TIMEOUT_MS = 20_000
 # key fingerprint -> monotonic time until which a failed key is tried only after the others.
 # Module level, because the app builds a new GeminiLLM for every request.
 _key_cooldown: dict[str, float] = {}
@@ -597,41 +599,47 @@ class GeminiLLM(_PromptLLM):
     """Same prompts and JSON schemas on Google's Gemini API (google-genai SDK, models.generate_content).
 
     With several keys (GEMINI_API_KEY, then GEMINI_API_KEY_ZAXIRA) a request that fails on one key, an HTTP 429
-    included, is sent again with the next. A failed key rests for KEY_REST_SECONDS: until then the other keys go
-    first, so a quota limit costs one wasted call, not one per request."""
+    included, is sent again with the next. When the model fails on every key (503 "high demand" is common), the
+    same goes for the fallback models (gemini_fallback_models). A failed key and model pair rests for
+    KEY_REST_SECONDS: until then the others go first, so a quota limit costs one wasted call, not one per request."""
 
     def __init__(self, settings, recorder: Recorder | None = None, client=None, clients: list | None = None):
         super().__init__(settings.gemini_model, settings.gemini_model)
         self.recorder = recorder
+        self.fallback_models = tuple(getattr(settings, "gemini_fallback_models", ()) or ())
         keys = list(getattr(settings, "gemini_keys", ()) or [settings.gemini_api_key])
         if clients is None and client is not None:
             clients = [client]
         if clients is None:
             from google import genai
 
-            clients = [genai.Client(api_key=k) for k in keys]
+            clients = [genai.Client(api_key=k, http_options={"timeout": REQUEST_TIMEOUT_MS, "api_version": "v1beta"}) for k in keys]
         names = [_fingerprint(k) for k in keys] if len(keys) == len(clients) else [f"client-{id(c)}" for c in clients]
         self._slots = list(zip(names, clients))
         self.client = clients[0]
 
     def _generate(self, kind: str, request: dict, config: dict):
-        """Try the keys, resting ones last; the first answer wins."""
+        """Try each model on each key, resting pairs last; the first answer wins. Returns (response, model)."""
+        models = list(dict.fromkeys([request["model"], *self.fallback_models]))
         now = time.monotonic()
-        order = sorted(range(len(self._slots)), key=lambda i: (_key_cooldown.get(self._slots[i][0], 0) > now, i))
+        pairs = [(m, i) for m in models for i in range(len(self._slots))]
+        resting = [_key_cooldown.get(f"{self._slots[i][0]}:{m}", 0) > now for m, i in pairs]
+        tries = [p for _, p in sorted(zip(resting, pairs), key=lambda t: t[0])]  # stable: order kept within each group
         last: Exception | None = None
-        for n, i in enumerate(order):
+        for n, (model, i) in enumerate(tries):
             name, client = self._slots[i]
             try:
-                response = client.models.generate_content(model=request["model"], contents=request["user"], config=config)
-            except Exception as e:  # the SDK raises its own error tree; any failure moves to the next key
+                response = client.models.generate_content(model=model, contents=request["user"], config=config)
+            except Exception as e:  # the SDK raises its own error tree; any failure moves on
                 last = e
-                _key_cooldown[name] = time.monotonic() + KEY_REST_SECONDS
                 code = getattr(e, "code", None) or getattr(e, "status_code", None)
-                if n + 1 < len(order):
-                    log.warning("Gemini key %d of %d failed (%s %s), trying the next", i + 1, len(order), type(e).__name__, code or "")
+                rest = BUSY_REST_SECONDS if isinstance(code, int) and code >= 500 else KEY_REST_SECONDS
+                _key_cooldown[f"{name}:{model}"] = time.monotonic() + rest
+                if n + 1 < len(tries):
+                    log.warning("Gemini %s on key %d failed (%s %s), trying the next", model, i + 1, type(e).__name__, code or "")
                 continue
-            _key_cooldown.pop(name, None)
-            return response
+            _key_cooldown.pop(f"{name}:{model}", None)
+            return response, model
         raise LLMError(f"{kind}: {type(last).__name__}: {last}") from last
 
     def _call(self, kind: str, key: str, request: dict) -> dict:
@@ -645,7 +653,7 @@ class GeminiLLM(_PromptLLM):
             "response_json_schema": request["schema"],
             "max_output_tokens": request["max_tokens"],
         }
-        response = self._generate(kind, request, config)
+        response, model = self._generate(kind, request, config)
         text = getattr(response, "text", None)
         if not text:
             raise LLMError(f"{kind}: empty Gemini response")
@@ -658,9 +666,9 @@ class GeminiLLM(_PromptLLM):
             "input_tokens": getattr(meta, "prompt_token_count", 0) or 0,
             "output_tokens": (getattr(meta, "candidates_token_count", 0) or 0) + (getattr(meta, "thoughts_token_count", 0) or 0),
         }
-        self._add_usage(request["model"], usage)
+        self._add_usage(model, usage)
         if self.recorder:
-            self.recorder.save(kind, key, request, data, dict(usage, model=request["model"]))
+            self.recorder.save(kind, key, request, data, dict(usage, model=model))
         return data
 
 

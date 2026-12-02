@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TRIAGE_MODEL = "claude-haiku-5-5"
 ANALYZE_MODEL = "claude-sonnet-5-5"
 GEMINI_MODEL = "gemini-3.8-flash"
+# tried when the main model is busy (503) or fails on every key
+GEMINI_FALLBACK_MODELS = ("gemini-flash-lite-latest",)
 LLM_MODES = ("auto", "claude", "gemini", "keyword")
 
 
@@ -36,6 +38,7 @@ class Settings:
     # tried in order after gemini_api_key when a key fails (an error or 429)
     gemini_backup_keys: tuple[str, ...] = ()
     gemini_model: str = GEMINI_MODEL
+    gemini_fallback_models: tuple[str, ...] = ()
     extra: dict = field(default_factory=dict)
 
     @property
@@ -64,11 +67,12 @@ def get_settings() -> Settings:
         gemini_api_key=_keys("GEMINI_API_KEY")[0] if _keys("GEMINI_API_KEY") else None,
         gemini_backup_keys=_keys("GEMINI_API_KEY")[1:] + _keys("GEMINI_API_KEY_ZAXIRA"),
         gemini_model=os.environ.get("ZIYRAK_GEMINI_MODEL", GEMINI_MODEL),
+        gemini_fallback_models=_keys("ZIYRAK_GEMINI_FALLBACK") or GEMINI_FALLBACK_MODELS,
     )
 
 
 def _keys(name: str) -> tuple[str, ...]:
-    """A key variable may hold several keys separated by commas."""
+    """A variable may hold several values separated by commas."""
     return tuple(k.strip() for k in os.environ.get(name, "").split(",") if k.strip())
 
 
