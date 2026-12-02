@@ -230,6 +230,11 @@ def is_alert(table: dict | None, kind: str, strength: float) -> bool:
     return not row or not row["n"] or row["true"] / row["n"] >= ALERT_PRECISION
 
 
+def tile_heat(e: dict, table: dict | None) -> float:
+    """A wall tile's heat for one event: its strength when it is an alert, else kept faint below the glow level."""
+    return e["strength"] if is_alert(table, e["kind"], e["strength"]) else min(e["strength"], 0.45)
+
+
 def event_json(e: dict, table: dict | None) -> dict:
     return {
         "id": e["id"],

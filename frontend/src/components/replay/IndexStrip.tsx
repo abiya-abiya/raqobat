@@ -47,7 +47,7 @@ export function IndexStrip({ frames, pos, onSeek }: { frames: readonly ReplayFra
         onPointerUp={() => (drag.current = false)}
         onPointerCancel={() => (drag.current = false)}
       >
-        <text x={0} y={14} fontSize={11} fill={INK_FAINT}>
+        <text x={0} y={(14 + LINE_H) / 2 + 4} fontSize={11} fill={INK_FAINT}>
           indeks
         </text>
         {range && (

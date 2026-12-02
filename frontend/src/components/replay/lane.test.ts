@@ -51,3 +51,16 @@ describe("lane", () => {
     expect(hi).toBeGreaterThan(200);
   });
 });
+
+describe("focusRows", () => {
+  it("keeps the sellers in events first, then the biggest by volume, up to the limit", async () => {
+    const { focusRows } = await import("./lane");
+    const frames = [
+      { day: "d1", index: 100, volume: 0, deal_price: null, sellers: [1, 2, 3, 4, 5].map((id) => ({ id, price: 100 + id, offered: id * 10, sold: 0 })) },
+    ];
+    const events = [{ id: "e", kind: "moved_together", day: "d1", sellers: [1], strength: 0.9, text: "", accuracy: null, accuracy_n: 0, alert: true }] as const;
+    const out = focusRows(frames, events, 3);
+    expect(out.shown).toEqual([1, 5, 4]);
+    expect(out.hidden).toBe(2);
+  });
+});

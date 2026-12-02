@@ -108,3 +108,18 @@ export function rowOrder(frames: readonly ReplayFrame[]): number[] {
   };
   return [...prices.entries()].sort((a, b) => median(a[1]) - median(b[1]) || a[0] - b[0]).map(([id]) => id);
 }
+
+/** Which sellers get a row when a market has many: everyone in an event of the window (alerts first), then the
+    largest by volume offered over the window, up to `max`; the rest are counted, not drawn. */
+export function focusRows(
+  frames: readonly ReplayFrame[],
+  events: readonly { sellers: readonly number[]; alert: boolean }[],
+  max: number,
+): { shown: number[]; hidden: number } {
+  const volume = new Map<number, number>();
+  for (const f of frames) for (const s of f.sellers) volume.set(s.id, (volume.get(s.id) ?? 0) + s.offered);
+  const rank = new Map<number, number>();
+  for (const e of events) for (const id of e.sellers) if (volume.has(id)) rank.set(id, Math.max(rank.get(id) ?? 0, e.alert ? 2 : 1));
+  const ids = [...volume.keys()].sort((a, b) => (rank.get(b) ?? 0) - (rank.get(a) ?? 0) || volume.get(b)! - volume.get(a)! || a - b);
+  return { shown: ids.slice(0, max), hidden: Math.max(0, ids.length - max) };
+}

@@ -9,20 +9,29 @@ import { INK, INK_FAINT, INK_SOFT, GRID } from "../charts/palette";
 import type { ReplayEvent, ReplayMarket } from "../../lib/types";
 import { useReducedMotion, useWidth } from "./hooks";
 import { KIND_COLOR } from "./kinds";
-import { interpolate, priceRange, rowOrder, sameFrame } from "./lane";
+import { focusRows, interpolate, priceRange, rowOrder, sameFrame } from "./lane";
 
 const DOT = "#5b7bb0";
+/** a market with more sellers shows those in events and the largest ones; the rest on request */
+const MAX_ROWS = 14;
 const BAND = "#9333ea";
 const TOP = 24;
 const AXIS_H = 34;
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+/** long names keep their end too: numbered sellers ("… MÇJ 3") stay apart */
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 6)}…${s.slice(-5)}` : s);
 
 export function ReplayLane({ data, pos, events }: { data: ReplayMarket; pos: number; events: readonly ReplayEvent[] }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const reduced = useReducedMotion();
   const [hover, setHover] = useState<number | null>(null);
-  const { frames, sellers } = data;
+  const [all, setAll] = useState(false);
+  const { sellers } = data;
+  const focus = useMemo(() => focusRows(data.frames, events, all ? Infinity : MAX_ROWS), [data.frames, events, all]);
+  const frames = useMemo(() => {
+    const keep = new Set(focus.shown);
+    return data.frames.map((f) => ({ ...f, sellers: f.sellers.filter((x) => keep.has(x.id)) }));
+  }, [data.frames, focus]);
 
   const rows = useMemo(() => rowOrder(frames), [frames]);
   const rowOf = useMemo(() => new Map(rows.map((id, i) => [id, i])), [rows]);
@@ -44,8 +53,8 @@ export function ReplayLane({ data, pos, events }: { data: ReplayMarket; pos: num
   if (!range || !rows.length) return null;
 
   const n = rows.length;
-  const rowH = Math.max(13, Math.min(26, Math.floor(400 / n)));
-  const labelW = width >= 560 ? 140 : 0;
+  const rowH = Math.max(13, Math.min(22, Math.floor(320 / n)));
+  const labelW = width >= 560 ? 176 : 0;
   const x0 = labelW + 14;
   const x1 = width - 18;
   const plotH = n * rowH;
@@ -78,7 +87,7 @@ export function ReplayLane({ data, pos, events }: { data: ReplayMarket; pos: num
               <rect x={0} y={y} width={width} height={rowH} fill={hover === id ? "#eef3fb" : i % 2 ? "transparent" : "#f7f9fc"} />
               {labelW > 0 && (
                 <text x={labelW} y={y + rowH / 2} dy="0.34em" textAnchor="end" fontSize={11.5} fill={isGlow ? INK : INK_SOFT} fontWeight={isGlow ? 650 : 400}>
-                  {clip(names.get(id) ?? `#${id}`, 20)}
+                  {clip(names.get(id) ?? `#${id}`, 22)}
                 </text>
               )}
             </g>
@@ -172,6 +181,11 @@ export function ReplayLane({ data, pos, events }: { data: ReplayMarket; pos: num
         </div>
       )}
 
+      {(focus.hidden > 0 || all) && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-1 text-[12.5px] font-medium text-cobalt hover:underline">
+          {all ? `Faqat signaldagi va eng yirik ${MAX_ROWS} sotuvçi` : `Yana ${focus.hidden} sotuvçi körsatilmagan: barçasini körsatiş`}
+        </button>
+      )}
       <ul className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-ink-soft" aria-label="Belgilar izohi">
         <li className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-full" style={{ background: DOT }} aria-hidden /> sotuvçi (nuqta kattaligi: taklif hajmi)

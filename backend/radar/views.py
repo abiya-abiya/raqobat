@@ -516,7 +516,7 @@ class ReplayWallView(APIView):
             first = next((f["index"] for f in frames if f["index"]), None)
             heat: dict = {}
             for e in events:
-                heat[e["day"]] = max(heat.get(e["day"], 0.0), e["strength"])
+                heat[e["day"]] = max(heat.get(e["day"], 0.0), replay.tile_heat(e, table))
             tiles.append(
                 {
                     "code": mk.code,

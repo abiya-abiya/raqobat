@@ -102,14 +102,17 @@ function Player({ data, kun }: { data: ReplayMarket; kun: string | null }) {
 
   return (
     <>
+      {/* the alarm sits above the picture, the controls stay pinned to the bottom of the screen like a player */}
+      <AlertBanner events={today} names={names} code={data.market.code} playing={state.playing} />
       <div className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-4">
         <ReplayLane data={data} pos={state.pos} events={events} />
         <div className="mt-3 border-t border-rule pt-3">
           <IndexStrip frames={frames} pos={state.pos} onSeek={(i) => dispatch({ type: "seek", index: i })} />
         </div>
       </div>
-      <Timeline days={data.days} markers={markers} bands={bands} state={state} dispatch={dispatch} />
-      <AlertBanner events={today} names={names} code={data.market.code} playing={state.playing} />
+      <div className="sticky bottom-3 z-20 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
+        <Timeline days={data.days} markers={markers} bands={bands} state={state} dispatch={dispatch} />
+      </div>
     </>
   );
 }

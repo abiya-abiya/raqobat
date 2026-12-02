@@ -248,3 +248,11 @@ def test_no_alert_for_a_kind_that_was_mostly_wrong_in_testing():
     assert is_alert(table, "moved_together", 0.85)  # few cases, all true: still an alert
     assert not is_alert(table, "moved_together", 0.55)  # below the strength threshold
     assert is_alert(None, "cluster", 0.65)  # no calibration: strength alone
+
+
+def test_wall_heat_glows_only_for_alerts():
+    from radar.replay import ALERT, tile_heat
+
+    table = {"kinds": {"cluster": [{"lo": 0.5 + i / 10, "hi": 0.6 + i / 10, "n": 100, "true": 1} for i in range(5)]}}
+    assert tile_heat({"kind": "cluster", "strength": 0.7}, table) < ALERT  # often wrong in testing: faint, no glow
+    assert tile_heat({"kind": "cluster", "strength": 0.7}, None) == 0.7
