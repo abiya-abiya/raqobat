@@ -457,3 +457,71 @@ export interface RadarBackfill {
   max_pages: number;
   data: { lots: DataRange; deals: DataRange };
 }
+
+/* Replay ("Kuzatuv"): one frame per trading day. */
+export type ReplayKind = "cluster" | "moved_together" | "withhold_rise" | "leader_jump";
+
+export interface ReplayFrameSeller {
+  id: number;
+  price: number;
+  offered: number;
+  sold: number;
+}
+
+export interface ReplayFrame {
+  day: string;
+  index: number | null;
+  volume: number | null;
+  deal_price: number | null;
+  sellers: ReplayFrameSeller[];
+}
+
+export interface ReplayEvent {
+  id: string;
+  kind: ReplayKind;
+  day: string;
+  sellers: number[];
+  strength: number;
+  text: string;
+  accuracy: number | null;
+  accuracy_n: number;
+  alert: boolean;
+}
+
+export interface ReplaySeller {
+  id: number;
+  name: string;
+  synthetic: boolean;
+  simulated: boolean;
+}
+
+export interface ReplayMarket {
+  market: { code: string; title: string; unit: string; regulated: boolean };
+  period_days: number;
+  days: string[];
+  synthetic: boolean;
+  sellers: ReplaySeller[];
+  frames: ReplayFrame[];
+  events: ReplayEvent[];
+  signals: { id: number; kind: string; kind_label: string; start: string; end: string; score: number }[];
+}
+
+export interface ReplayWallMarket {
+  code: string;
+  title: string;
+  risk: number;
+  synthetic: boolean;
+  change: (number | null)[];
+  heat: number[];
+}
+
+export interface ReplayWallEvent extends ReplayEvent {
+  market: { code: string; title: string };
+}
+
+export interface ReplayWall {
+  period_days: number;
+  days: string[];
+  markets: ReplayWallMarket[];
+  events: ReplayWallEvent[];
+}

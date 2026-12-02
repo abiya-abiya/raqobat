@@ -2,7 +2,8 @@
    A sign to look at, never a finding: the same price can also be the exchange start price or a regulated one. */
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, GripVertical, Search, UsersRound } from "lucide-react";
+import { Check, GripVertical, PlayCircle, Search, UsersRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import type { Board, Cartel } from "../../lib/types";
@@ -93,6 +94,13 @@ export function CartelPanel({ board, onPut }: { board: Board; onPut: (ref: strin
                       )}
                     </div>
                   </div>
+                  <Link
+                    to={`/radar/bozor/${encodeURIComponent(g.market.code)}?tab=kuzatuv`}
+                    target="_blank"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-medium text-cobalt hover:underline"
+                  >
+                    <PlayCircle className="size-3.5" aria-hidden /> Kuzatuvda köriş
+                  </Link>
                   <button
                     type="button"
                     onClick={() => onPut(g.ref)}

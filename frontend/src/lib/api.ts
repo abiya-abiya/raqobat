@@ -25,6 +25,8 @@ import type {
   RadarSellerDetail,
   RadarSignal,
   RadarStats,
+  ReplayMarket,
+  ReplayWall,
   Stats,
   Version,
 } from "./types";
@@ -75,6 +77,8 @@ export const urls = {
       if (days) q.set("days", String(days));
       return `/api/radar/cartels${q.size ? `?${q}` : ""}`;
     },
+    replay: (code: string, days?: number) => `/api/radar/replay/${encodeURIComponent(code)}${days ? `?days=${days}` : ""}`,
+    replayWall: (days?: number) => `/api/radar/replay${days ? `?days=${days}` : ""}`,
     backfill: () => "/api/radar/backfill",
     regulated: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/regulated`,
   },
@@ -184,6 +188,8 @@ export const api = {
     expand: (kind: EntityKind, ref: string, rel: string) => request<Expansion>(urls.radar.expand(kind, ref, rel)),
     search: (q: string) => request<SearchResult>(urls.radar.search(q)),
     cartels: (market?: string, days?: number) => request<{ items: Cartel[]; days: number }>(urls.radar.cartels(market, days)),
+    replay: (code: string, days?: number) => request<ReplayMarket>(urls.radar.replay(code, days)),
+    replayWall: (days?: number) => request<ReplayWall>(urls.radar.replayWall(days)),
     backfill: () => request<RadarBackfill>(urls.radar.backfill()),
     setRegulated: (code: string, regulated: boolean, note = "") =>
       request<{ code: string; regulated: boolean; note: string }>(urls.radar.regulated(code), {

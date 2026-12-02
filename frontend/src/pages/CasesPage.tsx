@@ -39,15 +39,14 @@ function PossibleCartels() {
             <div className="mt-1 flex-1">
               <CartelLine g={g} />
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-3 self-start"
-              disabled={pendingRef !== undefined}
-              onClick={() => start("cartel", g.ref, ["members", "market"])}
-            >
-              {pendingRef === g.ref ? "Oçilmoqda…" : "Tergov boşlaş"}
-            </Button>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button size="sm" variant="outline" disabled={pendingRef !== undefined} onClick={() => start("cartel", g.ref, ["members", "market"])}>
+                {pendingRef === g.ref ? "Oçilmoqda…" : "Tergov boşlaş"}
+              </Button>
+              <Link to={`/radar/bozor/${encodeURIComponent(g.market.code)}?tab=kuzatuv`} className="text-[13px] font-medium text-cobalt hover:underline">
+                Kuzatuvda köriş
+              </Link>
+            </div>
           </li>
         ))}
       </ul>
