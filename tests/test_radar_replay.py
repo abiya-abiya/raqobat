@@ -231,3 +231,20 @@ def test_radar_calibrate_command_writes_file(settings, tmp_path):
     call_command("radar_calibrate", "--seeds", "1", "--days", "40", "--markets", "4")
     table = json.loads((tmp_path / "replay_calibration.json").read_text(encoding="utf-8"))
     assert table["seeds"] == [1] and "cluster" in table["kinds"]
+
+
+def test_no_alert_for_a_kind_that_was_mostly_wrong_in_testing():
+    from radar.replay import is_alert
+
+    def rows(*nt):
+        return [{"lo": 0.5 + i / 10, "hi": 0.6 + i / 10, "n": n, "true": t} for i, (n, t) in enumerate(nt)]
+
+    table = {"kinds": {
+        "cluster": rows((778, 20), (176, 1), (65, 0), (42, 21), (510, 276)),
+        "moved_together": rows((1277, 140), (124, 112), (47, 47), (10, 10), (35, 35)),
+    }}
+    assert not is_alert(table, "cluster", 0.65)  # 1% in testing: shown on the timeline, no alert
+    assert is_alert(table, "moved_together", 0.65)
+    assert is_alert(table, "moved_together", 0.85)  # few cases, all true: still an alert
+    assert not is_alert(table, "moved_together", 0.55)  # below the strength threshold
+    assert is_alert(None, "cluster", 0.65)  # no calibration: strength alone

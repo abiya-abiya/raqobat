@@ -528,7 +528,7 @@ class ReplayWallView(APIView):
                 }
             )
             for e in events:
-                if e["strength"] >= replay.ALERT:
+                if replay.is_alert(table, e["kind"], e["strength"]):
                     feed.append({**replay.event_json(e, table), "market": {"code": mk.code, "title": mk.title}})
         tiles.sort(key=lambda t: (-t["risk"], t["title"]))
         feed.sort(key=lambda e: (e["day"], e["strength"]), reverse=True)

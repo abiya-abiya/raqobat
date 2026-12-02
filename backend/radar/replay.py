@@ -218,6 +218,18 @@ def load_calibration() -> dict | None:
     return _cache["table"]
 
 
+ALERT_PRECISION = 0.5
+
+
+def is_alert(table: dict | None, kind: str, strength: float) -> bool:
+    """Strong enough, and of a kind and strength that was right at least half the time in testing.
+    Weaker or often-wrong events stay on the timeline as markers without stopping playback."""
+    if strength < ALERT:
+        return False
+    row = replay_calib._bucket(table, kind, strength) if table else None
+    return not row or not row["n"] or row["true"] / row["n"] >= ALERT_PRECISION
+
+
 def event_json(e: dict, table: dict | None) -> dict:
     return {
         "id": e["id"],
@@ -228,7 +240,7 @@ def event_json(e: dict, table: dict | None) -> dict:
         "text": e["text"],
         "accuracy": replay_calib.accuracy(table, e["kind"], e["strength"]) if table else None,
         "accuracy_n": replay_calib.bucket_n(table, e["kind"], e["strength"]) if table else 0,
-        "alert": e["strength"] >= ALERT,
+        "alert": is_alert(table, e["kind"], e["strength"]),
     }
 
 
