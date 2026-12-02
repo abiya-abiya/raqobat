@@ -3,7 +3,7 @@ import clsx from "clsx";
    (articles, signals, sellers) and the printable report open from the header as views of their own.
    The view and the selected signal live in the URL, so a link opens the same view. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FileText, FolderSearch, Network } from "lucide-react";
+import { ArrowLeft, FileText, FolderSearch, Network, PlayCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { RADAR_LEGEND, marketGraph } from "../components/desk/radarGraphs";
 import { RadarHeader } from "../components/radar/RadarHeader";
 import { TodayPrices } from "../components/radar/TodayPrices";
 import { MarketReport } from "../components/radar/MarketReport";
+import { MarketReplay } from "../components/replay/MarketReplay";
 import { PriceChart, RetailChart, VolumeChart } from "../components/radar/MarketCharts";
 import { SignalList, sortSignals } from "../components/radar/SignalList";
 import { MARKET_PERIODS, PeriodPicker } from "../components/radar/PeriodPicker";
@@ -23,8 +24,8 @@ import { formatDate } from "../lib/format";
 import { nextPending } from "../lib/review";
 import type { Decision, RadarMarketDetail, RadarSignal } from "../lib/types";
 
-type Tab = "charts" | "desk" | "report";
-const VIEWS: Tab[] = ["charts", "desk", "report"];
+type Tab = "charts" | "desk" | "report" | "kuzatuv";
+const VIEWS: Tab[] = ["charts", "desk", "report", "kuzatuv"];
 
 const DECIDED: Record<Decision, string> = { confirmed: "Signal tasdiqlandi", rejected: "Signal rad etildi", pending: "Qaror bekor qilindi" };
 
@@ -178,6 +179,9 @@ export function MarketPage() {
                 <Button variant="outline" size="sm" icon={<Network className="size-4" aria-hidden />} onClick={() => setView({ tab: "desk" })}>
                   Aloqalar xaritasi
                 </Button>
+                <Button variant="outline" size="sm" icon={<PlayCircle className="size-4" aria-hidden />} onClick={() => setView({ tab: "kuzatuv" })}>
+                  Kuzatuv
+                </Button>
                 <Button variant="outline" size="sm" icon={<FileText className="size-4" aria-hidden />} onClick={() => setView({ tab: "report" })}>
                   Hisobot
                 </Button>
@@ -299,7 +303,9 @@ export function MarketPage() {
             />
           )}
 
-          {tab === "report" && <MarketReport detail={detail} affiliations={affiliations.data ?? []} period={period} />}
+          {tab === "kuzatuv" && <MarketReplay code={code} kun={params.get("kun")} />}
+
+          {tab === "report" &&<MarketReport detail={detail} affiliations={affiliations.data ?? []} period={period} />}
         </>
       )}
     </>
