@@ -8,6 +8,7 @@ urlpatterns = [
     path("cases", cases.CasesView.as_view()),
     path("cases/<int:case_id>", cases.CaseView.as_view()),
     path("search", entities.SearchView.as_view()),
+    path("cartels", entities.CartelsView.as_view()),
     re_path(r"^entities/(?P<kind>[a-z]+)/(?P<ref>[^/]+)/expand/(?P<rel>[a-z]+)$", entities.ExpandView.as_view()),
     re_path(r"^entities/(?P<kind>[a-z]+)/(?P<ref>[^/]+)$", entities.EntityView.as_view()),
     path("stats", views.StatsView.as_view()),

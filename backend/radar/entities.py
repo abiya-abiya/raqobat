@@ -365,3 +365,19 @@ class SearchView(APIView):
             law_id = f"{r.source.code}:{r.article}"
             out["laws"].append(ref("law", law_id, law_ref_label(law_id), r.title))
         return Response(out)
+
+
+class CartelsView(APIView):
+    """Possible cartels: all markets, or one with ?market=code."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        from .cartels import all_cartels, market_cartels
+
+        code = request.query_params.get("market")
+        if code:
+            mk = m.Market.objects.filter(code=code).first()
+            items = market_cartels(mk) if mk else []
+        else:
+            items = all_cartels()
+        return Response({"items": items})
