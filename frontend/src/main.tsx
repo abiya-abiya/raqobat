@@ -13,6 +13,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { MarketPage } from "./pages/MarketPage";
 import { RadarPage } from "./pages/RadarPage";
 import { ReplayWallPage } from "./pages/ReplayWallPage";
+import { WatchHistoryPage } from "./pages/WatchHistoryPage";
 import { DemoReplayPage } from "./pages/DemoReplayPage";
 import { SellerPage } from "./pages/SellerPage";
 import { CasesPage } from "./pages/CasesPage";
@@ -39,6 +40,7 @@ createRoot(document.getElementById("root")!).render(
             >
               <Route path="/radar" element={<RadarPage />} />
               <Route path="/radar/kuzatuv" element={<ReplayWallPage />} />
+              <Route path="/radar/kuzatuv/tarix" element={<WatchHistoryPage />} />
               <Route path="/radar/kuzatuv/demo/:code" element={<DemoReplayPage />} />
               <Route path="/radar/bozor/:code" element={<MarketPage />} />
               <Route path="/radar/sotuvchi/:id" element={<SellerPage />} />

@@ -276,3 +276,22 @@ def test_demo_archive_wall_and_market_follow_the_contract_and_touch_no_table(db)
     assert any(e["alert"] for e in one["events"])
     assert api.get("/api/radar/replay/demo/no-such-market").status_code == 404
     assert m.LotObs.objects.count() == 0 and m.Seller.objects.count() == 0  # nothing written
+
+
+def test_events_name_articles_from_parties_and_share():
+    from datetime import date as _d
+
+    from radar import replay as rp
+
+    moved = rp._event("moved_together", _d(2026, 11, 2), [1, 2, 3], 0.8, "t", False, 0.5)
+    assert [x["ref"] for x in rp.event_laws(moved)["laws"]] == ["competition:19", "competition:29"]
+    # the same three sellers in one group of persons are one party: no agreement article
+    one = rp.event_laws(moved, {1: "g", 2: "g", 3: "g"})
+    assert one["laws"] == [] and one["law_note"]
+    small_leader = rp._event("leader_jump", _d(2026, 11, 2), [7], 0.7, "t", False, 0.3)
+    assert rp.event_laws(small_leader)["laws"] == []
+    big_leader = rp._event("leader_jump", _d(2026, 11, 2), [7], 0.7, "t", False, 0.55)
+    assert [x["ref"] for x in rp.event_laws(big_leader)["laws"]][:2] == ["competition:13", "competition:18"]
+    # a volume cut with no seller cutting their own offer names nobody, so no article
+    market_wide = rp._event("withhold_rise", _d(2026, 11, 2), [1, 2], 0.7, "t", False, 0.0, [])
+    assert rp.event_laws(market_wide)["laws"] == []

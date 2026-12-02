@@ -3,10 +3,10 @@
    their accuracy in testing. A click opens that market's own replay on that day. */
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Archive, Radio } from "lucide-react";
+import { ArrowRight, Archive, History, Radio } from "lucide-react";
 import { PeriodPicker } from "../components/radar/PeriodPicker";
 import { RadarHeader } from "../components/radar/RadarHeader";
 import { REPLAY_PERIODS } from "../components/replay/MarketReplay";
@@ -14,6 +14,9 @@ import { Timeline, type TimelineMarker } from "../components/replay/Timeline";
 import { accuracyText } from "../components/replay/alert";
 import { ANY_COLOR, KIND_COLOR, KIND_LABEL, shortDay } from "../components/replay/kinds";
 import { usePlayback } from "../components/replay/playback";
+import { ResumePrompt } from "../components/replay/ResumePrompt";
+import { SessionBadge } from "../components/replay/SessionBadge";
+import { periodParam, speedParam, useWatchSession } from "../components/replay/session";
 import { EmptyState, ErrorNote, Spinner } from "../components/ui";
 import { signedPct } from "../components/charts/scale";
 import { api } from "../lib/api";
@@ -27,7 +30,12 @@ export function ReplayWallPage() {
   const [params, setParams] = useSearchParams();
   // ?demo=1: a synthetic archive recorded over a past period, kept apart from the real database
   const demo = params.get("demo") === "1";
-  const [days, setDays] = useState(demo ? 90 : 30);
+  const [days, setDaysState] = useState(() => periodParam(params.get("davr"), REPLAY_PERIODS) ?? (demo ? 90 : 30));
+  // another period is another sitting: the link keeps only the archive switch
+  const setDays = (n: number) => {
+    setDaysState(n);
+    setParams(demo ? { demo: "1" } : {}, { replace: true });
+  };
   const q = useQuery({
     queryKey: ["radar", demo ? "replay-demo-wall" : "replay-wall", days],
     queryFn: () => (demo ? api.radar.replayDemoWall(days) : api.radar.replayWall(days)),
@@ -36,7 +44,7 @@ export function ReplayWallPage() {
   });
   const data = q.data;
   const toggleDemo = () => {
-    setDays(demo ? 30 : 90);
+    setDaysState(demo ? 30 : 90);
     setParams(demo ? {} : { demo: "1" });
   };
 
@@ -48,6 +56,12 @@ export function ReplayWallPage() {
         lead="Barça bozorlar bir lentada: bir kadr bir savdo kuni. Tez ötkazing, signal çiqqan bozor yoruğ bölib qoladi, tasma özi töxtaydi."
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/radar/kuzatuv/tarix"
+              className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-3 text-[13.5px] font-semibold text-ink hover:border-ink-faint"
+            >
+              <History className="size-4" aria-hidden /> Tarix
+            </Link>
             <button
               type="button"
               onClick={toggleDemo}
@@ -72,6 +86,11 @@ export function ReplayWallPage() {
           </span>
         </div>
       )}
+      {!params.get("sessiya") && (
+        <div className="mb-4">
+          <ResumePrompt scope="wall" demo={demo} />
+        </div>
+      )}
       <ErrorNote error={q.error} />
       {q.isLoading && (
         <div className="grid place-items-center py-24">
@@ -86,14 +105,34 @@ export function ReplayWallPage() {
             </EmptyState>
           </div>
         ) : (
-          <Wall key={`${demo}-${data.period_days}`} data={data} demo={demo} />
+          <Wall
+            key={`${demo}-${data.period_days}`}
+            data={data}
+            demo={demo}
+            sessionId={Number(params.get("sessiya")) || null}
+            kun={params.get("kun")}
+            speed={speedParam(params.get("tezlik"))}
+          />
         ))}
     </>
   );
 }
 
-function Wall({ data, demo }: { data: ReplayWall; demo: boolean }) {
+function Wall({
+  data,
+  demo,
+  sessionId,
+  kun,
+  speed,
+}: {
+  data: ReplayWall;
+  demo: boolean;
+  sessionId: number | null;
+  kun: string | null;
+  speed: ReturnType<typeof speedParam>;
+}) {
   const navigate = useNavigate();
+  const [, setParams] = useSearchParams();
   const n = data.days.length;
   const dayIndex = useMemo(() => new Map(data.days.map((d, i) => [d, i])), [data.days]);
 
@@ -112,8 +151,41 @@ function Wall({ data, demo }: { data: ReplayWall; demo: boolean }) {
     return [...s].sort((a, b) => a - b);
   }, [byDay, data.markets]);
 
-  const { state, dispatch } = usePlayback(n, alertDays);
+  const { state, dispatch } = usePlayback(n, alertDays, kun && dayIndex.has(kun) ? dayIndex.get(kun)! : 0);
   const day = Math.round(state.pos);
+  useEffect(() => {
+    if (speed) dispatch({ type: "setSpeed", speed });
+  }, [speed, dispatch]);
+  const onCreated = useCallback(
+    (id: number) =>
+      setParams(
+        (p) => {
+          const out = new URLSearchParams(p);
+          out.set("sessiya", String(id));
+          out.set("davr", String(data.period_days));
+          return out;
+        },
+        { replace: true },
+      ),
+    [setParams, data.period_days],
+  );
+  const watch = useWatchSession(
+    { scope: "wall", code: "", title: demo ? "Kuzatuv devori · demo arxiv" : "Kuzatuv devori", demo, periodDays: data.period_days, days: data.days, alertDays },
+    state,
+    sessionId,
+    onCreated,
+  );
+  useEffect(() => {
+    if (state.playing || watch.id === null || !data.days[day]) return;
+    setParams(
+      (p) => {
+        const out = new URLSearchParams(p);
+        out.set("kun", data.days[day]);
+        return out;
+      },
+      { replace: true },
+    );
+  }, [state.playing, day, watch.id, data.days, setParams]);
 
   const markers = useMemo<TimelineMarker[]>(
     () =>
@@ -148,6 +220,9 @@ function Wall({ data, demo }: { data: ReplayWall; demo: boolean }) {
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="-mb-2 flex justify-end">
+        <SessionBadge id={watch.id} status={watch.status} />
+      </div>
       <Timeline days={data.days} markers={markers} state={state} dispatch={dispatch} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <ul className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3" aria-label="Bozorlar">

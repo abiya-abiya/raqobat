@@ -6,6 +6,7 @@ import { formatDate } from "../../lib/format";
 import { DECISION_LABEL } from "../../lib/labels";
 import type { Decision, RadarSignal } from "../../lib/types";
 import { SeverityBadge, Stamp } from "../review";
+import { LawWhy, articleNo, signalReasons } from "./LawWhy";
 import { Button } from "../ui";
 
 const RANK = { high: 0, medium: 1, low: 2 } as const;
@@ -18,8 +19,7 @@ export function sortSignals(list: RadarSignal[]): RadarSignal[] {
   );
 }
 
-const articles = (s: RadarSignal) =>
-  s.law_refs.length ? s.law_refs.map((r) => `${r.split(":")[1] ?? r}-modda`).join(", ") : "Modda bağlanmagan";
+const articles = (s: RadarSignal) => (s.law_refs.length ? s.law_refs.map(articleNo).join(", ") : "Modda bağlanmagan");
 
 export function SignalList({
   signals,
@@ -90,6 +90,11 @@ export function SignalList({
                   {formatDate(s.start)} – {formatDate(s.end)} · {articles(s)}
                 </p>
                 <p className={clsx("mt-2 text-[13.5px] leading-relaxed text-ink-soft", !active && "line-clamp-2")}>{s.explanation}</p>
+                {active && (
+                  <div className="mt-2">
+                    <LawWhy laws={signalReasons(s.law_refs, s.evidence)} note={typeof s.evidence.law_note === "string" ? s.evidence.law_note : undefined} />
+                  </div>
+                )}
                 {active && (
                   <p className="mt-2 flex items-start gap-1.5 text-[12.5px] text-ink-soft">
                     <Users className="mt-0.5 size-3.5 shrink-0 text-ink-faint" aria-hidden />

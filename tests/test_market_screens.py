@@ -86,7 +86,34 @@ def test_supply_withholding_fires():
     sold = [sum(o[i] for o in offered.values()) for i in range(N)]
     drafts = [d for d in screens.run_all(_panel(prices, offered, sold), FLAT, 0.3, {}) if d.kind == "supply_withholding"]
     assert drafts and drafts[0].evidence["volume_ratio"] < 0.7
-    assert drafts[0].law_refs == ["competition:19"]
+    assert drafts[0].law_refs == ["competition:19", "competition:29"]
+    assert "4 ta mustaqil" in drafts[0].evidence["law_why"]["competition:19"]
+
+
+def test_withholding_by_one_dominant_seller_is_abuse_not_agreement():
+    prices = {f"S{k}": _step(_noisy(100, k), 45, 1.08) for k in range(4)}
+    offered = {"S0": [70.0 if i < 45 else 20.0 for i in range(N)], **{f"S{k}": [10.0] * N for k in range(1, 4)}}
+    sold = [sum(o[i] for o in offered.values()) for i in range(N)]
+    d = next(d for d in screens.run_all(_panel(prices, offered, sold), FLAT, 0.3, {}) if d.kind == "supply_withholding")
+    assert d.sellers == ["S0"]
+    assert d.law_refs == ["competition:13", "competition:18"]
+
+
+def test_sellers_in_one_group_are_one_party():
+    prices = {f"S{k}": _noisy(100, k) for k in range(5)}
+    for k in range(4):
+        prices[f"S{k}"] = _step(prices[f"S{k}"], 40 + (k % 3), 1.12)
+    one_group = {f"S{k}": "G" for k in range(4)}
+    d = next(d for d in screens.run_all(_panel(prices), FLAT, 0.3, one_group) if d.kind == "parallel_price")
+    assert d.law_refs == []
+    assert "guruh" in d.evidence["law_note"]
+
+
+def test_pass_through_names_no_article():
+    whole = {f"S{k}": _step(_noisy(100, k), 35, 0.88) for k in range(3)}
+    retail = {"Toşkent": [130.0] * N}
+    d = next(d for d in screens.run_all(_panel(whole, retail=retail), FLAT, 0.3, {}) if d.kind == "pass_through")
+    assert d.law_refs == [] and d.evidence["law_note"]
 
 
 def test_dominant_spike_fires_for_monopoly():
@@ -95,6 +122,7 @@ def test_dominant_spike_fires_for_monopoly():
     drafts = [d for d in screens.run_all(_panel(prices, offered), FLAT, 0.3, {}) if d.kind == "dominant_spike"]
     assert drafts and drafts[0].sellers == ["Big"]
     assert drafts[0].evidence["share"] == pytest.approx(0.8)
+    assert drafts[0].law_refs == ["competition:13", "competition:18", "competition:11"]
 
 
 def test_pass_through_asymmetry_fires():

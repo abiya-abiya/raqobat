@@ -4,6 +4,7 @@
 import { FolderSearch, TriangleAlert } from "lucide-react";
 import { useStartCase } from "../tergov/useStartCase";
 import { Button } from "../ui";
+import { LawWhy } from "../radar/LawWhy";
 import { accuracyText, caseStartFor } from "./alert";
 import { KIND_COLOR, KIND_LABEL } from "./kinds";
 import type { ReplayEvent } from "../../lib/types";
@@ -45,7 +46,10 @@ export function AlertCard({
             <span className="ml-1.5 text-[12px] font-normal text-ink-faint">(sintetik sinovda şu küçdagi {event.accuracy_n} holatdan)</span>
           )}
         </p>
-        <p className="mt-0.5 text-[12px] text-ink-faint">Bu tekşiriş uçun asos, xulosa emas: bir xil narx tartibga solingan bölişi yoki tasodif bölişi mumkin.</p>
+        <div className="mt-2">
+          <LawWhy laws={event.laws ?? []} note={event.law_note} compact={compact} />
+        </div>
+        <p className="mt-1 text-[12px] text-ink-faint">Bu tekşiriş uçun asos, xulosa emas: bir xil narx tartibga solingan bölişi yoki tasodif bölişi mumkin.</p>
       </div>
       {demo ? (
         <span className="shrink-0 rounded-full border border-amber/40 bg-amber-50 px-2.5 py-1 text-[12px] font-semibold text-amber">Demo arxiv: tergov oçilmaydi</span>

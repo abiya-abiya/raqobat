@@ -466,6 +466,13 @@ def _replay_signals(market: m.Market, lo, hi) -> list[dict]:
     ]
 
 
+def _id_groups(sellers=None) -> dict[int, str]:
+    """Seller id to its group of persons (art. 10), for the sellers given or every stored seller in a group."""
+    by_name = _groups()
+    qs = sellers if sellers is not None else m.Seller.objects.filter(name__in=list(by_name))
+    return {s.id: by_name[s.name] for s in qs if s.name in by_name}
+
+
 class MarketReplayView(APIView):
     """Day frames of one market, the events found on them and the radar's own signals as markers."""
 
@@ -476,9 +483,10 @@ class MarketReplayView(APIView):
         days = _days(market, n)
         frames = replay.market_frames(market, days)
         table = replay.load_calibration()
-        events = [replay.event_json(e, table) for e in replay.day_events(frames, market.regulated)]
         seen = {s["id"] for f in frames for s in f["sellers"]}
         sellers = m.Seller.objects.filter(id__in=seen).order_by("name")
+        groups = _id_groups(sellers)
+        events = [replay.event_json(e, table, groups) for e in replay.day_events(frames, market.regulated)]
         marked = bool(days) and (
             market.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
             or market.deals.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
@@ -509,6 +517,7 @@ class ReplayWallView(APIView):
         for code, score in m.Signal.objects.filter(decision="pending").values_list("market_id", "score"):
             open_scores.setdefault(code, []).append(score)
         tiles, feed = [], []
+        groups = _id_groups()
         markets = m.Market.objects.filter(lots__day__gte=days[0], lots__day__lte=days[-1]).distinct() if days else []
         for mk in markets:
             frames = replay.market_frames(mk, days)
@@ -529,7 +538,7 @@ class ReplayWallView(APIView):
             )
             for e in events:
                 if replay.is_alert(table, e["kind"], e["strength"]):
-                    feed.append({**replay.event_json(e, table), "market": {"code": mk.code, "title": mk.title}})
+                    feed.append({**replay.event_json(e, table, groups), "market": {"code": mk.code, "title": mk.title}})
         tiles.sort(key=lambda t: (-t["risk"], t["title"]))
         feed.sort(key=lambda e: (e["day"], e["strength"]), reverse=True)
         return Response({"period_days": n, "days": [d.isoformat() for d in days], "markets": tiles, "events": feed[:WALL_EVENTS]})

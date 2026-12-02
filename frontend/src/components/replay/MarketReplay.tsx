@@ -1,7 +1,8 @@
 /* One market as a recording: sellers' prices glide day by day, the timeline marks the events, and the tape
    stops at an alert. One frame is one trading day: the exchange publishes its lot table once a day. */
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
@@ -13,7 +14,10 @@ import { IndexStrip } from "./IndexStrip";
 import { KIND_LABEL, shortDay } from "./kinds";
 import { ReplayLane } from "./ReplayLane";
 import { Timeline, eventMarkers, type TimelineBand } from "./Timeline";
-import { usePlayback } from "./playback";
+import { usePlayback, type Speed } from "./playback";
+import { ResumePrompt } from "./ResumePrompt";
+import { SessionBadge } from "./SessionBadge";
+import { periodParam, speedParam, useWatchSession } from "./session";
 
 export const REPLAY_PERIODS = [
   { days: 7, label: "7 kun" },
@@ -23,7 +27,22 @@ export const REPLAY_PERIODS = [
 
 /** `demo`: the synthetic archive recorded over a past period (nothing of it is in the database) */
 export function MarketReplay({ code, kun, demo = false }: { code: string; kun?: string | null; demo?: boolean }) {
-  const [days, setDays] = useState(demo ? 90 : 30);
+  const [params, setParams] = useSearchParams();
+  // a resume link carries the sitting, its period and speed
+  const sessionId = Number(params.get("sessiya")) || null;
+  const [days, setDaysState] = useState(() => periodParam(params.get("davr"), REPLAY_PERIODS) ?? (demo ? 90 : 30));
+  const setDays = (n: number) => {
+    setDaysState(n);
+    // another period is another sitting: the link loses the old one
+    setParams(
+      (p) => {
+        const out = new URLSearchParams(p);
+        ["sessiya", "davr", "kun", "tezlik"].forEach((k) => out.delete(k));
+        return out;
+      },
+      { replace: true },
+    );
+  };
   const q = useQuery({
     queryKey: ["radar", demo ? "replay-demo" : "replay", code, days],
     queryFn: () => (demo ? api.radar.replayDemo(code, days) : api.radar.replay(code, days)),
@@ -50,6 +69,7 @@ export function MarketReplay({ code, kun, demo = false }: { code: string; kun?: 
           <PeriodPicker value={days} options={REPLAY_PERIODS} onChange={setDays} label="Davr" className={q.isFetching ? "opacity-60" : undefined} />
         </div>
       </div>
+      {sessionId === null && <ResumePrompt scope="market" code={code} demo={demo} />}
       <ErrorNote error={q.error} />
       {q.isLoading && (
         <div className="grid place-items-center py-24">
@@ -63,18 +83,60 @@ export function MarketReplay({ code, kun, demo = false }: { code: string; kun?: 
           </EmptyState>
         </div>
       ) : (
-        <Player key={`${code}-${data.period_days}`} data={data} kun={kun ?? null} demo={demo} />
+        <Player
+          key={`${code}-${data.period_days}`}
+          data={data}
+          kun={kun ?? null}
+          demo={demo}
+          sessionId={sessionId}
+          speed={speedParam(params.get("tezlik"))}
+        />
       ))}
     </section>
   );
 }
 
-function Player({ data, kun, demo }: { data: ReplayMarket; kun: string | null; demo: boolean }) {
+function Player({
+  data,
+  kun,
+  demo,
+  sessionId,
+  speed,
+}: {
+  data: ReplayMarket;
+  kun: string | null;
+  demo: boolean;
+  sessionId: number | null;
+  speed: Speed | null;
+}) {
+  const [, setParams] = useSearchParams();
   const { frames, events } = data;
   const dayIndex = useMemo(() => new Map(data.days.map((d, i) => [d, i])), [data.days]);
   const alertDays = useMemo(() => [...new Set(events.filter((e) => e.alert && dayIndex.has(e.day)).map((e) => dayIndex.get(e.day)!))], [events, dayIndex]);
   const start = kun && dayIndex.has(kun) ? dayIndex.get(kun)! : 0;
   const { state, dispatch } = usePlayback(frames.length, alertDays, start);
+  useEffect(() => {
+    if (speed) dispatch({ type: "setSpeed", speed });
+  }, [speed, dispatch]);
+  const onCreated = useCallback(
+    (id: number) =>
+      setParams(
+        (p) => {
+          const out = new URLSearchParams(p);
+          out.set("sessiya", String(id));
+          out.set("davr", String(data.period_days));
+          return out;
+        },
+        { replace: true },
+      ),
+    [setParams, data.period_days],
+  );
+  const watch = useWatchSession(
+    { scope: "market", code: data.market.code, title: data.market.title, demo, periodDays: data.period_days, days: data.days, alertDays },
+    state,
+    sessionId,
+    onCreated,
+  );
 
   const names = useMemo(() => new Map(data.sellers.map((s) => [s.id, s.name])), [data.sellers]);
   const markers = useMemo(() => eventMarkers(events, data.days), [events, data.days]);
@@ -93,6 +155,18 @@ function Player({ data, kun, demo }: { data: ReplayMarket; kun: string | null; d
   }, [data.signals, data.days]);
 
   const day = Math.round(state.pos);
+  // the link follows the paused day, so a reload opens where the tape is
+  useEffect(() => {
+    if (state.playing || watch.id === null || !data.days[day]) return;
+    setParams(
+      (p) => {
+        const out = new URLSearchParams(p);
+        out.set("kun", data.days[day]);
+        return out;
+      },
+      { replace: true },
+    );
+  }, [state.playing, day, watch.id, data.days, setParams]);
   const today = useMemo(() => events.filter((e) => e.day === data.days[day]), [events, data.days, day]);
 
   // a toast when the tape stops by itself on an alert day
@@ -111,6 +185,9 @@ function Player({ data, kun, demo }: { data: ReplayMarket; kun: string | null; d
   return (
     <>
       {/* the alarm sits above the picture, the controls stay pinned to the bottom of the screen like a player */}
+      <div className="-mb-1 flex justify-end">
+        <SessionBadge id={watch.id} status={watch.status} />
+      </div>
       <AlertBanner events={today} names={names} code={data.market.code} playing={state.playing} demo={demo} />
       <div className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-4">
         <ReplayLane data={data} pos={state.pos} events={events} />

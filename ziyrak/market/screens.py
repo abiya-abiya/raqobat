@@ -15,6 +15,7 @@ from datetime import date
 from math import exp, log
 from statistics import mean, median, pstdev
 
+from . import lawmap
 from .factors import adjust
 from .series import Panel
 
@@ -33,7 +34,7 @@ RIG_WINDOW, RIG_BASE, RIG_RATIO, RIG_MIN_RISE = 10, 30, 0.4, 0.03
 # supply_withholding
 WH_WINDOW, WH_BASE, WH_RATIO, WH_SELL_THROUGH, WH_MIN_RISE = 10, 30, 0.7, 0.9, 0.05
 # dominant_spike
-DOM_SHARE, DOM_WINDOW, DOM_MIN_RISE, DOM_BASE = 0.5, 10, 0.10, 30
+DOM_SHARE, DOM_WINDOW, DOM_MIN_RISE, DOM_BASE = 0.4, 10, 0.10, 30  # art. 13: 40% is dominance
 # pass_through
 PT_WINDOW, PT_LAG, PT_DROP, PT_RETAIL_MOVE = 14, 7, -0.05, -0.01
 # trading days of history before the first screen (parallel price) and every screen can fire
@@ -313,5 +314,16 @@ def run_all(panel: Panel, rates: list[float], beta: float, groups: dict[str, str
         + dominant_spike(panel, adj)
         + pass_through(panel, adj, rates, beta)
     )
-    merged = [_boost(d, groups) for d in _merge(drafts)]
+    merged = [_laws(_boost(d, groups), panel, groups) for d in _merge(drafts)]
     return sorted(merged, key=lambda d: (-d.score, d.start))
+
+
+def _laws(d: SignalDraft, panel: Panel, groups: dict[str, str]) -> SignalDraft:
+    """The articles this signal points to, from who is in it and how much of the market they hold."""
+    i0, i1 = d.span
+    volume = {s: sum(panel.offered[s][i0 : i1 + 1]) for s in panel.sellers}
+    parties, share = lawmap.parties_and_share(d.sellers, volume, groups)
+    if d.kind == "dominant_spike":
+        share = max(share, d.evidence.get("share", 0.0))
+    p = lawmap.pick(d.kind, parties, share)
+    return replace(d, law_refs=p.refs, evidence={**d.evidence, **p.evidence()})

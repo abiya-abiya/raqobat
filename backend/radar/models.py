@@ -210,3 +210,34 @@ class Case(models.Model):
 
     class Meta:
         ordering = ["-updated_at", "-id"]
+
+
+WATCH_SCOPES = [("wall", "Devor"), ("market", "Bozor")]
+
+
+class WatchSession(models.Model):
+    """One sitting in front of the replay: what was watched, over which period, where the tape stopped.
+
+    Saved as the inspector goes, so the history lists every sitting and any of them resumes on the day it
+    stopped. A demo sitting watches the synthetic archive, which is never in the database."""
+
+    scope = models.CharField(max_length=10, choices=WATCH_SCOPES)
+    market_code = models.CharField(max_length=80, blank=True)
+    title = models.CharField(max_length=300)
+    demo = models.BooleanField(default=False)
+    period_days = models.PositiveSmallIntegerField()
+    total_days = models.PositiveSmallIntegerField(default=0)
+    first_day = models.DateField(null=True, blank=True)
+    last_day = models.DateField(null=True, blank=True)
+    day = models.DateField(null=True, blank=True)
+    day_index = models.PositiveSmallIntegerField(default=0)
+    furthest_index = models.PositiveSmallIntegerField(default=0)
+    speed = models.PositiveSmallIntegerField(default=1)
+    alert_days = models.JSONField(default=list, blank=True)
+    stopped_days = models.JSONField(default=list, blank=True)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]

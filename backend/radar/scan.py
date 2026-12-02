@@ -148,6 +148,10 @@ def _upsert(market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Selle
         )
     else:
         moved = sig.end != values["end"] or sig.start != values["start"]
+        # the articles follow the facts while nobody has touched them: an inspector's own choice stays
+        auto = (sig.evidence or {}).get("law_auto", screens.KINDS.get(sig.kind, {}).get("law_refs", []))
+        if sig.law_refs == auto:
+            sig.law_refs = d.law_refs
         for k, v in values.items():
             setattr(sig, k, v)
         if sig.decision == "pending" and (moved or not sig.explanation):

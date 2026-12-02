@@ -29,6 +29,8 @@ import type {
   ReplayWall,
   Stats,
   Version,
+  WatchSession,
+  WatchSessionPatch,
 } from "./types";
 
 export const urls = {
@@ -64,6 +66,8 @@ export const urls = {
     seller: (id: number) => `/api/radar/sellers/${id}`,
     review: (id: number) => `/api/radar/signals/${id}/review`,
     laws: (id: number) => `/api/radar/signals/${id}/laws`,
+    sessions: () => "/api/radar/sessions",
+    session: (id: number) => `/api/radar/sessions/${id}`,
     cases: () => "/api/radar/cases",
     case: (id: number) => `/api/radar/cases/${id}`,
     caseMemo: (id: number) => `/api/radar/cases/${id}/memo.docx`,
@@ -174,6 +178,18 @@ export const api = {
     simulate: (market: string, members = 4, jump = 0.14) =>
       request<{ market: string; sellers: string[]; signals: number }>(urls.radar.simulate(), postJson({ market, members, jump })),
     clearSimulation: () => request<{ removed: number }>(urls.radar.simulate(), { method: "DELETE" }),
+    sessions: () => request<WatchSession[]>(urls.radar.sessions()),
+    createSession: (body: WatchSessionPatch & { scope: WatchSession["scope"]; market_code?: string; demo: boolean }) =>
+      request<WatchSession>(urls.radar.sessions(), postJson(body)),
+    /** `keepalive`: the request outlives the page, for the last position sent while it closes */
+    patchSession: (id: number, body: WatchSessionPatch, keepalive = false) =>
+      request<WatchSession>(urls.radar.session(id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        keepalive,
+      }),
+    deleteSession: (id: number) => request<void>(urls.radar.session(id), { method: "DELETE" }),
     cases: () => request<CaseSummary[]>(urls.radar.cases()),
     /** `with`: relations of the first card to put on the board too, e.g. ["members", "market"] for a cartel */
     createCase: (first: { kind: EntityKind; ref: string; with?: string[] }) => request<Case>(urls.radar.cases(), postJson(first)),

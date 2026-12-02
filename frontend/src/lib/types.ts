@@ -486,6 +486,9 @@ export interface ReplayEvent {
   accuracy: number | null;
   accuracy_n: number;
   alert: boolean;
+  /** the articles the facts point to, each with its reason; empty with a note when none fits */
+  laws: { ref: string; why: string }[];
+  law_note: string;
 }
 
 export interface ReplaySeller {
@@ -527,3 +530,30 @@ export interface ReplayWall {
   /** only on the synthetic demo archive: the recorded period */
   demo?: { synthetic: true; period: [string, string] };
 }
+
+/** One sitting in front of the replay, saved as it goes (see /api/radar/sessions). */
+export interface WatchSession {
+  id: number;
+  scope: "wall" | "market";
+  market_code: string;
+  title: string;
+  demo: boolean;
+  period_days: number;
+  total_days: number;
+  /** the tape's first and last trading day */
+  first_day: string | null;
+  last_day: string | null;
+  day: string | null;
+  day_index: number;
+  furthest_index: number;
+  speed: number;
+  alert_days: string[];
+  stopped_days: string[];
+  note: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type WatchSessionPatch = Partial<
+  Pick<WatchSession, "title" | "period_days" | "total_days" | "first_day" | "last_day" | "day" | "day_index" | "speed" | "alert_days" | "stopped_days" | "note">
+>;

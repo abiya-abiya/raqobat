@@ -33,7 +33,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from ziyrak.market import replay_calib
+from ziyrak.market import lawmap, replay_calib
 from ziyrak.market.series import DealPoint, PricePoint, build_panel
 from ziyrak.market.series import index as panel_index
 
@@ -102,7 +102,8 @@ def _pct(x: float) -> str:
     return f"{x * 100:+.1f}%".replace(".", ",")
 
 
-def _event(kind: str, day: date, sellers: list, strength: float, text: str, regulated: bool) -> dict:
+def _event(kind: str, day: date, sellers: list, strength: float, text: str, regulated: bool, share: float = 0.0, parties=None) -> dict:
+    """`share`: the acting sellers' share of the day's offered volume; `parties`: who acted, when not all of `sellers`."""
     strength = max(0.0, min(1.0, strength))
     if regulated:
         strength = min(strength, REGULATED_CAP)
@@ -115,6 +116,8 @@ def _event(kind: str, day: date, sellers: list, strength: float, text: str, regu
         "sellers": ids,
         "strength": round(strength, 3),
         "text": text,
+        "share": round(share, 4),
+        "parties": sorted(sellers if parties is None else parties, key=str),
     }
 
 
@@ -139,7 +142,7 @@ def day_events(frames: list[dict], regulated: bool = False) -> list[dict]:
                 share = sum(rows[s]["offered"] for s in c) / total if total else 0.0
                 strength = 0.15 + 0.40 * min(1.0, (n - 2) / 4) + 0.45 * share
                 text = f"{n} sotuvçi bir narxga keldi (±0,5%), bozor hajmining {share * 100:.0f}% i"
-                out.append(_event("cluster", f["day"], c, strength, text, regulated))
+                out.append(_event("cluster", f["day"], c, strength, text, regulated, share))
         prev_sets = [set(c) for c in clusters]
         if i == 0:
             continue
@@ -159,7 +162,7 @@ def day_events(frames: list[dict], regulated: bool = False) -> list[dict]:
                 strength = 0.10 + 0.60 * min(1.0, median / 0.08) + 0.15 * min(1.0, (k - 2) / 4) + 0.15 * share
                 verb = "köterdi" if sign > 0 else "tuşirdi"
                 text = f"{k} sotuvçi narxni bir kunda {_pct(sign * median)} {verb}"
-                out.append(_event("moved_together", f["day"], movers, strength, text, regulated))
+                out.append(_event("moved_together", f["day"], movers, strength, text, regulated, share))
 
         past = frames[max(0, i - BASE_DAYS) : i]
         past_rows = [{s["id"]: s for s in p["sellers"]} for p in past]
@@ -177,7 +180,8 @@ def day_events(frames: list[dict], regulated: bool = False) -> list[dict]:
                             cut.append(sid)
                     strength = 0.30 + 0.35 * min(1.0, (WITHHOLD_RATIO - ratio) / 0.4) + 0.35 * min(1.0, (rise - WITHHOLD_RISE) / 0.12)
                     text = f"Taklif qilingan hajm odatdagining {ratio * 100:.0f}% iga tuşdi, narx esa {_pct(rise)} ösdi"
-                    out.append(_event("withhold_rise", f["day"], cut or list(rows), strength, text, regulated))
+                    cut_share = max((rows[c]["offered"] for c in cut), default=0.0) / total if total else 0.0
+                    out.append(_event("withhold_rise", f["day"], cut or list(rows), strength, text, regulated, cut_share, cut))
 
         if rows:
             lead = max(rows.values(), key=lambda s: (s["offered"], str(s["id"])))
@@ -188,7 +192,7 @@ def day_events(frames: list[dict], regulated: bool = False) -> list[dict]:
                     share = lead["offered"] / total if total else 0.0
                     strength = 0.30 + 0.40 * min(1.0, (jump - LEADER_JUMP) / 0.15) + 0.30 * share
                     text = f"Eng katta sotuvçi (hajmning {share * 100:.0f}% i) narxni {_pct(jump)} köterdi"
-                    out.append(_event("leader_jump", f["day"], [lead["id"]], strength, text, regulated))
+                    out.append(_event("leader_jump", f["day"], [lead["id"]], strength, text, regulated, share))
     out.sort(key=lambda e: (e["day"], KINDS.index(e["kind"]), e["id"]))
     return out
 
@@ -235,8 +239,20 @@ def tile_heat(e: dict, table: dict | None) -> float:
     return e["strength"] if is_alert(table, e["kind"], e["strength"]) else min(e["strength"], 0.45)
 
 
-def event_json(e: dict, table: dict | None) -> dict:
+def event_laws(e: dict, groups: dict | None = None) -> dict:
+    """The articles an event points to (see ziyrak.market.lawmap), each with its reason.
+
+    Sellers of one group of persons count as one party. The share is the largest single acting seller's
+    (cluster and moved_together: all acting sellers together, which only matters when they are one party)."""
+    groups = groups or {}
+    parties = len({groups.get(s, ("seller", s)) for s in e.get("parties", e["sellers"])})
+    p = lawmap.pick(e["kind"], parties, e.get("share", 0.0))
+    return {"laws": [{"ref": r, "why": p.why[r]} for r in p.refs], "law_note": p.note}
+
+
+def event_json(e: dict, table: dict | None, groups: dict | None = None) -> dict:
     return {
+        **event_laws(e, groups),
         "id": e["id"],
         "kind": e["kind"],
         "day": e["day"].isoformat(),

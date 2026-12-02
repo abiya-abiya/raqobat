@@ -23,7 +23,7 @@ export function fixture(): ReplayMarket {
       deal_price: null,
       sellers: [1, 2, 3, 4, 5].map((id) => ({ id, price: price(id, d), offered: 50 + id * 10, sold: 5 })),
     })),
-    events: [{ id: "moved_together:2026-11-04:1-2-3", kind: "moved_together", day: "2026-11-04", sellers: [1, 2, 3], strength: 0.8, text: "3 sotuvçi", accuracy: 0.84, accuracy_n: 200, alert: true }],
+    events: [{ id: "moved_together:2026-11-04:1-2-3", kind: "moved_together", day: "2026-11-04", sellers: [1, 2, 3], strength: 0.8, text: "3 sotuvçi", accuracy: 0.84, accuracy_n: 200, alert: true, laws: [{ ref: "competition:19", why: "3 ta mustaqil sotuvçi" }], law_note: "" }],
     signals: [],
   };
 }
