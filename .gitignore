@@ -18,4 +18,6 @@ data/uploads/
 data/static/
 
 # Market radar: raw snapshots, caches, generated data
-data/radar/
+data/radar/*
+# Replay calibration: small and deterministic, shipped with the code
+!data/radar/replay_calibration.json

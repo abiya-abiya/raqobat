@@ -27,6 +27,7 @@ from ziyrak.market import catalog, factors, risk, screens, series, synthetic
 from ziyrak.market.memo import build_memo, select_signals
 
 from . import models as m
+from . import replay
 from .collector import BACKFILL_MAX_PAGES, backfill_running, start_backfill
 from .scan import _days, _groups, _no_fetch, fx_dir, panel_for, scan_market, start_scan
 from .serializers import RadarLawRefsSerializer, RadarReviewSerializer, RadarSimulateSerializer
@@ -446,3 +447,89 @@ class MemoView(APIView):
         )
         name = f"dalillar-{market.code.replace(':', '-')}.docx"
         return FileResponse(open(out, "rb"), as_attachment=True, filename=name, content_type=DOCX_TYPE)
+
+
+# ------------------------------------------------------------ replay
+
+REPLAY_DAYS = 30
+WALL_EVENTS = 200
+MARKED = Q(synthetic=True) | Q(simulated=True)
+
+
+def _replay_signals(market: m.Market, lo, hi) -> list[dict]:
+    return [
+        {
+            "id": s.id, "kind": s.kind, "kind_label": screens.KINDS.get(s.kind, {}).get("label", s.kind),
+            "start": s.start, "end": s.end, "score": round(s.score, 3),
+        }
+        for s in market.signals.filter(end__gte=lo, start__lte=hi)
+    ]
+
+
+class MarketReplayView(APIView):
+    """Day frames of one market, the events found on them and the radar's own signals as markers."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request, code: str):
+        market = _market(code)
+        n = period_days(request, REPLAY_DAYS, 7, 120)
+        days = _days(market, n)
+        frames = replay.market_frames(market, days)
+        table = replay.load_calibration()
+        events = [replay.event_json(e, table) for e in replay.day_events(frames, market.regulated)]
+        seen = {s["id"] for f in frames for s in f["sellers"]}
+        sellers = m.Seller.objects.filter(id__in=seen).order_by("name")
+        marked = bool(days) and (
+            market.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
+            or market.deals.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
+        )
+        return Response(
+            {
+                "market": {"code": market.code, "title": market.title, "unit": market.unit, "regulated": market.regulated},
+                "period_days": n,
+                "days": [d.isoformat() for d in days],
+                "synthetic": marked,
+                "sellers": [{"id": s.id, "name": s.name, "synthetic": s.synthetic, "simulated": s.simulated} for s in sellers],
+                "frames": [{**f, "day": f["day"].isoformat()} for f in frames],
+                "events": events,
+                "signals": _replay_signals(market, days[0], days[-1]) if days else [],
+            }
+        )
+
+
+class ReplayWallView(APIView):
+    """Every market with lots in the window on one shared day axis, ordered by risk, and the alert feed."""
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        n = period_days(request, REPLAY_DAYS, 7, 120)
+        days = sorted(set(m.LotObs.objects.values_list("day", flat=True)) | set(m.DealRow.objects.values_list("day", flat=True)))[-n:]
+        table = replay.load_calibration()
+        open_scores: dict[str, list[float]] = {}
+        for code, score in m.Signal.objects.filter(decision="pending").values_list("market_id", "score"):
+            open_scores.setdefault(code, []).append(score)
+        tiles, feed = [], []
+        markets = m.Market.objects.filter(lots__day__gte=days[0], lots__day__lte=days[-1]).distinct() if days else []
+        for mk in markets:
+            frames = replay.market_frames(mk, days)
+            events = replay.day_events(frames, mk.regulated)
+            first = next((f["index"] for f in frames if f["index"]), None)
+            heat: dict = {}
+            for e in events:
+                heat[e["day"]] = max(heat.get(e["day"], 0.0), e["strength"])
+            tiles.append(
+                {
+                    "code": mk.code,
+                    "title": mk.title,
+                    "risk": round(risk.market_risk(open_scores.get(mk.code, [])), 3),
+                    "synthetic": mk.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists(),
+                    "change": [None if f["index"] is None or first is None else round(f["index"] / first - 1, 4) for f in frames],
+                    "heat": [round(heat.get(f["day"], 0.0), 3) for f in frames],
+                }
+            )
+            for e in events:
+                if e["strength"] >= replay.ALERT:
+                    feed.append({**replay.event_json(e, table), "market": {"code": mk.code, "title": mk.title}})
+        tiles.sort(key=lambda t: (-t["risk"], t["title"]))
+        feed.sort(key=lambda e: (e["day"], e["strength"]), reverse=True)
+        return Response({"period_days": n, "days": [d.isoformat() for d in days], "markets": tiles, "events": feed[:WALL_EVENTS]})
