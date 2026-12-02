@@ -209,3 +209,9 @@ def test_busy_model_on_every_key_moves_to_fallback_model(tmp_path):
     assert llm.explain_signal(EVIDENCE, "Parallel narx", [LAW], TEMPLATE) == "Lite model javobi."
     assert [c["model"] for c in a.calls] == ["gemini-test", "gemini-lite-test"] and [c["model"] for c in b.calls] == ["gemini-test"]
     assert "gemini-lite-test" in llm.stats()["usage"]
+
+
+def test_case_summary_keeps_company_names_as_written(tmp_path):
+    llm, _ = _gemini(tmp_path, "O'ZBEKNEFTGAZ AJ va SHURTAN GAZ MCHJ narxi bir xil, tekshirish kerak.")
+    out = llm.case_summary("Namuna", [], [], [], keep=["O'ZBEKNEFTGAZ AJ", "SHURTAN GAZ MCHJ"])
+    assert "O'ZBEKNEFTGAZ AJ" in out and "SHURTAN GAZ MCHJ" in out and "tekşiriş" in out

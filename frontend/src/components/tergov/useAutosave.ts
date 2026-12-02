@@ -50,6 +50,7 @@ export function useAutosave(initial: Case, onConflict: () => void, onSaved?: (c:
     const b = pendingBoard.current;
     pendingBoard.current = null;
     if (b && JSON.stringify(b) !== savedBoard.current) void send({ board: b });
+    return chain.current;
   }, [send]);
 
   /** Queue the board; it is sent once the inspector pauses. */
@@ -74,12 +75,13 @@ export function useAutosave(initial: Case, onConflict: () => void, onSaved?: (c:
   }, []);
 
   // leaving the page still saves the last change
-  useEffect(() => flush, [flush]);
+  useEffect(() => () => void flush(), [flush]);
   useEffect(() => {
     const before = () => flush();
     window.addEventListener("beforeunload", before);
     return () => window.removeEventListener("beforeunload", before);
   }, [flush]);
 
-  return { state, saveBoard, save: send, reset };
+  /** Send any waiting change now; resolves once everything queued is saved. */
+  return { state, saveBoard, save: send, reset, flush };
 }

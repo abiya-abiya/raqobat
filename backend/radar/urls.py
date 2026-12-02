@@ -7,6 +7,7 @@ urlpatterns = [
     path("overview", views.OverviewView.as_view()),
     path("cases", cases.CasesView.as_view()),
     path("cases/<int:case_id>", cases.CaseView.as_view()),
+    path("cases/<int:case_id>/memo.docx", cases.CaseMemoView.as_view()),
     path("search", entities.SearchView.as_view()),
     path("cartels", entities.CartelsView.as_view()),
     path("backfill", views.BackfillView.as_view()),

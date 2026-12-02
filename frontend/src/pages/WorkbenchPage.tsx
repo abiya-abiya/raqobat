@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import clsx from "clsx";
-import { ArrowLeft, Check, CloudOff, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, FileDown, Loader2, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -23,7 +23,7 @@ import { useAutosave } from "../components/tergov/useAutosave";
 import { useMaximize } from "../components/tergov/useMaximize";
 import type { SaveState } from "../components/tergov/useAutosave";
 import { ErrorNote, Spinner } from "../components/ui";
-import { api } from "../lib/api";
+import { api, urls } from "../lib/api";
 import type { Board, Case, CaseStatus, EntityKind, EntityRef } from "../lib/types";
 
 export function WorkbenchPage() {
@@ -242,6 +242,27 @@ function Workbench({ initial }: { initial: Case }) {
     else void expand(cmd.rel);
   };
 
+  const [memoBusy, setMemoBusy] = useState(false);
+  /** Save what is waiting, then fetch the memo (the summary is written by the AI, so it can take a while). */
+  const downloadMemo = async () => {
+    setMemoBusy(true);
+    try {
+      await autosave.flush();
+      const res = await fetch(urls.radar.caseMemo(initial.id));
+      if (!res.ok) throw new Error(`Server xatosi (${res.status})`);
+      const href = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `tergov-${initial.id}.docx`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Xulosa tayyorlanmadi");
+    } finally {
+      setMemoBusy(false);
+    }
+  };
+
   const saveTitle = (t: string) => {
     const clean = t.trim();
     if (!clean) setTitle(initial.title);
@@ -292,6 +313,16 @@ function Workbench({ initial }: { initial: Case }) {
         >
           <Search className="size-3.5" aria-hidden /> Qidiruv
           <kbd className="rounded border border-rule px-1 font-sans text-[11px] text-ink-faint">Ctrl K</kbd>
+        </button>
+        <button
+          type="button"
+          onClick={() => void downloadMemo()}
+          disabled={memoBusy}
+          title="Taxtadagi faktlar, manbalar, iplar va izohlar hamda AI yozgan qisqa xulosa"
+          className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-2.5 text-[13px] font-medium text-ink hover:border-ink-faint disabled:opacity-60"
+        >
+          {memoBusy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <FileDown className="size-3.5" aria-hidden />}
+          {memoBusy ? "Tayyorlanmoqda…" : "Xulosa (DOCX)"}
         </button>
         <SaveBadge state={autosave.state} />
       </div>

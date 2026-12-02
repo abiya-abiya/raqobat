@@ -64,6 +64,7 @@ export const urls = {
     laws: (id: number) => `/api/radar/signals/${id}/laws`,
     cases: () => "/api/radar/cases",
     case: (id: number) => `/api/radar/cases/${id}`,
+    caseMemo: (id: number) => `/api/radar/cases/${id}/memo.docx`,
     entity: (kind: EntityKind, ref: string) => `/api/radar/entities/${kind}/${encodeURIComponent(ref)}`,
     expand: (kind: EntityKind, ref: string, rel: string) =>
       `/api/radar/entities/${kind}/${encodeURIComponent(ref)}/expand/${rel}`,

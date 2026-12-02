@@ -186,3 +186,48 @@ def test_regulated_groups_sort_last():
 
     codes = [g["market"]["code"] for g in all_cartels()]
     assert codes[-1] == "lpg" and len(codes) == 2
+
+
+def _docx_text(body: bytes) -> str:
+    import io
+
+    from docx import Document
+
+    d = Document(io.BytesIO(body))
+    parts = [p.text for p in d.paragraphs]
+    for t in d.tables:
+        for row in t.rows:
+            parts.extend(c.text for c in row.cells)
+    return "\n".join(parts)
+
+
+def test_case_memo_docx_has_cards_strings_notes_and_summary(group):
+    from radar import models as m
+
+    api = APIClient()
+    c = api.post("/api/radar/cases", {"kind": "cartel", "ref": group, "with": ["members", "market"]}, format="json").json()
+    board = c["board"]
+    board["nodes"].append({"id": "custom:k1", "kind": "custom", "ref": "k1", "x": 900, "y": 0, "pinned": False, "title": "Namuna rahbar", "text": "Ikki sotuvçining umumiy rahbari (namuna)", "ctype": "person"})
+    seller = next(n for n in board["nodes"] if n["kind"] == "seller")
+    board["strings"].append({"id": "s:x", "a": "custom:k1", "b": seller["id"], "label": "rahbari"})
+    board["notes"].append({"id": "n1", "text": "Ombor manzillarini tekşiriş kerak", "x": 0, "y": 400})
+    assert api.patch(f"/api/radar/cases/{c['id']}", {"version": c["version"], "board": board}, format="json").status_code == 200
+
+    r = api.get(f"/api/radar/cases/{c['id']}/memo.docx")
+    assert r.status_code == 200 and r["Content-Type"].startswith("application/vnd.openxmlformats")
+    text = _docx_text(b"".join(r.streaming_content))
+    for expected in ("Ehtimoliy kartel", "Namuna A", "Namuna rahbar", "rahbari", "Ombor manzillarini", "19-modda", "Xulosa", "Manba"):
+        assert expected in text, expected
+    assert api.get("/api/radar/cases/999999/memo.docx").status_code == 404
+
+
+def test_case_summary_template_names_cards_and_strings():
+    from ziyrak.llm import KeywordLLM
+
+    out = KeywordLLM().case_summary(
+        "Namuna iş",
+        [{"kind": "Ehtimoliy kartel", "title": "Gaz", "facts": ["Umumiy uluş: 75,0%"], "flags": ["19-modda"]}],
+        [{"a": "Gaz", "b": "Namuna A", "label": "bir narx"}],
+        ["Tekşiriş kerak"],
+    )
+    assert "Namuna iş" in out and "1 ta karta" in out and "1 ta boğlaniş" in out

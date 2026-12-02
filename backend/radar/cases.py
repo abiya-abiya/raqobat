@@ -108,3 +108,84 @@ class CaseView(APIView):
     def delete(self, request, case_id: int):
         get_object_or_404(m.Case, id=case_id).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+KIND_NAMES = {"market": "Bozor", "seller": "Sotuvçi", "signal": "Signal", "law": "Modda", "cartel": "Ehtimoliy kartel"}
+OWN_NAMES = {"person": "Şaxs", "address": "Manzil", "document": "Hujjat", "fact": "Fakt"}
+
+
+def case_memo_parts(c: m.Case) -> dict:
+    """The board as the memo needs it: entity cards with facts and flags, strings by card title, own cards, notes."""
+    from ziyrak.directive import law_ref_label
+
+    from .entities import FACTS
+
+    board = c.board or {}
+    titles, cards, own, names = {}, [], [], []
+    for n in board.get("nodes", []):
+        if n.get("kind") == "custom":
+            title = (n.get("title") or "").strip()
+            own.append({"kind": OWN_NAMES.get(n.get("ctype"), "Fakt"), "title": title, "text": (n.get("text") or "").strip()})
+            titles[n["id"]] = title or OWN_NAMES.get(n.get("ctype"), "Fakt")
+            continue
+        f = find(n.get("kind", ""), n.get("ref", ""))
+        if f is None:
+            titles[n["id"]] = f"{n.get('kind')}:{n.get('ref')} (topilmadi)"
+            continue
+        _, facts, flags = FACTS[f.kind](f)
+        titles[n["id"]] = f.title
+        if f.kind == "seller":
+            names.append(f.title)
+        elif f.kind == "cartel":
+            names.extend(x["name"] for x in f.obj[1]["members"])
+        cards.append(
+            {
+                "kind": KIND_NAMES.get(f.kind, f.kind),
+                "title": f.title,
+                "synthetic": f.synthetic,
+                "facts": facts,
+                "flags": [{"label": fl["label"], "law": law_ref_label(fl["law_ref"])} for fl in flags],
+            }
+        )
+    strings = [
+        {"a": titles.get(s["a"], s["a"]), "b": titles.get(s["b"], s["b"]), "label": s.get("label", "")}
+        for s in board.get("strings", [])
+    ]
+    notes = [t for t in ((x.get("text") or "").strip() for x in board.get("notes", [])) if t]
+    return {"cards": cards, "strings": strings, "own": own, "notes": notes, "names": names}
+
+
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+class CaseMemoView(APIView):
+    """The case's memo as DOCX: board facts with sources, strings, the inspector's notes, a short summary."""
+
+    @extend_schema(responses={(200, DOCX_TYPE): OpenApiTypes.BINARY})
+    def get(self, request, case_id: int):
+        import tempfile
+        from pathlib import Path
+
+        from django.http import FileResponse
+
+        from core import services
+        from ziyrak.market.case_memo import build_case_memo
+
+        c = get_object_or_404(m.Case, id=case_id)
+        parts = case_memo_parts(c)
+        prose_cards = [
+            {
+                "kind": x["kind"],
+                "title": x["title"],
+                "facts": [f"{f['label']}: {f['value']}" for f in x["facts"][:6]],
+                "flags": [f"{fl['label']} ({fl['law']})" for fl in x["flags"]],
+            }
+            for x in parts["cards"]
+        ] + [{"kind": o["kind"], "title": o["title"], "facts": [o["text"]] if o["text"] else [], "flags": []} for o in parts["own"]]
+        summary = services.get_llm().case_summary(c.title, prose_cards, parts["strings"], parts["notes"], keep=parts["names"])
+        out = Path(tempfile.mkdtemp(prefix="case-")) / "case.docx"
+        build_case_memo(
+            {"id": c.id, "title": c.title, "status": c.status, "synthetic": c.synthetic},
+            parts["cards"], parts["strings"], parts["own"], parts["notes"], summary, out,
+        )
+        return FileResponse(open(out, "rb"), as_attachment=True, filename=f"tergov-{c.id}.docx", content_type=DOCX_TYPE)

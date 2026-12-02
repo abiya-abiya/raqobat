@@ -209,6 +209,15 @@ EXPLAIN_SCHEMA = {
 }
 
 
+def keep_names(text: str, names: list[str]) -> str:
+    """Put registered names back the way they are written, after the alphabet conversion changed them."""
+    for name in sorted(set(names), key=len, reverse=True):
+        moved = to_new(name)
+        if moved != name:
+            text = text.replace(moved, name)
+    return text
+
+
 def safe_prose(text: str | None, template: str, max_words: int | None = None) -> str:
     """Model prose in the 2026 alphabet, or the template when it is empty, too long or accusatory."""
     out = to_new((text or "").strip())
@@ -259,6 +268,29 @@ def summary_template(market_title: str, signals: list[dict]) -> str:
     )
 
 
+def case_user(title: str, cards: list[dict], strings: list[dict], notes: list[str]) -> str:
+    card_lines = "\n".join(
+        f"- {c['kind']}: {c['title']}. Faktlar: {'; '.join(c.get('facts', [])) or 'yöq'}. Belgilar: {'; '.join(c.get('flags', [])) or 'yöq'}"
+        for c in cards
+    ) or "- karta yöq"
+    string_lines = "\n".join(f"- {s['a']} — {s['b']}: {s['label']}" for s in strings) or "- yöq"
+    note_lines = "\n".join(f"- {n}" for n in notes) or "- yöq"
+    return (
+        f"Tergov işi: {title}\nTaxtadagi kartalar:\n{card_lines}\nInspektor tortgan iplar:\n{string_lines}\n"
+        f"Inspektor izohlari:\n{note_lines}\n\n"
+        "Rahbariyat uçun 150 sözdan oşmaydigan xulosa yoz: nima tekşirilmoqda, qaysi faktlar eng muhim, qaysi "
+        "moddalar böyiça belgi bor, keyingi qadamlar. Faqat yuqoridagi faktlardan foydalan. JSON: {\"text\": \"...\"}."
+    )
+
+
+def case_summary_template(title: str, cards: list[dict], strings: list[dict], notes: list[str]) -> str:
+    flagged = [c["title"] for c in cards if c.get("flags")]
+    out = f"«{title}» işi böyiça taxtada {len(cards)} ta karta, {len(strings)} ta boğlaniş va {len(notes)} ta izoh bor."
+    if flagged:
+        out += f" Tekşiriş belgisi bor kartalar: {', '.join(flagged[:5])}."
+    return out + " Faktlar va manbalar quyida berilgan; ular tekşiriş uçun işora, ayblov emas."
+
+
 class LLM(Protocol):
     def triage(self, clauses: list[Clause], profile: Profile) -> dict[str, str | None]:
         ...
@@ -281,6 +313,9 @@ class _TemplateProse:
 
     def report_summary(self, market_title: str, signals: list[dict]) -> str:
         return summary_template(market_title, signals)
+
+    def case_summary(self, title: str, cards: list[dict], strings: list[dict], notes: list[str], keep: list[str] | None = None) -> str:
+        return case_summary_template(title, cards, strings, notes)
 
 
 # ---------------------------------------------------------------- base
@@ -370,6 +405,24 @@ class _PromptLLM:
             log.warning("report summary fell back to the template: %s", e)
             return template
         return safe_prose(text, template, max_words=120)
+
+    def case_summary(self, title: str, cards: list[dict], strings: list[dict], notes: list[str], keep: list[str] | None = None) -> str:
+        """`keep`: proper names (companies) that must stay as registered, not moved to the 2026 alphabet."""
+        template = case_summary_template(title, cards, strings, notes)
+        request = {
+            "model": self.analyze_model,
+            "effort": "low",
+            "system": PROSE_SYSTEM,
+            "user": case_user(title, cards, strings, notes),
+            "schema": EXPLAIN_SCHEMA,
+            "max_tokens": 3000,
+        }
+        try:
+            text = self._call("case", _key(PROSE_VERSION, request), request).get("text")
+        except LLMError as e:
+            log.warning("case summary fell back to the template: %s", e)
+            return template
+        return keep_names(safe_prose(text, template, max_words=150), keep or [])
 
     def stats(self) -> dict:
         total = 0.0
