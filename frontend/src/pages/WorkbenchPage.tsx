@@ -20,6 +20,7 @@ import { useEntity } from "../components/tergov/useEntity";
 import { CustomEditor, InspectorCard, InspectorHelp } from "../components/tergov/InspectorCard";
 import { STATUS_LABEL } from "../components/tergov/labels";
 import { useAutosave } from "../components/tergov/useAutosave";
+import { useMaximize } from "../components/tergov/useMaximize";
 import type { SaveState } from "../components/tergov/useAutosave";
 import { ErrorNote, Spinner } from "../components/ui";
 import { api } from "../lib/api";
@@ -210,6 +211,7 @@ function Workbench({ initial }: { initial: Case }) {
     [putCartel, beside, focusOn],
   );
 
+  const max = useMaximize();
   const [leftTab, setLeftTab] = useState<"board" | "add" | "cartels">("board");
 
   const [palette, setPalette] = useState(false);
@@ -247,7 +249,7 @@ function Workbench({ initial }: { initial: Case }) {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className={clsx("flex flex-col bg-sheet", max.on ? "fixed inset-0 z-40" : "h-full")}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-sheet px-4 py-2.5 sm:px-6">
         <Link to="/tergov" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-faint hover:text-ink">
           <ArrowLeft className="size-3.5" aria-hidden /> Işlar
@@ -344,6 +346,8 @@ function Workbench({ initial }: { initial: Case }) {
             onChange={setBoard}
             onAddNote={newNote}
             onDropItem={(p, at) => dropItem(p, at)}
+            maximized={max.on}
+            onToggleMax={max.toggle}
             wrapRef={wrapRef}
           />
         </div>

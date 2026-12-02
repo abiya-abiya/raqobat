@@ -12,7 +12,7 @@ import {
 import type { Connection, Edge, Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import clsx from "clsx";
-import { Maximize2, StickyNote, ZoomIn, ZoomOut } from "lucide-react";
+import { Maximize, Minimize, Scan, StickyNote, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { Board, EntityKind } from "../../lib/types";
@@ -39,6 +39,8 @@ export function BoardCanvas({
   onChange,
   onAddNote,
   onDropItem,
+  maximized,
+  onToggleMax,
   wrapRef,
 }: {
   board: Board;
@@ -48,6 +50,8 @@ export function BoardCanvas({
   onAddNote: () => void;
   /** something dragged in from the left pane, dropped at a board position (top-left of the card) */
   onDropItem: (payload: DropPayload, at: { x: number; y: number }) => void;
+  maximized: boolean;
+  onToggleMax: () => void;
   wrapRef: RefObject<HTMLDivElement | null>;
 }) {
   const flow = useReactFlow();
@@ -249,7 +253,17 @@ export function BoardCanvas({
               <StickyNote className="size-4" aria-hidden /> Izoh
             </button>
             <button type="button" onClick={() => flow.fitView({ padding: 0.3, duration: 400, maxZoom: 1 })} className="desk-tool">
-              <Maximize2 className="size-4" aria-hidden /> Hammasini körsat
+              <Scan className="size-4" aria-hidden /> Hammasini körsat
+            </button>
+            <button
+              type="button"
+              onClick={onToggleMax}
+              className="desk-tool"
+              aria-pressed={maximized}
+              title={maximized ? "Odatiy körinişga qaytiş (Esc)" : "Tergov stolini butun ekranga oçiş"}
+            >
+              {maximized ? <Minimize className="size-4" aria-hidden /> : <Maximize className="size-4" aria-hidden />}
+              {maximized ? "Kiçraytiriş" : "Töliq ekran"}
             </button>
             <button type="button" onClick={() => flow.zoomIn({ duration: 200 })} className="desk-tool !px-2.5" aria-label="Yaqinlaştiriş">
               <ZoomIn className="size-4" aria-hidden />
