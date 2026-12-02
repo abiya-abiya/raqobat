@@ -47,6 +47,17 @@ function jump(s: PlaybackState, to: number, keepPlaying: boolean): PlaybackState
   return { ...s, pos: clampDay(s, to), playing: keepPlaying && s.playing, lastAlertStop: null };
 }
 
+/** quiet days allowed inside one run of alerts: a pattern that holds with a pause is still one pattern */
+const RUN_GAP = 2;
+
+/** The last day of the run of alert days that contains `day` (gaps of up to RUN_GAP quiet days included). */
+function runEnd(alertDays: readonly number[], day: number): number {
+  const sorted = [...alertDays].sort((x, y) => x - y);
+  let d = day;
+  for (const x of sorted) if (x > d && x - d <= RUN_GAP + 1) d = x;
+  return d;
+}
+
 export function playbackReducer(s: PlaybackState, a: PlaybackAction): PlaybackState {
   switch (a.type) {
     case "play": {
@@ -84,7 +95,9 @@ export function playbackReducer(s: PlaybackState, a: PlaybackAction): PlaybackSt
       const to = from + (a.dtMs / DAY_MS) * s.speed;
       if (s.stopAtAlert) {
         // the first alert day strictly ahead of where we were, reached by this tick
-        const hit = [...a.alertDays].sort((x, y) => x - y).find((d) => d > from + EPS && d <= to + EPS);
+        // after a stop, the rest of that run of alert days plays through: one pattern, one stop
+        const skip = s.lastAlertStop === null ? -1 : runEnd(a.alertDays, s.lastAlertStop);
+        const hit = [...a.alertDays].sort((x, y) => x - y).find((d) => d > from + EPS && d <= to + EPS && d > skip);
         if (hit !== undefined && hit <= lastDay(s)) return { ...s, pos: hit, playing: false, lastAlertStop: hit };
       }
       if (to >= lastDay(s) - EPS) return { ...s, pos: lastDay(s), playing: false };

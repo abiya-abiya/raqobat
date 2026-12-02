@@ -39,10 +39,16 @@ export function usePlayerKeys(state: PlaybackState, dispatch: Dispatch<PlaybackA
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
-      const onControl = !!(e.target as HTMLElement | null)?.closest?.("button, a, [role=slider]");
       const k = e.key;
       if (k === " " || k === "Spacebar") {
-        if (onControl) return; // the focused control handles the space itself
+        // Space is always play/pause, as in a video player: the focused button (a speed, the last one clicked)
+        // must not take it too, or the two cancel out; leaving the focus stops its click on key-up
+        const el = document.activeElement as HTMLElement | null;
+        if (el && el !== document.body && el.closest("button, a, input, [role=slider]")) el.blur();
+        if (e.repeat) {
+          e.preventDefault();
+          return;
+        }
         dispatch({ type: "toggle" });
       } else if (k === "ArrowLeft") dispatch({ type: "step", delta: -1 });
       else if (k === "ArrowRight") dispatch({ type: "step", delta: 1 });

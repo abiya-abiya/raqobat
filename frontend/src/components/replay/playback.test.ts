@@ -42,11 +42,11 @@ describe("playback", () => {
     expect(s.pos).toBeGreaterThan(2);
   });
 
-  it("stops at the next alert day after resuming", () => {
-    let s = r(playing({ speed: 16 }), { type: "tick", dtMs: 400, alertDays: [1, 3] });
+  it("stops at the next separate alert day after resuming", () => {
+    let s = r(playing({ speed: 16 }), { type: "tick", dtMs: 400, alertDays: [1, 5] });
     expect(s.pos).toBe(1);
-    s = r(r(s, { type: "play" }), { type: "tick", dtMs: 400, alertDays: [1, 3] });
-    expect(s.pos).toBe(3);
+    s = r(r(s, { type: "play" }), { type: "tick", dtMs: 600, alertDays: [1, 5] });
+    expect(s.pos).toBe(5);
   });
 
   it("pauses on the last day at the end of the tape and rewinds on play", () => {
@@ -93,5 +93,33 @@ describe("playback", () => {
 
   it("changing the length clamps the position", () => {
     expect(r(initialPlayback(10, 9), { type: "setLength", length: 5 }).pos).toBe(4);
+  });
+});
+
+describe("resuming after an alert stop", () => {
+  it("plays through the rest of the same run of alert days and stops at the next separate one", async () => {
+    const { initialPlayback, playbackReducer } = await import("./playback");
+    const alerts = [3, 4, 5, 6, 12];
+    let s = playbackReducer(initialPlayback(20), { type: "play" });
+    s = { ...s, speed: 16 };
+    for (let i = 0; i < 20 && s.playing; i++) s = playbackReducer(s, { type: "tick", dtMs: 100, alertDays: alerts });
+    expect(s.pos).toBe(3);
+    s = playbackReducer(s, { type: "play" });
+    for (let i = 0; i < 40 && s.playing; i++) s = playbackReducer(s, { type: "tick", dtMs: 100, alertDays: alerts });
+    expect(s.pos).toBe(12);
+    expect(s.lastAlertStop).toBe(12);
+  });
+});
+
+describe("one pattern, one stop", () => {
+  it("treats alert days with gaps of up to two quiet days as one run", async () => {
+    const { initialPlayback, playbackReducer } = await import("./playback");
+    const alerts = [3, 5, 8, 15];
+    let s = playbackReducer(playbackReducer(initialPlayback(20), { type: "play" }), { type: "setSpeed", speed: 16 });
+    for (let i = 0; i < 20 && s.playing; i++) s = playbackReducer(s, { type: "tick", dtMs: 100, alertDays: alerts });
+    expect(s.pos).toBe(3);
+    s = playbackReducer(s, { type: "play" });
+    for (let i = 0; i < 40 && s.playing; i++) s = playbackReducer(s, { type: "tick", dtMs: 100, alertDays: alerts });
+    expect(s.pos).toBe(15);
   });
 });
