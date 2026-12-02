@@ -15,6 +15,7 @@ import { MarketReport } from "../components/radar/MarketReport";
 import { PriceChart, RetailChart, VolumeChart } from "../components/radar/MarketCharts";
 import { SignalList, sortSignals } from "../components/radar/SignalList";
 import { MARKET_PERIODS, PeriodPicker } from "../components/radar/PeriodPicker";
+import { RegulatedButton } from "../components/radar/RegulatedDialog";
 import { useStartCase } from "../components/tergov/useStartCase";
 import { Button, ErrorNote, Spinner } from "../components/ui";
 import { api } from "../lib/api";
@@ -180,6 +181,7 @@ export function MarketPage() {
                 <Button variant="outline" size="sm" icon={<FileText className="size-4" aria-hidden />} onClick={() => setView({ tab: "report" })}>
                   Hisobot
                 </Button>
+                <RegulatedButton market={detail.market} />
               </>
             )
           }

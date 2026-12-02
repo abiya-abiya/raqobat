@@ -75,6 +75,7 @@ export const urls = {
       return `/api/radar/cartels${q.size ? `?${q}` : ""}`;
     },
     backfill: () => "/api/radar/backfill",
+    regulated: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/regulated`,
   },
 };
 
@@ -183,6 +184,11 @@ export const api = {
     search: (q: string) => request<SearchResult>(urls.radar.search(q)),
     cartels: (market?: string, days?: number) => request<{ items: Cartel[]; days: number }>(urls.radar.cartels(market, days)),
     backfill: () => request<RadarBackfill>(urls.radar.backfill()),
+    setRegulated: (code: string, regulated: boolean, note = "") =>
+      request<{ code: string; regulated: boolean; note: string }>(urls.radar.regulated(code), {
+        ...postJson({ regulated, note }),
+        method: "PATCH",
+      }),
     /** Rejects with ApiError 409 while a load is running. */
     startBackfill: (pages: number) => request<{ started: boolean }>(urls.radar.backfill(), postJson({ pages })),
   },

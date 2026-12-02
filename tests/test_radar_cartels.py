@@ -138,3 +138,51 @@ def test_case_from_cartel_seeds_members_and_market(group):
     ids = [n["id"] for n in c["board"]["nodes"]]
     assert len(set((n["x"], n["y"]) for n in c["board"]["nodes"])) == len(ids)
     assert "Ehtimoliy kartel" in c["title"]
+
+
+def _three_days(moves):
+    """Namuna A/B/C over three days; `moves[i]` is each member's price on day i."""
+    days = (date(2026, 11, 30), D1, D2)
+    lots = []
+    for d, prices in zip(days, moves):
+        for i, (name, price) in enumerate(zip(("Namuna A", "Namuna B", "Namuna C"), prices)):
+            lots.append(_lot(f"{d.isoformat()}-{i}", name, price, day=d))
+    _ingest(lots)
+    return _cartels()[0]
+
+
+def test_moving_together_is_counted():
+    g = _three_days([(100.0, 100.1, 100.2), (110.0, 110.2, 110.3), (110.0, 110.2, 110.3)])
+    assert g["days"] == 3 and g["moved_together"] == 1
+
+
+def test_one_member_moving_alone_is_not_together():
+    g = _three_days([(100.0, 100.1, 100.2), (100.0, 100.1, 100.2), (100.0, 100.1, 100.3)])
+    assert g["moved_together"] == 0
+
+
+def test_regulated_market_marked_and_not_flagged(group):
+    from radar import models as m
+
+    api = APIClient()
+    r = api.patch("/api/radar/markets/lpg/regulated", {"regulated": True, "note": "Narx qaror bilan belgilangan (namuna)"}, format="json")
+    assert r.status_code == 200 and r.json()["regulated"] is True
+    assert m.Market.objects.get(code="lpg").regulated_note.startswith("Narx qaror")
+    g = api.get("/api/radar/cartels").json()["items"][0]
+    assert g["regulated"] is True and g["regulated_note"]
+    e = api.get(f"/api/radar/entities/cartel/{group}").json()
+    assert e["flags"] == [] and any(f["label"] == "Tartibga solingan narx" for f in e["facts"])
+    assert api.patch("/api/radar/markets/lpg/regulated", {"regulated": "x"}, format="json").status_code == 400
+    assert api.patch("/api/radar/markets/nope/regulated", {"regulated": True}, format="json").status_code == 404
+
+
+def test_regulated_groups_sort_last():
+    from radar import models as m
+
+    _ingest([_lot("1", "Namuna A", 100.0), _lot("2", "Namuna B", 100.1), _lot("3", "Namuna C", 100.2)])
+    _ingest([_lot("4", "Namuna D", 50.0, product="Дизельное топливо"), _lot("5", "Namuna E", 50.1, product="Дизельное топливо"), _lot("6", "Namuna F", 50.2, product="Дизельное топливо")])
+    m.Market.objects.filter(code="lpg").update(regulated=True)
+    from radar.cartels import all_cartels
+
+    codes = [g["market"]["code"] for g in all_cartels()]
+    assert codes[-1] == "lpg" and len(codes) == 2

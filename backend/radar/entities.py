@@ -376,14 +376,28 @@ def _cartel_facts(f: Found) -> tuple[str, list, list]:
             )
         )
     facts.append(fact("Bir narxda", f"{g['days']} kun, {g['window_days']} savdo kunidan", "Narxlar ±0,5% ichida, kamida 3 sotuvçi"))
+    if g["window_days"] > 1:
+        facts.append(
+            fact(
+                "Narxni birga özgartirdi",
+                f"{g['moved_together']} marta" if g["moved_together"] else "kuzatilmadi",
+                "Aʼzolarning kamida uçdan ikkisi bir kunda bir tomonga 0,5% dan köp",
+                "red" if g["moved_together"] else "plain",
+            )
+        )
+    if g["regulated"]:
+        facts.append(fact("Tartibga solingan narx", g["regulated_note"] or "Inspektor belgilagan", "Inspektor belgisi"))
     if g["all_sellers"]:
         facts.append(fact("Eʼtibor", "Bozordagi barça sotuvçilar bir narxda: narx davlat tomonidan tartibga solingan bölişi mumkin"))
     facts.append(
         fact("Ehtiyot", "Bir xil narx kelişuvsiz ham bölişi mumkin: birja boşlanğiç narxi, tartibga solingan narx yoki umumiy xarajat.")
     )
     flags = []
-    if g["days"]:
-        flags.append({"label": "Kelişuv yoki muvofiqlaştirilgan harakat belgisi: bir bozorda bir narx", "law_ref": g["law_ref"]})
+    if g["days"] and not g["regulated"]:
+        label = "Kelişuv yoki muvofiqlaştirilgan harakat belgisi: bir bozorda bir narx"
+        if g["moved_together"]:
+            label += f", narx {g['moved_together']} marta birga özgargan"
+        flags.append({"label": label, "law_ref": g["law_ref"]})
     return f"{n} sotuvçi · uluş {pct(g['share'])}", facts, flags
 
 

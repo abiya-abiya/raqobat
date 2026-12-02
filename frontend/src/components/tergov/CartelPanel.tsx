@@ -19,6 +19,7 @@ export function CartelLine({ g }: { g: Cartel }) {
     <>
       <p className="text-[12px] text-ink-soft">
         {g.members.length} sotuvçi · uluş {pct(g.share)} · {g.days} / {g.window_days} kun bir narxda
+        {g.moved_together > 0 && <span className="font-semibold text-carmine"> · {g.moved_together} marta birga özgardi</span>}
         {g.price !== null && (
           <>
             {" "}
@@ -30,6 +31,11 @@ export function CartelLine({ g }: { g: Cartel }) {
         {names.slice(0, 3).join(", ")}
         {names.length > 3 ? ` va yana ${names.length - 3}` : ""}
       </p>
+      {g.regulated && (
+        <p className="mt-1 inline-flex rounded-full border border-rule px-2 py-0.5 text-[11.5px] font-medium text-ink-soft" title={g.regulated_note}>
+          Narxi tartibga solingan bozor
+        </p>
+      )}
     </>
   );
 }
@@ -82,7 +88,7 @@ export function CartelPanel({ board, onPut }: { board: Board; onPut: (ref: strin
                     <div className="min-w-0 flex-1">
                       <p className="text-[13.5px] font-semibold leading-snug">{g.market.title}</p>
                       <CartelLine g={g} />
-                      {g.all_sellers && (
+                      {g.all_sellers && !g.regulated && (
                         <p className="mt-1 text-[11.5px] text-ink-faint">Bozordagi barça sotuvçilar: narx tartibga solingan bölişi mumkin.</p>
                       )}
                     </div>

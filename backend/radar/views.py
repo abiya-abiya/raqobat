@@ -104,6 +104,8 @@ def market_row(market: m.Market, open_scores: list[float] | None = None) -> dict
         "risk": round(risk.market_risk(open_scores), 3),
         "signals_open": len(open_scores),
         "retail": market.retail.exists(),
+        "regulated": market.regulated,
+        "regulated_note": market.regulated_note,
     }
 
 
@@ -207,6 +209,21 @@ def period_days(request, default: int, lo: int = 7, hi: int = MAX_DAYS) -> int:
         return max(lo, min(hi, int(request.query_params.get("days", default))))
     except (TypeError, ValueError):
         return default
+
+
+class MarketRegulatedView(APIView):
+    """The inspector marks a market whose price the state fixes or caps."""
+
+    @extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT)
+    def patch(self, request, code: str):
+        market = _market(code)
+        flag = request.data.get("regulated")
+        if not isinstance(flag, bool):
+            return Response({"regulated": "true yoki false"}, status=400)
+        market.regulated = flag
+        market.regulated_note = str(request.data.get("note", ""))[:300] if flag else ""
+        market.save(update_fields=["regulated", "regulated_note"])
+        return Response({"code": market.code, "regulated": market.regulated, "note": market.regulated_note})
 
 
 class MarketView(APIView):

@@ -21,6 +21,9 @@ class Market(models.Model):
     group = models.CharField(max_length=40, default="other")
     auto = models.BooleanField(default=False)
     fx_beta = models.FloatField(default=0.3)
+    # set by the inspector: the price is fixed or capped by the state, so one price is no sign of collusion
+    regulated = models.BooleanField(default=False)
+    regulated_note = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -15,6 +15,7 @@ from . import models as m
 from .structure import WINDOW_DAYS, market_structure
 
 TOLERANCE = 0.005
+MOVE = 0.005  # a member's price change counts as a move above this
 MIN_MEMBERS = 3
 CARTEL_LAW = "competition:19"
 SOURCE_LOTS = 6
@@ -86,6 +87,13 @@ def group_stats(market: m.Market, ids: list[int], days: int = WINDOW_DAYS, _cach
         clusters = price_clusters([(p, sid) for sid, (p, _) in prices[d].items()])
         if any(len(members_set & set(c)) >= _need(len(ids)) for c in clusters):
             matched.append(d)
+    moved = 0
+    for prev, cur in zip(dlist, dlist[1:]):
+        steps = [prices[cur][s][0] / prices[prev][s][0] - 1 for s in ids if s in prices[cur] and s in prices[prev] and prices[prev][s][0] > 0]
+        ups = sum(1 for x in steps if x > MOVE)
+        downs = sum(1 for x in steps if x < -MOVE)
+        if max(ups, downs) >= _need(len(ids)):
+            moved += 1
     present = [d for d in dlist if members_set & set(prices[d])]
     day = matched[-1] if matched else (present[-1] if present else None)
     today = prices.get(day, {}) if day else {}
@@ -107,11 +115,19 @@ def group_stats(market: m.Market, ids: list[int], days: int = WINDOW_DAYS, _cach
         "spread": max(member_prices) / min(member_prices) - 1 if len(member_prices) > 1 and min(member_prices) > 0 else 0.0,
         "day": day,
         "days": len(matched),
+        "moved_together": moved,
         "window_days": len(dlist),
+        "regulated": market.regulated,
+        "regulated_note": market.regulated_note,
         "all_sellers": bool(today) and set(today) <= members_set,
         "lots": lots[:SOURCE_LOTS],
         "law_ref": CARTEL_LAW,
     }
+
+
+def _rank(g: dict):
+    """Strongest first: not regulated, moving together, repeating, large."""
+    return (g["regulated"], -g["moved_together"], -g["days"], -g["share"], -len(g["members"]))
 
 
 def market_cartels(market: m.Market, days: int = WINDOW_DAYS) -> list[dict]:
@@ -126,7 +142,7 @@ def market_cartels(market: m.Market, days: int = WINDOW_DAYS) -> list[dict]:
             if key not in sets:
                 sets.append(key)
     groups = [group_stats(market, list(s), days, cache) for s in sets]
-    groups.sort(key=lambda g: (-g["days"], -g["share"], -len(g["members"])))
+    groups.sort(key=_rank)
     return groups
 
 
@@ -134,5 +150,5 @@ def all_cartels(days: int = WINDOW_DAYS) -> list[dict]:
     out = []
     for mk in m.Market.objects.filter(lots__isnull=False).distinct():
         out.extend(market_cartels(mk, days))
-    out.sort(key=lambda g: (-g["days"], -g["share"], -len(g["members"])))
+    out.sort(key=_rank)
     return out

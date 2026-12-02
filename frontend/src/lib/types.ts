@@ -201,6 +201,8 @@ export interface RadarMarketRow {
   risk: number;
   signals_open: number;
   retail: boolean;
+  regulated: boolean;
+  regulated_note: string;
 }
 
 export interface RadarOverview {
@@ -428,7 +430,10 @@ export interface Cartel {
   spread: number;
   day: string | null;
   days: number;
+  moved_together: number;
   window_days: number;
+  regulated: boolean;
+  regulated_note: string;
   all_sellers: boolean;
   lots: { lot_id: string; day: string; seller: string; unit_price: number }[];
   law_ref: string;
