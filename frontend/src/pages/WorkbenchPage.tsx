@@ -3,12 +3,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import clsx from "clsx";
-import { ArrowLeft, Check, CloudOff, FileDown, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, FileDown, Loader2, PanelLeft, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AddPanel } from "../components/tergov/AddPanel";
-import { addAt, addCustom, addEntities, addNote, findFree, nodeId, removeNode, togglePin, updateCustom } from "../components/tergov/board";
+import { fitAll } from "../components/tergov/fit";
+import { addAt, addCustom, addEntities, addNote, findFree, mergeBoards, nodeId, removeNode, togglePin, updateCustom } from "../components/tergov/board";
 import { CartelPanel } from "../components/tergov/CartelPanel";
 import type { DropPayload } from "../components/tergov/dnd";
 import { BoardCanvas } from "../components/tergov/BoardCanvas";
@@ -77,16 +78,17 @@ function Workbench({ initial }: { initial: Case }) {
   const [title, setTitle] = useState(initial.title);
   const [status, setStatus] = useState<CaseStatus>(initial.status);
 
-  const reload = useCallback(async () => {
+  /** Another tab saved first: take its board and replay this tab's unsaved changes on top. */
+  const reload = useCallback(async (local: Board | null, base: Board) => {
     const c = await api.radar.getCase(initial.id);
     autosave.reset(c);
-    setBoard(c.board);
+    setBoard(local ? mergeBoards(base, local, c.board) : c.board);
     setTitle(c.title);
     setStatus(c.status);
-    toast.info("Iş boşqa oynada özgardi: yangi holat yuklandi");
+    toast.info(local ? "Iş boşqa oynada ham özgargan: ikkala özgariş birlaştirildi" : "Iş boşqa oynada özgardi: yangi holat yuklandi");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id]);
-  const autosave = useAutosave(initial, () => void reload(), () => void qc.invalidateQueries({ queryKey: ["cases"] }));
+  const autosave = useAutosave(initial, (local, base) => void reload(local, base), () => void qc.invalidateQueries({ queryKey: ["cases"] }));
 
   useEffect(() => autosave.saveBoard(board), [board, autosave.saveBoard]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -126,7 +128,7 @@ function Workbench({ initial }: { initial: Case }) {
       setBoard(next);
       if (added.length)
         window.setTimeout(
-          () => void flow.fitView({ nodes: [...added, ...(from ? [from] : [])].map((id) => ({ id })), padding: 0.3, duration: 450, maxZoom: 1 }),
+          () => void flow.fitView({ nodes: [...added, ...(from ? [from] : [])].map((id) => ({ id })), ...fitAll, duration: 450 }),
           80,
         );
       return added.length;
@@ -184,7 +186,7 @@ function Workbench({ initial }: { initial: Case }) {
         const added = next.nodes.filter((n) => !before.nodes.some((o) => o.id === n.id)).map((n) => ({ id: n.id }));
         setBoard(next);
         setSelected(id);
-        window.setTimeout(() => void flow.fitView({ nodes: added, padding: 0.3, duration: 450, maxZoom: 1 }), 80);
+        window.setTimeout(() => void flow.fitView({ nodes: added, ...fitAll, duration: 450 }), 80);
         toast.success(`Ehtimoliy kartel taxtada: ${members.items.length} aʼzo va bozori`);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Kartel qöyilmadi");
@@ -213,6 +215,8 @@ function Workbench({ initial }: { initial: Case }) {
 
   const max = useMaximize();
   const [leftTab, setLeftTab] = useState<"board" | "add" | "cartels">("board");
+  /** below the lg breakpoint the left pane is a drawer over the board */
+  const [leftOpen, setLeftOpen] = useState(false);
 
   const [palette, setPalette] = useState(false);
   const selectedEntity = useEntity(selectedNode?.kind ?? "market", selectedNode?.ref ?? "", selectedNode !== null);
@@ -238,7 +242,7 @@ function Workbench({ initial }: { initial: Case }) {
 
   const command = (cmd: PaletteCommand) => {
     if (cmd.type === "note") newNote();
-    else if (cmd.type === "fit") void flow.fitView({ padding: 0.3, duration: 400, maxZoom: 1 });
+    else if (cmd.type === "fit") void flow.fitView({ ...fitAll, duration: 400 });
     else void expand(cmd.rel);
   };
 
@@ -308,6 +312,14 @@ function Workbench({ initial }: { initial: Case }) {
         </label>
         <button
           type="button"
+          onClick={() => setLeftOpen((o) => !o)}
+          aria-expanded={leftOpen}
+          className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-2.5 text-[13px] font-medium text-ink hover:border-ink-faint lg:hidden"
+        >
+          <PanelLeft className="size-3.5" aria-hidden /> Panel
+        </button>
+        <button
+          type="button"
           onClick={() => setPalette(true)}
           className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-ctl)] border border-rule-strong bg-sheet px-2.5 text-[13px] text-ink-soft hover:border-ink-faint hover:text-ink"
         >
@@ -335,7 +347,14 @@ function Workbench({ initial }: { initial: Case }) {
         onCommand={command}
       />
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_360px] lg:overflow-hidden">
-        <aside className="hidden min-h-0 flex-col border-r border-rule bg-sheet lg:flex" aria-label="Çap panel">
+        {leftOpen && <div className="fixed inset-0 z-40 bg-night/30 lg:hidden" onClick={() => setLeftOpen(false)} aria-hidden />}
+        <aside
+          className={clsx(
+            "min-h-0 flex-col border-r border-rule bg-sheet lg:static lg:z-auto lg:flex lg:w-auto lg:shadow-none",
+            leftOpen ? "fixed inset-y-0 left-0 z-50 flex w-[min(300px,86vw)] shadow-2xl" : "hidden",
+          )}
+          aria-label="Çap panel"
+        >
           <div className="grid grid-cols-3 gap-1 border-b border-rule p-2" role="tablist" aria-label="Çap panel bölimlari">
             {(
               [
@@ -361,11 +380,29 @@ function Workbench({ initial }: { initial: Case }) {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
             {leftTab === "board" ? (
-              <EvidenceList board={board} selected={selected} onFocus={focusOn} />
+              <EvidenceList
+                board={board}
+                selected={selected}
+                onFocus={(id) => {
+                  focusOn(id);
+                  setLeftOpen(false);
+                }}
+              />
             ) : leftTab === "add" ? (
-              <AddPanel onAdd={(p) => dropItem(p)} />
+              <AddPanel
+                onAdd={(p) => {
+                  dropItem(p);
+                  setLeftOpen(false);
+                }}
+              />
             ) : (
-              <CartelPanel board={board} onPut={(ref) => void putCartel(ref)} />
+              <CartelPanel
+                board={board}
+                onPut={(ref) => {
+                  void putCartel(ref);
+                  setLeftOpen(false);
+                }}
+              />
             )}
           </div>
         </aside>
@@ -376,7 +413,10 @@ function Workbench({ initial }: { initial: Case }) {
             onSelect={setSelected}
             onChange={setBoard}
             onAddNote={newNote}
-            onDropItem={(p, at) => dropItem(p, at)}
+            onDropItem={(p, at) => {
+              dropItem(p, at);
+              setLeftOpen(false);
+            }}
             maximized={max.on}
             onToggleMax={max.toggle}
             wrapRef={wrapRef}

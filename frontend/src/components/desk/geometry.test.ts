@@ -59,3 +59,36 @@ describe("scissorsOffset", () => {
     expect(o.dy).toBe(0);
   });
 });
+
+describe("placeLabel", () => {
+  it("keeps the middle when nothing is in the way", async () => {
+    const { placeLabel } = await import("./geometry");
+    const g = stringGeometry(box(0, 0), box(800, 0), "curve");
+    expect(placeLabel(g, [], { w: 80, h: 24 }).x).toBeCloseTo(g.label.x, 0);
+  });
+
+  it("slides the label off a card that sits on the middle of the string", async () => {
+    const { placeLabel } = await import("./geometry");
+    const g = stringGeometry(box(0, 0), box(800, 0), "curve");
+    const card = box(g.label.x, g.label.y, 220, 120);
+    const p = placeLabel(g, [card], { w: 80, h: 24 });
+    const overlaps = Math.abs(p.x - card.x) < (card.w + 80) / 2 && Math.abs(p.y - card.y) < (card.h + 24) / 2;
+    expect(overlaps).toBe(false);
+  });
+});
+
+describe("stringGeometry with trimmed ends", () => {
+  it("starts and ends a curve at the card borders, not under the cards", () => {
+    const g = stringGeometry(box(0, 0, 200, 100), box(600, 0, 200, 100), "curve", { trim: true });
+    const [x1, y1] = g.path.match(/^M(-?[\d.]+) (-?[\d.]+)/)!.slice(1).map(Number);
+    expect(x1).toBeGreaterThanOrEqual(100 - 0.5);
+    expect(Math.abs(y1)).toBeLessThanOrEqual(50 + 0.5);
+    const end = g.path.trim().split(" ").slice(-2).map(Number);
+    expect(end[0]).toBeLessThanOrEqual(500 + 0.5);
+  });
+
+  it("keeps centres when the cards overlap", () => {
+    const g = stringGeometry(box(0, 0, 200, 100), box(50, 0, 200, 100), "curve", { trim: true });
+    expect(g.path.startsWith("M0 0")).toBe(true);
+  });
+});

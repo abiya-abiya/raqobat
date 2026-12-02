@@ -138,3 +138,28 @@ describe("placing cards", () => {
     expect(edited.nodes.at(-1)).toMatchObject({ title: "Namuna şaxs", ctype: "address" });
   });
 });
+
+describe("mergeBoards (a save refused because another tab saved first)", () => {
+  it("keeps both tabs' additions, this tab's moves and removals, and drops strings left without an end", async () => {
+    const { mergeBoards } = await import("./board");
+    const base = addString(addEntities(start(), "market:lpg", [seller(1), seller(2)], [edge(1), edge(2)]), "seller:1", "seller:2", "bir manzil");
+    // this tab: moves seller 1, removes seller 2, adds a note
+    const local = addNote(moveNode(removeNode(base, "seller:2"), "seller:1", 500, 500), "mening izohim", 0, 300);
+    // the other tab: adds seller 3, edits the market position
+    const remote = moveNode(addEntities(base, "market:lpg", [seller(3)], [edge(3)]), "market:lpg", 40, 40);
+    const m = mergeBoards(base, local, remote);
+    expect(m.nodes.map((n) => n.id).sort()).toEqual(["market:lpg", "seller:1", "seller:3"]);
+    expect(m.nodes.find((n) => n.id === "seller:1")).toMatchObject({ x: 500, y: 500 });
+    expect(m.nodes.find((n) => n.id === "market:lpg")).toMatchObject({ x: 40, y: 40 });
+    expect(m.notes.map((n) => n.text)).toEqual(["mening izohim"]);
+    expect(m.strings.every((s) => m.nodes.some((n) => n.id === s.a) && m.nodes.some((n) => n.id === s.b))).toBe(true);
+    expect(m.strings.some((s) => s.b === "seller:3")).toBe(true);
+  });
+
+  it("is the remote board when this tab changed nothing", async () => {
+    const { mergeBoards } = await import("./board");
+    const base = start();
+    const remote = addNote(base, "boşqa oyna", 0, 0);
+    expect(mergeBoards(base, base, remote)).toEqual(remote);
+  });
+});

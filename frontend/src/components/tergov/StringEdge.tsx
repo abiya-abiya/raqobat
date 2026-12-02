@@ -1,11 +1,12 @@
 /* A red string between two cards, centre to centre with a slight sag, its label pinned at the middle.
-   A selected string offers "Uziş" (also the Delete key). */
-import { BaseEdge, EdgeLabelRenderer, useInternalNode } from "@xyflow/react";
+   A selected string offers "Uziş" (also the Delete key). The label moves along the string when another
+   card sits on its middle, so it never covers a card's text. */
+import { BaseEdge, EdgeLabelRenderer, useInternalNode, useNodesStore } from "@xyflow/react";
 import type { Edge, EdgeProps } from "@xyflow/react";
 import clsx from "clsx";
 import { Scissors } from "lucide-react";
 import { memo } from "react";
-import { stringGeometry } from "../desk/geometry";
+import { placeLabel, stringGeometry } from "../desk/geometry";
 
 export type StringData = { label: string; active: boolean; dim: boolean; onCut: (id: string) => void };
 
@@ -14,6 +15,8 @@ const RED = "#ff6b5e";
 export const StringEdge = memo(function StringEdge({ id, source, target, data, selected }: EdgeProps<Edge<StringData, "string">>) {
   const s = useInternalNode(source);
   const t = useInternalNode(target);
+  useNodesStore((st) => st.nodes); // re-place the label when any card moves
+  const lookup = useNodesStore((st) => st.nodeLookup);
   if (!s || !t || !data) return null;
   const box = (n: NonNullable<typeof s>) => ({
     x: n.internals.positionAbsolute.x + (n.measured.width ?? 0) / 2,
@@ -21,7 +24,9 @@ export const StringEdge = memo(function StringEdge({ id, source, target, data, s
     w: n.measured.width ?? 0,
     h: n.measured.height ?? 0,
   });
-  const g = stringGeometry(box(s), box(t));
+  const g = stringGeometry(box(s), box(t), "curve", { trim: true });
+  const others = [...lookup.values()].filter((n) => n.id !== source && n.id !== target && n.measured.width).map(box);
+  const spot = data.label ? placeLabel(g, others, { w: data.label.length * 6.5 + 18, h: 22 }) : g.label;
   const lit = selected || data.active;
   return (
     <>
@@ -36,7 +41,7 @@ export const StringEdge = memo(function StringEdge({ id, source, target, data, s
         <div
           className="nodrag nopan absolute flex items-center gap-1.5"
           style={{
-            transform: `translate(-50%, -50%) translate(${g.label.x}px, ${g.label.y}px)`,
+            transform: `translate(-50%, -50%) translate(${spot.x}px, ${spot.y}px)`,
             pointerEvents: "all",
             opacity: data.dim ? 0.2 : 1,
             zIndex: selected ? 1100 : undefined,

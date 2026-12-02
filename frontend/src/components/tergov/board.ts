@@ -137,3 +137,23 @@ export const updateCustom = (board: Board, id: string, patch: Partial<{ title: s
   ...board,
   nodes: board.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)),
 });
+
+/** Three-way merge by id: start from `remote` (saved by another tab), then replay what this tab did since
+    `base` (the last board both agreed on): its additions, edits and removals. Strings whose card is gone drop. */
+export function mergeBoards(base: Board, local: Board, remote: Board): Board {
+  const merge = <T extends { id: string }>(b: T[], l: T[], r: T[]): T[] => {
+    const before = new Map(b.map((x) => [x.id, JSON.stringify(x)]));
+    const mine = new Map(l.map((x) => [x.id, x]));
+    const out = new Map(r.map((x) => [x.id, x]));
+    for (const id of before.keys()) if (!mine.has(id)) out.delete(id); // removed here
+    for (const [id, x] of mine) {
+      const was = before.get(id);
+      if (was === undefined || was !== JSON.stringify(x)) out.set(id, x); // added or changed here
+    }
+    return [...out.values()];
+  };
+  const nodes = merge(base.nodes, local.nodes, remote.nodes);
+  const ids = new Set(nodes.map((n) => n.id));
+  const strings = merge(base.strings, local.strings, remote.strings).filter((s) => ids.has(s.a) && ids.has(s.b));
+  return { nodes, strings, notes: merge(base.notes, local.notes, remote.notes) };
+}

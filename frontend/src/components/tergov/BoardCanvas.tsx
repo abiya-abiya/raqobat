@@ -20,10 +20,12 @@ import { CanvasBackdrop } from "../flow/CanvasBackdrop";
 import { addString, moveNode, removeNode, removeNote, removeString, updateNote } from "./board";
 import { cardTypes } from "./cards";
 import type { CustomNodeData, EntityNodeData, NoteNodeData } from "./cards";
-import { DND_TYPE, readDrop } from "./dnd";
+import { DND_TYPE, DROP_ZONE, readDrop, TOUCH_DROP } from "./dnd";
+import type { TouchDropDetail } from "./dnd";
 import type { DropPayload } from "./dnd";
 import { BoardContext } from "./context";
 import type { BoardActions } from "./context";
+import { fitAll } from "./fit";
 import { isTyping } from "./keys";
 import { stringTypes } from "./StringEdge";
 import type { StringData } from "./StringEdge";
@@ -183,10 +185,26 @@ export function BoardCanvas({
     return () => window.removeEventListener("keydown", onKey);
   }, [edgeSel, selected, cut, onChange, onSelect]);
 
+  // a finger drag from the left pane (see dnd.ts)
+  const dropRef = useRef(onDropItem);
+  dropRef.current = onDropItem;
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const on = (e: Event) => {
+      const { payload, x, y } = (e as CustomEvent<TouchDropDetail>).detail;
+      const p = flow.screenToFlowPosition({ x, y });
+      dropRef.current(payload, { x: p.x - 120, y: p.y - 40 });
+    };
+    el.addEventListener(TOUCH_DROP, on);
+    return () => el.removeEventListener(TOUCH_DROP, on);
+  }, [flow, wrapRef]);
+
   return (
     <BoardContext.Provider value={actions}>
       <div
         ref={wrapRef}
+        {...{ [DROP_ZONE]: "" }}
         className={clsx("desk-canvas relative h-full w-full overflow-hidden", dropping && "outline outline-[3px] -outline-offset-[3px] outline-saffron")}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes(DND_TYPE)) return;
@@ -241,7 +259,7 @@ export function BoardCanvas({
           minZoom={0.15}
           maxZoom={1.8}
           fitView
-          fitViewOptions={{ padding: 0.35, maxZoom: 1 }}
+          fitViewOptions={fitAll}
           proOptions={{ hideAttribution: true }}
           connectionRadius={40}
           connectionLineStyle={{ stroke: "#ff6b5e", strokeWidth: 2.5, strokeDasharray: "6 6" }}
@@ -252,7 +270,7 @@ export function BoardCanvas({
             <button type="button" onClick={onAddNote} className="desk-tool" title="Yangi izoh qöğozi">
               <StickyNote className="size-4" aria-hidden /> Izoh
             </button>
-            <button type="button" onClick={() => flow.fitView({ padding: 0.3, duration: 400, maxZoom: 1 })} className="desk-tool">
+            <button type="button" onClick={() => flow.fitView({ ...fitAll, duration: 400 })} className="desk-tool">
               <Scan className="size-4" aria-hidden /> Hammasini körsat
             </button>
             <button

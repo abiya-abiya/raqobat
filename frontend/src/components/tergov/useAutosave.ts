@@ -1,6 +1,6 @@
 /* Saves a case the way a notebook does: the board 800 ms after the last change, title and status at once.
    Saves run one after another, each with the version the last one returned; a 409 means another tab
-   saved a newer board, and the caller reloads instead of overwriting it. */
+   saved a newer board: the caller gets this tab's unsaved board and the last agreed one, to merge them. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import type { Board, Case, CasePatch } from "../../lib/types";
@@ -8,7 +8,7 @@ import type { Board, Case, CasePatch } from "../../lib/types";
 export type SaveState = "saved" | "saving" | "error";
 const DELAY = 800;
 
-export function useAutosave(initial: Case, onConflict: () => void, onSaved?: (c: Case) => void) {
+export function useAutosave(initial: Case, onConflict: (local: Board | null, base: Board) => void, onSaved?: (c: Case) => void) {
   const id = initial.id;
   const version = useRef(initial.version);
   const savedBoard = useRef(JSON.stringify(initial.board));
@@ -33,9 +33,10 @@ export function useAutosave(initial: Case, onConflict: () => void, onSaved?: (c:
           savedRef.current?.(c);
         } catch (e) {
           if (e instanceof ApiError && e.status === 409) {
+            const local = pendingBoard.current ?? fields.board ?? null;
             pendingBoard.current = null;
             window.clearTimeout(timer.current);
-            conflictRef.current();
+            conflictRef.current(local, JSON.parse(savedBoard.current) as Board);
             setState("saved");
           } else setState("error");
         }
