@@ -322,6 +322,8 @@ export interface BoardString {
   a: string;
   b: string;
   label: string;
+  /** an arrow from a to b ("a ergaşadi b"); absent for a plain string */
+  directed?: boolean;
 }
 
 export interface BoardNote {
@@ -400,6 +402,7 @@ export interface BoardEdge {
   a: string;
   b: string;
   label: string;
+  directed?: boolean;
 }
 
 export interface Expansion {
@@ -557,3 +560,51 @@ export interface WatchSession {
 export type WatchSessionPatch = Partial<
   Pick<WatchSession, "title" | "period_days" | "total_days" | "first_day" | "last_day" | "day" | "day_index" | "speed" | "alert_days" | "stopped_days" | "note">
 >;
+
+/* Price leadership ("Narx yetakçiligi"): who moves first, who follows, against chance. */
+export interface LeaderPair {
+  leader_day: string;
+  follower_day: string;
+  lag: number;
+  direction: "up" | "down";
+  leader_change: number;
+  follower_change: number;
+  leader_lots: string[];
+  follower_lots: string[];
+}
+
+export interface LeaderEdge {
+  leader: string;
+  follower: string;
+  leader_id: number | null;
+  follower_id: number | null;
+  count: number;
+  opportunities: number;
+  share: number;
+  median_lag: number;
+  expected: number;
+  lift: number;
+  p: number;
+  reverse: number;
+  strength: number;
+  pairs: LeaderPair[];
+  text: string;
+}
+
+export interface LeaderSeller {
+  id: number | null;
+  name: string;
+  events: number;
+  leads: number;
+  follows: number;
+}
+
+export interface MarketLeaders {
+  market: { code: string; title: string; unit: string };
+  days: string[];
+  synthetic: boolean;
+  sellers: LeaderSeller[];
+  leaders: { id: number | null; seller: string; followers: string[]; strength: number }[];
+  edges: LeaderEdge[];
+  note: string;
+}
