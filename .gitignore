@@ -23,3 +23,6 @@ data/radar/*
 !data/radar/replay_calibration.json
 # Imhof screens model: small, trained on synthetic worlds only, shipped with the code
 !data/radar/imhof_model.json
+
+# pitch deck previews, rebuilt by pitch/deck/render.ps1
+pitch/deck/render/
