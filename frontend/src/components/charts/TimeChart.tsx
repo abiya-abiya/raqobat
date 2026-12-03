@@ -7,6 +7,7 @@ import { Table2, ChartLine } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { formatDate } from "../../lib/format";
+import { BOUNDARY_LABEL, boundaryIndex } from "../../lib/history";
 import { AXIS, BAND, GRID, INK_FAINT, MUTED } from "./palette";
 import { compact, dayLabel, extent, full, linear, nearest, niceTicks, runs } from "./scale";
 
@@ -45,6 +46,8 @@ export interface TimeChartProps {
   mutedLabel?: string;
   /** start the y-axis at zero (always true when there are columns) */
   zero?: boolean;
+  /** first real day of a market with synthetic history: a dashed line there, the history side tinted */
+  boundary?: string | null;
   className?: string;
 }
 
@@ -84,6 +87,7 @@ export function TimeChart({
   height = 280,
   mutedLabel = "Boşqa sotuvçilar",
   zero,
+  boundary,
   className,
 }: TimeChartProps) {
   const [box, width] = useWidth<HTMLDivElement>();
@@ -119,6 +123,7 @@ export function TimeChart({
     return out;
   }, [plotW, n]);
 
+  const cut = boundaryIndex(days, boundary);
   const dayIndex = useMemo(() => new Map(days.map((d, i) => [d, i])), [days]);
   const bandRects = bands
     .map((b) => {
@@ -280,6 +285,34 @@ export function TimeChart({
                 onKeyDown={onKey}
                 onBlur={() => setHover(null)}
               >
+                {/* synthetic history | real data */}
+                {cut !== null && (
+                  <g pointerEvents="none" aria-label={BOUNDARY_LABEL}>
+                    <rect x={M.left} y={M.top} width={Math.max(0, geo.x(cut) - geo.slot / 2 - M.left)} height={plotH} fill={INK_FAINT} opacity={0.07} />
+                    <line
+                      x1={geo.x(cut) - geo.slot / 2}
+                      x2={geo.x(cut) - geo.slot / 2}
+                      y1={M.top}
+                      y2={M.top + plotH}
+                      stroke="#16213b"
+                      strokeOpacity={0.55}
+                      strokeDasharray="5 4"
+                      strokeWidth={1.25}
+                    />
+                    {/* the label sits on the side with room, at the very top above the signal labels */}
+                    <text
+                      x={geo.x(cut) - geo.slot / 2 + (geo.x(cut) - geo.slot / 2 - M.left > 190 ? -6 : 6)}
+                      y={M.top - 3}
+                      textAnchor={geo.x(cut) - geo.slot / 2 - M.left > 190 ? "end" : "start"}
+                      fontSize={10.5}
+                      fontWeight={600}
+                      fill={INK_FAINT}
+                    >
+                      {BOUNDARY_LABEL}
+                    </text>
+                  </g>
+                )}
+
                 {/* signal windows */}
                 {bandRects.map((b) => (
                   <g

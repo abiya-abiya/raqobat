@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from ziyrak.market.groups import affiliation_groups
 from ziyrak.market.schema import RegistryRow
 from ziyrak.market.series import DealPoint, PricePoint, RetailPoint, build_panel
 
+from . import history
 from . import models as m
 
 log = logging.getLogger(__name__)
@@ -51,22 +53,78 @@ def _days(market: m.Market, n: int) -> list[date]:
     return sorted(lot_days | deal_days)[-n:]
 
 
-def panel_for(market: m.Market, days: int = 90):
-    dlist = _days(market, days)
-    if not dlist:
-        return None, [], False
-    lo = dlist[0]
-    lots = [
-        PricePoint(d, name, p, q)
-        for d, name, p, q in market.lots.filter(day__gte=lo).values_list("day", "seller__name", "unit_price", "offered")
-    ]
-    deals = [DealPoint(d, p, q) for d, p, q in market.deals.filter(day__gte=lo).values_list("day", "price", "qty")]
+@dataclass
+class Segment:
+    """One stretch of a market on which screens may run: a whole ordinary market, or the synthetic history or the
+    real part of a mixed one. Nothing is ever computed across the boundary between the two parts."""
+
+    part: str  # "plain" | "synthetic" | "real" | "all"
+    panel: object
+    days: list[date]
+    synthetic: bool  # the rows in it are synthetic
+    mixed: bool  # the market has synthetic history before its real data
+
+
+def _panel(market: m.Market, dlist: list[date], part: str) -> Segment:
+    lo, hi = dlist[0], dlist[-1]
+    lot_q = market.lots.filter(day__gte=lo, day__lte=hi)
+    deal_q = market.deals.filter(day__gte=lo, day__lte=hi)
+    if part == "real":
+        lot_q, deal_q = lot_q.exclude(lot_id__startswith=history.LOT_PREFIX), deal_q.exclude(row_key__startswith=history.DEAL_PREFIX)
+    lots = [PricePoint(d, name, p, q) for d, name, p, q in lot_q.values_list("day", "seller__name", "unit_price", "offered")]
+    deals = [DealPoint(d, p, q) for d, p, q in deal_q.values_list("day", "price", "qty")]
     retail = [
         RetailPoint(at.date(), region, p)
-        for at, region, p in market.retail.filter(at__date__gte=lo).values_list("at", "region", "price")
+        for at, region, p in market.retail.filter(at__date__gte=lo, at__date__lte=hi).values_list("at", "region", "price")
     ]
-    synthetic = market.lots.filter(day__gte=lo, synthetic=True).count() * 2 > max(1, len(lots))
-    return build_panel(market.code, dlist, lots, deals, retail), dlist, synthetic
+    synthetic = part == "synthetic" or lot_q.filter(synthetic=True).count() * 2 > max(1, len(lots))
+    return Segment(part, build_panel(market.code, dlist, lots, deals, retail), dlist, synthetic, part in ("synthetic", "real"))
+
+
+def segments(market: m.Market, days: int = 90, full_history: bool = False) -> list[Segment]:
+    """The stretches to analyse separately: one for an ordinary market, the synthetic history and then the real
+    part for a mixed one. `days` counts trading days back from the last; `full_history` keeps all the synthetic
+    days of a mixed market whatever `days` is (a scan needs a baseline before every planted scenario)."""
+    dlist = _days(market, days)
+    if not dlist:
+        return []
+    b = history.boundary(market)
+    if b is None:
+        return [_panel(market, dlist, "plain")]
+    if full_history:
+        every = _days(market, 10**6)
+        dlist = [d for d in every if d < b["real_from"]] + [d for d in every if d >= b["real_from"]][-days:]
+    syn = [d for d in dlist if d < b["real_from"]]
+    real = [d for d in dlist if d >= b["real_from"]]
+    return ([_panel(market, syn, "synthetic")] if syn else []) + ([_panel(market, real, "real")] if real else [])
+
+
+def segment_rates(seg: Segment) -> tuple[list[float], bool]:
+    """USD rates for a segment's days. A fully synthetic world carries its own dollar; the synthetic history of a
+    real market uses the Central Bank's rates already cached for those dates (never fetched here)."""
+    own = seg.synthetic and not seg.mixed
+    get = _no_fetch if own or seg.part == "synthetic" else None
+    got, ok = factors.usd_rates(seg.days, fx_dir(own), get)
+    return [got[d] for d in seg.days], ok
+
+
+def panel_for(market: m.Market, days: int = 90, part: str | None = None):
+    """(panel, days, synthetic) of a market. A mixed market gives its real part by default, never a blend;
+    `part="all"` gives every row (for charts that mark the boundary), "synthetic" the history alone."""
+    if part == "all":
+        dlist = _days(market, days)
+        if not dlist:
+            return None, [], False
+        seg = _panel(market, dlist, "all")
+        return seg.panel, dlist, seg.synthetic
+    segs = segments(market, days)
+    if part is None:
+        seg = segs[-1] if segs else None
+    else:
+        seg = next((s for s in segs if s.part == part), None)
+    if seg is None:
+        return None, [], False
+    return seg.panel, seg.days, seg.synthetic
 
 
 def explain(d: screens.SignalDraft) -> str:
@@ -116,9 +174,12 @@ def explain(d: screens.SignalDraft) -> str:
     return text
 
 
-def prose(d: screens.SignalDraft) -> str:
-    """The template sentence, rewritten by the LLM when one is live (the template is kept on any doubt)."""
+def prose(d: screens.SignalDraft, template_only: bool = False) -> str:
+    """The template sentence, rewritten by the LLM when one is live (the template is kept on any doubt).
+    `template_only`: invented history never goes to the LLM."""
     template = explain(d)
+    if template_only:
+        return template
     from core import library, services
     from ziyrak.llm import FakeLLM, KeywordLLM
 
@@ -140,7 +201,8 @@ def _same(signal: m.Signal, d: screens.SignalDraft) -> bool:
 
 
 def _upsert(
-    market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Seller], synthetic: bool, extra: dict | None = None
+    market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Seller], synthetic: bool, extra: dict | None = None,
+    template_only: bool = False,
 ) -> m.Signal:
     candidates = m.Signal.objects.filter(market=market, kind=d.kind, start__lte=d.end, end__gte=d.start)
     sig = next((s for s in candidates if _same(s, d)), None)
@@ -154,7 +216,7 @@ def _upsert(
     }
     if sig is None:
         sig = m.Signal.objects.create(
-            market=market, kind=d.kind, law_refs=d.law_refs, explanation=prose(d), **values
+            market=market, kind=d.kind, law_refs=d.law_refs, explanation=prose(d, template_only), **values
         )
     else:
         moved = sig.end != values["end"] or sig.start != values["start"]
@@ -165,37 +227,43 @@ def _upsert(
         for k, v in values.items():
             setattr(sig, k, v)
         if sig.decision == "pending" and (moved or not sig.explanation):
-            sig.explanation = prose(d)  # rewritten only when the window moved: one LLM call per change
+            sig.explanation = prose(d, template_only)  # rewritten only when the window moved: one LLM call per change
         sig.save()
     sig.sellers.set([by_name[n] for n in d.sellers if n in by_name])
     return sig
 
 
 @transaction.atomic
-def _scan(code: str, days: int, groups: dict[str, str]) -> tuple[list[m.Signal], bool]:
+def _scan(code: str, days: int, groups: dict[str, str], template_only: bool = False) -> tuple[list[m.Signal], bool]:
+    """Screens run on each segment on its own: for a mixed market the synthetic history and the real part never
+    share a window or a baseline. Signals of the history are marked synthetic and keep the template sentence."""
     market = m.Market.objects.get(code=code)
-    panel, dlist, synthetic = panel_for(market, days)
-    if panel is None:
+    segs = segments(market, days, full_history=True)
+    if not segs:
         return [], True
-    rates_by_day, ok = factors.usd_rates(dlist, fx_dir(synthetic), _no_fetch if synthetic else None)
-    rates = [rates_by_day[d] for d in dlist]
-    drafts = screens.run_all(panel, rates, market.fx_beta, groups)
     by_name = {s.name: s for s in m.Seller.objects.filter(lots__market=market).distinct()}
-    # estimated harm in so'm, stored in the evidence next to the numbers it rests on
-    extras = [{"harm": harm.for_signal(panel, rates, market.fx_beta, d.kind, d.span, d.sellers, market.unit).to_dict()} for d in drafts]
-    return [_upsert(market, d, by_name, synthetic, e) for d, e in zip(drafts, extras)], ok
+    out, factor_ok = [], True
+    for seg in segs:
+        rates, ok = segment_rates(seg)
+        factor_ok = factor_ok and ok
+        drafts = screens.run_all(seg.panel, rates, market.fx_beta, groups)
+        # estimated harm in so'm, stored in the evidence next to the numbers it rests on
+        extras = [{"harm": harm.for_signal(seg.panel, rates, market.fx_beta, d.kind, d.span, d.sellers, market.unit).to_dict()} for d in drafts]
+        only = template_only or seg.part == "synthetic"
+        out += [_upsert(market, d, by_name, seg.synthetic, e, only) for d, e in zip(drafts, extras)]
+    return out, factor_ok
 
 
 def scan_market(code: str, days: int = 90) -> list[m.Signal]:
     return _scan(code, days, _groups())[0]
 
 
-def scan_all(days: int = 90) -> dict:
+def scan_all(days: int = 90, template_only: bool = False) -> dict:
     groups = _groups()
     codes = list(m.Market.objects.filter(lots__isnull=False).distinct().values_list("code", flat=True))
     signals, factor_ok = 0, True
     for code in codes:
-        found, ok = _scan(code, days, groups)
+        found, ok = _scan(code, days, groups, template_only)
         signals += len(found)
         factor_ok = factor_ok and ok
     return {"markets": len(codes), "signals": signals, "factor_ok": factor_ok}

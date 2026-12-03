@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Desk } from "../components/desk/Desk";
 import { RADAR_LEGEND, marketGraph } from "../components/desk/radarGraphs";
 import { RadarHeader } from "../components/radar/RadarHeader";
+import { BOUNDARY_LABEL, historyNote } from "../lib/history";
 import { TodayPrices } from "../components/radar/TodayPrices";
 import { MarketReport } from "../components/radar/MarketReport";
 import { MarketReplay } from "../components/replay/MarketReplay";
@@ -157,7 +158,7 @@ export function MarketPage() {
   const lead = detail
     ? `${detail.days.length === 1 ? `1 savdo kuni, ${formatDate(detail.days[0])}` : `${detail.days.length} savdo kuni, ${period}`} · ${detail.sellers.length} sotuvçi · ${
         signals.length ? `${signals.length} ta signal, ${pending} tasi kutilmoqda` : "signal yöq"
-      }${detail.market.synthetic_share > 0 ? " · maʼlumot sintetik: namuna dunyo" : ""}`
+      }${detail.market.synthetic_share > 0 && !detail.history ? " · maʼlumot sintetik: namuna dunyo" : ""}`
     : undefined;
   const back = (
     <Button variant="ghost" size="sm" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => setView({ tab: "charts" })} className="no-print mb-4">
@@ -172,6 +173,7 @@ export function MarketPage() {
           back={{ to: "/radar", label: "Barça bozorlar" }}
           title={detail?.market.title ?? code}
           lead={lead}
+          meta={detail?.history && <p className="text-[13px] text-ink-soft">{historyNote(detail.history)}</p>}
           actions={
             detail && (
               <>
@@ -237,6 +239,12 @@ export function MarketPage() {
                       <section className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-5">
                         <RetailChart detail={detail} selected={selected} />
                       </section>
+                    )}
+                    {detail.history && (
+                      <p className="-mb-2 text-[12.5px] text-ink-faint">
+                        Statistik ekranlar va narx yetakchiligi sintetik tarix va haqiqiy maʼlumotda alohida hisoblanadi; ikki qism orasidagi
+                        chegara ({BOUNDARY_LABEL}) hech qaçon kesib ötilmaydi.
+                      </p>
                     )}
                     <section className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-5">
                       <ImhofPanel code={code} days={span} />

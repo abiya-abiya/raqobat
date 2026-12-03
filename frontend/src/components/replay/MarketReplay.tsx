@@ -16,6 +16,7 @@ import { KIND_LABEL, shortDay } from "./kinds";
 import { ReplayLane } from "./ReplayLane";
 import { Timeline, eventMarkers, type TimelineBand } from "./Timeline";
 import { usePlayback, type Speed } from "./playback";
+import { boundaryIndex, historyNote, partOf } from "../../lib/history";
 import { ResumePrompt } from "./ResumePrompt";
 import { SessionBadge } from "./SessionBadge";
 import { periodParam, speedParam, useWatchSession } from "./session";
@@ -199,6 +200,14 @@ function Player({
           assumptions={data.harm.assumptions}
         />
       )}
+      {data.history && (
+        <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-ink-soft">
+          <span className="rounded-full border border-rule-strong bg-porcelain px-2.5 py-0.5 font-semibold text-ink">
+            {partOf(data.days[day], data.history) === "synthetic" ? "Şu kun: sintetik tarix" : "Şu kun: haqiqiy UZEX maʼlumoti"}
+          </span>
+          {historyNote(data.history)} Signal va zarar har bir qismda alohida hisoblanadi.
+        </p>
+      )}
       <div className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-4">
         <ReplayLane data={data} pos={state.pos} events={events} />
         <div className="mt-3 border-t border-rule pt-3">
@@ -206,7 +215,7 @@ function Player({
         </div>
       </div>
       <div className="sticky bottom-3 z-20 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
-        <Timeline days={data.days} markers={markers} bands={bands} state={state} dispatch={dispatch} />
+        <Timeline days={data.days} markers={markers} bands={bands} boundary={boundaryIndex(data.days, data.history?.real_from)} state={state} dispatch={dispatch} />
       </div>
     </>
   );

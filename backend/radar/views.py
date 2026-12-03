@@ -27,7 +27,7 @@ from ziyrak.market import catalog, factors, risk, screens, series, synthetic
 from ziyrak.market.memo import build_memo, select_signals
 
 from . import models as m
-from . import harm_api, replay
+from . import harm_api, history, replay
 from .collector import BACKFILL_MAX_PAGES, backfill_running, start_backfill
 from .scan import _days, _groups, _no_fetch, fx_dir, panel_for, scan_market, start_scan
 from .serializers import RadarLawRefsSerializer, RadarReviewSerializer, RadarSimulateSerializer
@@ -85,9 +85,13 @@ def _change(idx: list, days: list, back: int) -> float | None:
 
 
 def market_row(market: m.Market, open_scores: list[float] | None = None) -> dict:
-    panel, days, _ = panel_for(market, OVERVIEW_DAYS)
+    panel, days, _ = panel_for(market, OVERVIEW_DAYS)  # a mixed market: its real part (changes never cross the boundary)
     idx = series.index(panel) if panel else []
-    lo = days[0] if days else None
+    bound = history.boundary_json(market)
+    spark_idx, lo = idx, (days[0] if days else None)
+    if bound:  # the sparkline and the synthetic share cover the whole window, history included
+        whole, whole_days, _ = panel_for(market, OVERVIEW_DAYS, "all")
+        spark_idx, lo = series.index(whole), whole_days[0]
     lots = market.lots.filter(day__gte=lo) if lo else market.lots.none()
     total = lots.count()
     if open_scores is None:
@@ -102,7 +106,8 @@ def market_row(market: m.Market, open_scores: list[float] | None = None) -> dict
         "last_price": next((round(v, 2) for v in reversed(idx) if v is not None), None),
         "change_7d": _change(idx, days, 7),
         "change_30d": _change(idx, days, 30),
-        "spark": _filled(idx)[-SPARK:],
+        "spark": _filled(spark_idx)[-SPARK:],
+        "history": bound,
         "risk": round(risk.market_risk(open_scores), 3),
         "signals_open": len(open_scores),
         "retail": market.retail.exists(),
@@ -233,10 +238,13 @@ class MarketView(APIView):
     def get(self, request, code: str):
         market = _market(code)
         window = period_days(request, MARKET_DAYS)
-        panel, days, synthetic_data = panel_for(market, window)
+        bound = history.boundary_json(market)
+        # a mixed market shows both parts in one chart (the page marks the boundary); the dollar is the real one
+        panel, days, synthetic_data = panel_for(market, window, "all" if bound else None)
         if panel is None:
             raise Http404
-        rates_by_day, ok = factors.usd_rates(days, fx_dir(synthetic_data), _no_fetch if synthetic_data else None)
+        own_dollar = synthetic_data and not bound
+        rates_by_day, ok = factors.usd_rates(days, fx_dir(own_dollar), _no_fetch if own_dollar else None)
         groups = _groups()
         sellers = {s.name: s for s in m.Seller.objects.filter(lots__market=market).distinct()}
         total = sum(sum(v) for v in panel.offered.values()) or 1.0
@@ -276,7 +284,8 @@ class MarketView(APIView):
                 "retail": {r: [None if v is None else round(v, 2) for v in vals] for r, vals in panel.retail.items()},
                 "usd": [round(rates_by_day[d], 2) for d in days],
                 "factor_ok": ok,
-                "harm": harm_api.market_total(panel, [rates_by_day[d] for d in days], market, signals),
+                "harm": harm_api.market_harm(market, window, signals),
+                "history": bound,
                 "signals": [signal_json(s, titles) for s in signals],
             }
         )
@@ -493,22 +502,28 @@ class MarketReplayView(APIView):
         seen = {s["id"] for f in frames for s in f["sellers"]}
         sellers = m.Seller.objects.filter(id__in=seen).order_by("name")
         groups = _id_groups(sellers)
-        raw = replay.day_events(frames, market.regulated)
+        bound = history.boundary(market)
+        cut = replay.cut_for(days, bound)  # events and harm are found on each side of it separately
+        raw = replay.day_events(frames, market.regulated, cut)
         events = [replay.event_json(e, table, groups) for e in raw]
+        # for a mixed market "synthetic" asks about its real part: the history is told apart by the boundary
+        first = bound["real_from"] if bound else (days[0] if days else None)
         marked = bool(days) and (
-            market.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
-            or market.deals.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
+            market.lots.filter(MARKED, day__gte=first, day__lte=days[-1]).exclude(lot_id__startswith=history.LOT_PREFIX).exists()
+            or market.deals.filter(MARKED, day__gte=first, day__lte=days[-1]).exclude(row_key__startswith=history.DEAL_PREFIX).exists()
         )
+        own_dollar = marked and not bound
         return Response(
             {
                 "market": {"code": market.code, "title": market.title, "unit": market.unit, "regulated": market.regulated},
                 "period_days": n,
                 "days": [d.isoformat() for d in days],
                 "synthetic": marked,
+                "history": history.boundary_json(market),
                 "sellers": [{"id": s.id, "name": s.name, "synthetic": s.synthetic, "simulated": s.simulated} for s in sellers],
                 "frames": [{**f, "day": f["day"].isoformat()} for f in frames],
                 "events": events,
-                "harm": harm_api.track(market.code, frames, raw, table, harm_api.rates_for(days, marked), market.fx_beta, market.unit) if days else None,
+                "harm": harm_api.track(market.code, frames, raw, table, harm_api.rates_for(days, own_dollar), market.fx_beta, market.unit, cut) if days else None,
                 "signals": _replay_signals(market, days[0], days[-1]) if days else [],
             }
         )
@@ -530,20 +545,26 @@ class ReplayWallView(APIView):
         markets = m.Market.objects.filter(lots__day__gte=days[0], lots__day__lte=days[-1]).distinct() if days else []
         for mk in markets:
             frames = replay.market_frames(mk, days)
-            events = replay.day_events(frames, mk.regulated)
+            bound = history.boundary(mk)
+            cut = replay.cut_for(days, bound)
+            events = replay.day_events(frames, mk.regulated, cut)
             first = next((f["index"] for f in frames if f["index"]), None)
             heat: dict = {}
             for e in events:
                 heat[e["day"]] = max(heat.get(e["day"], 0.0), replay.tile_heat(e, table))
-            marked = mk.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
-            rates.setdefault(marked, harm_api.rates_for(days, marked))
-            tracks.append(harm_api.track(mk.code, frames, events, table, rates[marked], mk.fx_beta, mk.unit))
+            marked = mk.lots.filter(MARKED, day__gte=bound["real_from"] if bound else days[0], day__lte=days[-1]).exclude(
+                lot_id__startswith=history.LOT_PREFIX
+            ).exists()
+            own = marked and not bound  # a mixed market uses the real dollar for all its days
+            rates.setdefault(own, harm_api.rates_for(days, own))
+            tracks.append(harm_api.track(mk.code, frames, events, table, rates[own], mk.fx_beta, mk.unit, cut))
             tiles.append(
                 {
                     "code": mk.code,
                     "title": mk.title,
                     "risk": round(risk.market_risk(open_scores.get(mk.code, [])), 3),
                     "synthetic": marked,
+                    "history": history.boundary_json(mk),
                     "harm": tracks[-1]["cumulative"],
                     "change": [None if f["index"] is None or first is None else round(f["index"] / first - 1, 4) for f in frames],
                     "heat": [round(heat.get(f["day"], 0.0), 3) for f in frames],

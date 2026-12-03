@@ -37,6 +37,7 @@ from ziyrak.market import lawmap, replay_calib
 from ziyrak.market.series import DealPoint, PricePoint, build_panel
 from ziyrak.market.series import index as panel_index
 
+from . import history
 from .cartels import MOVE, _need, price_clusters
 
 ALERT = 0.6
@@ -127,7 +128,24 @@ def _median(xs: list[float]) -> float:
     return xs[h] if len(xs) % 2 else (xs[h - 1] + xs[h]) / 2
 
 
-def day_events(frames: list[dict], regulated: bool = False) -> list[dict]:
+def day_events(frames: list[dict], regulated: bool = False, cut: int | None = None) -> list[dict]:
+    """Events of every day. `cut`: the frame index where the real data of a mixed market starts; the frames
+    before it (synthetic history) and from it on are scanned separately, so no cluster, move, baseline or leader
+    jump spans the boundary and no event mixes invented and real sellers."""
+    if cut and 0 < cut < len(frames):
+        return _day_events(frames[:cut], regulated) + _day_events(frames[cut:], regulated)
+    return _day_events(frames, regulated)
+
+
+def cut_for(days: list[date], bound: dict | None) -> int | None:
+    """The index of the first real day in `days` (None when the market is not mixed or the cut is at an end)."""
+    if not bound:
+        return None
+    i = next((k for k, d in enumerate(days) if d >= bound["real_from"]), len(days))
+    return i if 0 < i < len(days) else None
+
+
+def _day_events(frames: list[dict], regulated: bool = False) -> list[dict]:
     out: list[dict] = []
     prev_sets: list[set] = []
     for i, f in enumerate(frames):
@@ -273,8 +291,14 @@ def market_frames(market, days: list[date]) -> list[dict]:
     if not days:
         return []
     lo, hi = days[0], days[-1]
-    lots = list(market.lots.filter(day__gte=lo, day__lte=hi).values_list("day", "seller_id", "unit_price", "offered"))
-    deals = list(market.deals.filter(day__gte=lo, day__lte=hi).values_list("day", "price", "qty"))
+    lot_q = market.lots.filter(day__gte=lo, day__lte=hi)
+    deal_q = market.deals.filter(day__gte=lo, day__lte=hi)
+    bound = history.boundary(market)
+    if bound:  # a left-over history row on or after the first real day must not mix into the real part
+        lot_q = lot_q.exclude(lot_id__startswith=history.LOT_PREFIX, day__gte=bound["real_from"])
+        deal_q = deal_q.exclude(row_key__startswith=history.DEAL_PREFIX, day__gte=bound["real_from"])
+    lots = list(lot_q.values_list("day", "seller_id", "unit_price", "offered"))
+    deals = list(deal_q.values_list("day", "price", "qty"))
     panel = build_panel(market.code, list(days), [PricePoint(*x) for x in lots], [DealPoint(*x) for x in deals], [])
     index = {d: v for d, v in zip(days, panel_index(panel)) if v is not None}
     return build_frames(days, lots, deals, index)

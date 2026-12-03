@@ -15,11 +15,11 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ziyrak.market import bench, catalog, factors, imhof, synthetic
+from ziyrak.market import bench, catalog, imhof, synthetic
 from ziyrak.market.factors import adjust
 
-from . import demo_replay
-from .scan import _no_fetch, fx_dir, panel_for
+from . import demo_replay, history
+from .scan import segment_rates, segments
 from .views import MARKET_DAYS, _market, period_days
 
 HISTORY = imhof.RECENT + imhof.BASELINE  # days before the shown period that the first day's features need
@@ -35,6 +35,21 @@ def tail(res: dict, n: int) -> dict:
     """Keep the last n days of every per-day series."""
     out = {k: (v[-n:] if k in LIST_KEYS else v) for k, v in res.items()}
     out["screens"] = {s: {k: (v[-n:] if isinstance(v, list) else v) for k, v in col.items()} for s, col in res["screens"].items()}
+    return out
+
+
+def merge(results: list[dict]) -> dict:
+    """Join per-segment analyses end to end (every per-day series is concatenated; nothing is recomputed)."""
+    if len(results) == 1:
+        return results[0]
+    out = dict(results[0])
+    for k in LIST_KEYS:
+        out[k] = [x for r in results for x in r[k]]
+    out["screens"] = {
+        s: {k: ([x for r in results for x in r["screens"][s][k]] if isinstance(v, list) else v) for k, v in col.items()}
+        for s, col in results[0]["screens"].items()
+    }
+    out["alarms"] = [a for r in results for a in r["alarms"]]
     return out
 
 
@@ -65,11 +80,26 @@ class MarketImhofView(APIView):
                 raise Http404
             return Response({**res, "market": code, "synthetic": True})
         market = _market(code)
-        panel, days, synthetic_data = panel_for(market, window + HISTORY)
-        if panel is None:
+        segs = segments(market, window + HISTORY)
+        if not segs:
             raise Http404
-        rates_by_day, _ = factors.usd_rates(days, fx_dir(synthetic_data), _no_fetch if synthetic_data else None)
-        rates = [rates_by_day[d] for d in days]
-        adj = {s: adjust(panel.price[s], rates, market.fx_beta) for s in panel.sellers}
-        res = tail(imhof.analyse(adj, panel.sellers, panel.days, model), window)
-        return Response({**res, "market": code, "synthetic": synthetic_data})
+        # each segment is analysed alone, with its own baseline: nothing spans the synthetic / real boundary
+        results, left = [], window
+        for seg in reversed(segs):
+            rates, _ = segment_rates(seg)
+            adj = {s: adjust(seg.panel.price[s], rates, market.fx_beta) for s in seg.panel.sellers}
+            keep = min(left, len(seg.days))
+            results.append((seg, tail(imhof.analyse(adj, seg.panel.sellers, seg.panel.days, model), keep)))
+            left -= keep
+            if left <= 0:
+                break
+        results.reverse()
+        res = merge([r for _, r in results])
+        mixed = len(segs) > 1 or segs[0].mixed
+        parts, at = [], 0
+        for seg, r in results:
+            parts.append({"part": seg.part, "from": at, "to": at + len(r["days"]) - 1})
+            at += len(r["days"])
+        return Response(
+            {**res, "market": code, "synthetic": segs[0].synthetic and not mixed, "history": history.boundary_json(market), "parts": parts}
+        )

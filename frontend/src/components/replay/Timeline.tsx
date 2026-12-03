@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ChevronsRight, Pause, Play, SkipBack, SkipForward, StepBack, StepForward } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent } from "react";
 import { formatDate } from "../../lib/format";
+import { BOUNDARY_LABEL } from "../../lib/history";
 import { KIND_COLOR, KIND_LABEL, SIGNAL_BAND, shortDay } from "./kinds";
 import { SPEEDS, type PlaybackAction, type PlaybackState } from "./playback";
 import type { ReplayKind } from "../../lib/types";
@@ -67,6 +68,7 @@ export function Timeline({
   days,
   markers,
   bands = [],
+  boundary = null,
   state,
   dispatch,
   keys = true,
@@ -75,6 +77,8 @@ export function Timeline({
   days: readonly string[];
   markers: readonly TimelineMarker[];
   bands?: readonly TimelineBand[];
+  /** index of the first real day of a market with synthetic history */
+  boundary?: number | null;
   state: PlaybackState;
   dispatch: Dispatch<PlaybackAction>;
   keys?: boolean;
@@ -143,6 +147,14 @@ export function Timeline({
         tabIndex={0}
       >
         <div ref={track} className="relative h-full">
+          {/* synthetic history | real data */}
+          {boundary !== null && boundary > 0 && boundary < n && last > 0 && (
+            <div className="pointer-events-none absolute inset-y-0 left-0" style={{ width: `${((boundary - 0.5) / last) * 100}%` }} aria-hidden>
+              <div className="absolute inset-0 rounded-l-md bg-ink/[0.05]" />
+              <div className="absolute inset-y-0 right-0 border-r border-dashed border-ink/50" />
+              <span className="absolute right-1.5 top-0 whitespace-nowrap text-[10.5px] font-semibold leading-none text-ink-faint">{BOUNDARY_LABEL}</span>
+            </div>
+          )}
           {/* rail */}
           <div className="absolute inset-x-0 top-[34px] h-[3px] rounded-full bg-rule" />
           <div className="absolute left-0 top-[34px] h-[3px] rounded-full bg-ink/70" style={{ width: pct(Math.min(state.pos, last)) }} />

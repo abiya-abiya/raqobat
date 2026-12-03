@@ -15,10 +15,11 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ziyrak.market import factors, leaders
+from ziyrak.market import leaders
 
+from . import history
 from . import models as m
-from .scan import _no_fetch, fx_dir, panel_for
+from .scan import segment_rates, segments
 
 LEADER_DAYS = 120
 LOTS_PER_DAY = 3
@@ -31,6 +32,7 @@ class Analysis:
     result: leaders.Leadership
     synthetic: bool
     ids: dict[str, int]  # seller name -> id
+    part: str = "plain"  # "plain", or for a mixed market the "real" part or the "synthetic" history
 
 
 def _stamp(market: m.Market) -> tuple:
@@ -38,23 +40,40 @@ def _stamp(market: m.Market) -> tuple:
     return (agg["n"], agg["last"], agg["total"], market.fx_beta)
 
 
-def analyse_market(market: m.Market, days: int = LEADER_DAYS) -> Analysis | None:
-    """Leadership of one market, or None when it has no trading days. Cached until its lots change."""
-    key, stamp = (market.code, days), _stamp(market)
+def _run(market: m.Market, seg) -> Analysis:
+    rates, _ = segment_rates(seg)
+    lot_ids: dict[tuple[str, object], list[str]] = defaultdict(list)
+    lots = market.lots.filter(day__gte=seg.days[0], day__lte=seg.days[-1])
+    if seg.part == "real":
+        lots = lots.exclude(lot_id__startswith=history.LOT_PREFIX)
+    for name, day, lot_id in lots.order_by("day", "lot_id").values_list("seller__name", "day", "lot_id"):
+        if len(lot_ids[(name, day)]) < LOTS_PER_DAY:
+            lot_ids[(name, day)].append(lot_id)
+    res = leaders.analyse(seg.panel, rates, market.fx_beta, lot_ids)
+    ids = dict(m.Seller.objects.filter(lots__market=market).distinct().values_list("name", "id"))
+    return Analysis(res, seg.synthetic, ids, seg.part)
+
+
+def analyse_market(market: m.Market, days: int = LEADER_DAYS, part: str | None = None) -> Analysis | None:
+    """Leadership of one market, or None when it has no trading days. Cached until its lots change.
+
+    A mixed market is analysed on each part alone (an edge never spans the boundary, never joins a real and an
+    invented seller). Without `part` the real part is used, and the synthetic history only when the real part
+    has no edge; the result says which (`part`, `synthetic`)."""
+    key, stamp = (market.code, days, part), _stamp(market)
     hit = _cache.get(key)
     if hit and hit[0] == stamp:
         return hit[1]
-    panel, dlist, synthetic = panel_for(market, days)
-    if panel is None:
+    segs = segments(market, days)
+    if part:
+        segs = [s for s in segs if s.part == part]
+    if not segs:
         return None
-    rates_by_day, _ = factors.usd_rates(dlist, fx_dir(synthetic), _no_fetch if synthetic else None)
-    lot_ids: dict[tuple[str, object], list[str]] = defaultdict(list)
-    for name, day, lot_id in market.lots.filter(day__gte=dlist[0]).order_by("day", "lot_id").values_list("seller__name", "day", "lot_id"):
-        if len(lot_ids[(name, day)]) < LOTS_PER_DAY:
-            lot_ids[(name, day)].append(lot_id)
-    res = leaders.analyse(panel, [rates_by_day[d] for d in dlist], market.fx_beta, lot_ids)
-    ids = dict(m.Seller.objects.filter(lots__market=market).distinct().values_list("name", "id"))
-    out = Analysis(res, synthetic, ids)
+    out = None
+    for seg in reversed(segs):  # the real part first
+        out = _run(market, seg)
+        if out.result.edges:
+            break
     if len(_cache) >= _CACHE_MAX:
         _cache.pop(next(iter(_cache)))
     _cache[key] = (stamp, out)
@@ -70,7 +89,7 @@ def leadership_json(market: m.Market, a: Analysis) -> dict:
         s["id"] = a.ids.get(s["name"])
     for s in data["leaders"]:
         s["id"] = a.ids.get(s["seller"])
-    return {**data, "market": {"code": market.code, "title": market.title, "unit": market.unit}, "synthetic": a.synthetic}
+    return {**data, "market": {"code": market.code, "title": market.title, "unit": market.unit}, "synthetic": a.synthetic, "part": a.part, "history": history.boundary_json(market)}
 
 
 class MarketLeadersView(APIView):
@@ -81,7 +100,8 @@ class MarketLeadersView(APIView):
         from .views import _market, period_days
 
         market = _market(code)
-        a = analyse_market(market, period_days(request, LEADER_DAYS))
+        part = request.query_params.get("part")
+        a = analyse_market(market, period_days(request, LEADER_DAYS), part if part in ("real", "synthetic") else None)
         if a is None:
             raise Http404
         return Response(leadership_json(market, a))
