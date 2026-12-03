@@ -1,5 +1,13 @@
 # Scalability and public-sector deployment roadmap
 
+## 0. Market radar: from synthetic to real (first)
+
+- Dated seller-level lot history from UZEX or the Committee (public pages keep only today's lots and about a week of deals). With it, replay a known case, such as propane from November 2025 to January 2026, and measure the screens and the articles they name on real ground truth.
+- The registry of groups of persons (common founders, directors, addresses) from the state registry, so article 10 groups and article 13 shares are computed on economic units, not single sellers.
+- Shares of the whole market (exchange plus direct contracts) and revenue for the article 13 floor; cost data for article 11.
+- Recalibrate the replay accuracy figures on confirmed real cases, and strengthen the weakest event ("volume fell, price rose", 11–17% in testing).
+- Inspector accounts on the replay history and the cases, with an audit trail of every decision.
+
 ## 1. Pilot inside the Competition Committee (months 0–3)
 
 - Run Ziyrak AI as an internal service for one inspector team, on Committee infrastructure.

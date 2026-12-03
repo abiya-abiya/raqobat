@@ -46,8 +46,9 @@ For UI development run `npm run dev` in `frontend/` (http://127.0.0.1:5173, API 
 |---|---|---|
 | Keyword mode | no `ANTHROPIC_API_KEY`, or `ZIYRAK_FAKE_LLM=1` | free; profile keywords, used as the benchmark baseline |
 | Claude | key set in `.env` | Haiku triages every clause, Sonnet classifies the suspicious ones; a typical offer costs a few cents |
+| Gemini | no Claude key, `GEMINI_API_KEY` set | `gemini-3.8-flash`; on any error the backup key `GEMINI_API_KEY_ZAXIRA` is tried, then the lighter fallback model |
 
-Models are pinned in `ziyrak/config.py` (`claude-haiku-5-5`, `claude-sonnet-5-5`). Every Claude answer is saved under `data/runs/`, so repeated analysis of the same text costs nothing and a benchmark run can be replayed offline.
+`ZIYRAK_LLM` picks the mode: `auto` (Claude, then Gemini, then keyword), `claude`, `gemini` or `keyword`. Models are pinned in `ziyrak/config.py` (`claude-haiku-5-5`, `claude-sonnet-5-5`, `gemini-3.8-flash`). Every Claude answer is saved under `data/runs/`, so repeated analysis of the same text costs nothing and a benchmark run can be replayed offline.
 
 ## Collections of legal sources
 
@@ -94,15 +95,27 @@ The radar watches the whole commodity exchange (UZEX), not a fixed list of goods
 
 The collector is polite: one request per page, a fixed allow-list of pages that robots.txt permits, a 5-minute minimum interval with back-off, and every raw page archived under `data/radar/raw/`.
 
-**Screens** (`ziyrak/market/screens.py`), each tied to articles of the Competition law:
+**Screens** (`ziyrak/market/screens.py`):
 
-| Signal | What it sees | Articles |
-|---|---|---|
-| Parallel narx | at least 3 sellers raise prices by 5% or more in the same window, and they are 70% of active sellers or hold 65% of offered volume | 19, 29 |
-| Narx qotişi | prices converge and stop moving while costs move | 29 |
-| Hajmni uşlab qoliş | offered volume drops, nearly all of it still sells, the price rises | 19 |
-| Ustun mavqe narxi | a seller with a large share raises its price well above the market | 11, 18 |
-| Çakana narx asimmetriyasi | wholesale falls, retail in a region does not follow | 19, 11 |
+| Signal | What it sees |
+|---|---|
+| Parallel narx | at least 3 sellers raise prices by 5% or more in the same window, and they are 70% of active sellers or hold 65% of offered volume |
+| Narx qotişi | prices converge and stop moving while the index rises |
+| Hajmni uşlab qoliş | offered volume drops, nearly all of it still sells, the price rises |
+| Ustun mavqe narxi | a seller with 40% or more of offered volume (the article 13 threshold) raises its price by 10% or more |
+| Çakana narx asimmetriyasi | wholesale falls, retail in a region does not follow |
+
+**Which article.** The article is picked from the facts of each signal, not from its kind (`ziyrak/market/lawmap.py`), and every article carries its reason in plain words:
+
+| Facts | Articles |
+|---|---|
+| two or more independent sellers move prices or volume together | 19 (agreements and concerted actions), 29 (exchange trading) |
+| one seller with a 40% or larger share cuts volume or raises its price | 13 (dominant position), 18 (abuse); for a price jump also 11 (monopoly high price, needs cost data) |
+| one seller below 40% | none: no dominance, and an agreement needs two parties |
+| the sellers belong to one group of persons (article 10) | they count as one party, so article 19 does not apply |
+| retail asymmetry | none: the retailers are not named; a market indicator for the inspection |
+
+An empty pick carries a note saying why no article fits. A rescan updates the articles only while the inspector has not edited them. On the benchmark every planted case gets the expected article (see `docs/radar-benchmark.md`).
 
 Affiliated sellers in a signal raise its score. Each signal carries an Uzbek explanation (a template, or LLM prose checked against the template's numbers) and goes to the inspector, who confirms or rejects it on the market page or on the desk. Article 32 (the investigation procedure) is the "next steps" section of the memo.
 
@@ -114,6 +127,8 @@ python manage.py radar_seed --synthetic        # a synthetic world: 24 markets, 
 python manage.py radar_collect --loop --scan   # live collection from UZEX in trading hours, then a scan
 python manage.py radar_scan                    # run the screens again over stored data
 python manage.py radar_collect --replay --scan # rebuild real rows from the archived raw pages (after a parser fix)
+python manage.py radar_backfill                # load older public deal pages (about a week exists upstream)
+python manage.py radar_calibrate               # rebuild the replay accuracy table from 30 synthetic worlds
 python manage.py radar_import_retail FILE.csv  # retail rows: at,mxik,seller_tin,seller_name,region,price,qty
 ```
 
@@ -127,14 +142,27 @@ The left pane has three tabs. "Taxtada" lists what is on the board. "Qöşiş" h
 
 **Possible cartels.** On a trading day, 3 or more sellers in one market whose volume-weighted prices lie within 0.5% of the lowest of them form a group. Over the last 30 trading days a group is stronger the more days it repeats (a day counts when at least two thirds of its members, and no fewer than 3, sit in one price cluster). Each group shows its members, combined share, price, spread and source lots, with a sign under article 19 (agreements and concerted actions). The same price can also come from the exchange start price, a regulated price or common costs; when every seller in the market is in the group the card says so. A group goes on the board with its members and market in one click, or opens a new case from `/tergov`.
 
-**Benchmark.** `python scripts/radar_bench.py` runs the screens over 30 synthetic worlds with planted cases and innocent events (a seasonal rise, an exchange-rate jump) and writes `docs/radar-benchmark.md`. Current result: precision 1.0, recall 1.0, no signal on an innocent event, median detection delay 4.5 trading days. This measures the screens on a world we built, not on the real market.
+**Kuzatuv (replay).** The exchange publishes its lot table once a day, so the radar replays a market like a camera recording: one frame is one trading day, and the tape plays at 1x (a day in 2 seconds) up to 16x.
+
+- `/radar/kuzatuv` (the wall) shows every market as a tile under one shared player; a tile glows on a day with an alert, and the feed beside it lists the alerts. A tile opens that market's own replay on that day.
+- A market replay (`/radar/bozor/{code}?tab=kuzatuv`) shows each seller's price as a lane, the market index, the timeline with event marks and the radar's signals as bands. Keys: Space play or pause, arrows one day, 1–5 speed, N and P next and previous signal.
+- Events found day by day: sellers at one price (`cluster`), sellers moving their price together on one day (`moved_together`), offered volume falling while the index rises (`withhold_rise`) and the largest seller jumping above its own average (`leader_jump`). On a market with a regulated price (marked on the market page, "Narx tartibi") an event is capped below the alert level.
+- The tape stops by itself on an alert: an event at strength 0.6 or more whose kind and strength were right at least half the time in testing. The alert card shows "Sinovdagi aniqlik": the share of such events that fell inside a planted collusion on 30 synthetic worlds (`python manage.py radar_calibrate`, table in `data/radar/replay_calibration.json`; no figure below 30 events). It also shows the articles with reasons, and "Tergov boşlaş" opens a case. After a stop, the rest of that run of alert days (gaps of up to two quiet days) plays through.
+- **Demo arxiv** (`?demo=1` on the wall): a synthetic market world recorded over a past period (120 trading days to 2025-11-28), built in memory and never written to the database; every screen marks it as synthetic.
+- **Kuzatuv tarixi** (`/radar/kuzatuv/tarix`): every sitting is saved as it goes (what was watched, period, day, speed, the alert days the tape stopped at, a note). "Davom ettiriş" reopens it on the same day, period and speed, and opening a market again offers the last unfinished sitting.
+
+**Workbench extras.** "Xulosa (DOCX)" on a case writes the investigation conclusion (cards, strings, notes, a short LLM summary that keeps the names). Full screen gives the whole screen to the board: the side panes and the top bar slide in from handles on the screen edges.
+
+**Benchmark.** `python scripts/radar_bench.py` runs the screens over 30 synthetic worlds with planted cases and innocent events (a seasonal rise, an exchange-rate jump) and writes `docs/radar-benchmark.md`. Current result: precision 1.0, recall 1.0, no signal on an innocent event, median detection delay 4.5 trading days, and the expected article on every planted case. In the replay, "sellers moved together" alerts were right 90–100% of the time at strength 0.6 and above, and a leader's jump 84–100%; "volume fell, price rose" only 11–17%, so it never stops the tape. This measures the rules on a world we built, not on the real market.
 
 **Honest limits**
 
 - History starts when collection starts: UZEX publishes only live lots, and the weekly price digests have no year. A real back-test needs dated history the Committee can supply.
 - Deals do not name the seller, so volume-based screens work at market level.
 - Prices are compared per market unit. Fuel and vegetable oil sold by the litre are converted to tonnes with a typical density (`kg_per_litr` in `goods.yaml`); a lot in a unit that cannot be converted (pipe by the metre in a tonnes market, glass by the piece) is left out rather than mixed in.
-- A parallel rise can have lawful causes. The exchange-rate effect is removed; import costs, taxes and regulated prices are not, so a signal is a reason to look, not proof.
+- A parallel rise can have lawful causes. The exchange-rate effect is removed and regulated markets are capped; import costs and taxes are not, so a signal is a reason to look, not proof.
+- Shares are shares of exchange volume, not of the whole market, and the article 13 revenue floor cannot be checked without revenue data.
+- The real case found in the news (propane, November 2025 to January 2026: the Committee fined 31 importers) cannot be replayed yet: public UZEX pages keep only today's lots and about a week of deals.
 - Retail data in the demo is synthetic; real fiscal data needs an agreement with the Tax Committee.
 
 | Method | Path | Purpose |
@@ -156,6 +184,13 @@ The left pane has three tabs. "Taxtada" lists what is on the board. "Qöşiş" h
 | GET | `/api/radar/entities/{kind}/{ref}/expand/{rel}` | related entities and the strings to them, at most 25 |
 | GET | `/api/radar/search?q=` | markets, sellers and competition-law articles |
 | GET | `/api/radar/cartels[?market=]` | possible cartels: same-market sellers within 0.5% of one price |
+| GET | `/api/radar/cases/{id}/memo.docx` | the investigation conclusion of a case |
+| PATCH | `/api/radar/markets/{code}/regulated` | `{"regulated": true, "note": ""}`: the state fixes or caps this market's price |
+| GET | `/api/radar/replay[?days=]` | the wall: every market's index change and alert heat per day, and the alert feed |
+| GET | `/api/radar/replay/{code}[?days=]` | one market's frames (seller prices and volumes per day), events with accuracy and articles, signals |
+| GET | `/api/radar/replay/demo[/{code}]` | the same over the synthetic demo archive |
+| GET/POST | `/api/radar/sessions[?demo=0\|1]` | replay sittings, newest first / start one `{"scope": "wall" \| "market", "market_code", "demo", ...}` |
+| GET/PATCH/DELETE | `/api/radar/sessions/{id}` | a sitting: position, speed, stops (added up), note |
 
 ## API
 
@@ -232,9 +267,13 @@ See `docs/roadmap.md` for the deployment plan.
 
 Ziyrak AI raqamli platformalarning ofertalari va şartnomalarini Özbekiston qonunlari bilan soliştiradi. Hujjat bandlarga ajratiladi, har bir band uçun mos qonun moddasi topiladi, AI adolatsiz bandlarni toifa, modda, jiddiylik va asos bilan belgilaydi. Tizim hujjatning yangi tahrirlarini kuzatadi va ustun mavqedagi platforma şartlar özgarişini 15 kun oldin eʼlon qilganini tekşiradi. Inspektor har bir topilmani tasdiqlaydi yoki rad etadi, tasdiqlanganlari körsatma loyihasiga (DOCX) kiradi. Tahlil "Taxta"da inspektorning iş stoli bor: ildiz hujjat, undan kolleksiya qonunlari, ulardan şu qonunga zid bandlar; kartalarni surib, iplarni uzib yoki yangi ip tortib, qarorni töğridan töğri taxtada qabul qiliş mumkin. Har bir kompaniyaning hujjatlari ham şunday grafda körinadi. Yakuniy qaror doim inspektorda.
 
-**Bozor radari** butun tovar birjasini kuzatadi: lotlar, bitimlar, çakana narxlar va dollar kursi. Parallel narx ösişi, narx qotişi, hajmni uşlab qoliş, ustun mavqe narxi va çakana narx asimmetriyasi topilsa, signal Raqobat töğrisidagi qonunning 10, 11, 18, 19, 29 va 32-moddalari bilan inspektorga çiqadi. Har bozorda grafiklar, iş stoli va çop etiladigan hisobot (PDF yoki DOCX) bor. Signal tekşiriş uçun asos, isbot emas.
+**Bozor radari** butun tovar birjasini kuzatadi: lotlar, bitimlar, çakana narxlar va dollar kursi. Parallel narx ösişi, narx qotişi, hajmni uşlab qoliş, ustun mavqe narxi va çakana narx asimmetriyasi topilsa, signal Raqobat töğrisidagi qonunning 10, 11, 13, 18, 19, 29 va 32-moddalari bilan inspektorga çiqadi. Har bozorda grafiklar, iş stoli va çop etiladigan hisobot (PDF yoki DOCX) bor. Signal tekşiriş uçun asos, isbot emas.
 
 **Tergov stoli** inspektorning iş joyi: bozor, sotuvçi yoki signaldan iş oçiladi, taxtaga bitta karta tuşadi va inspektor uni ketma-ket kengaytiradi (bozordagi sotuvçilar, sotuvçining boşqa bozorlari, signallar, moddalar). Har bir fakt manbasi bilan körsatiladi: lot raqami, savdo kuni, ombor. Bozordagi uluşi 40 foiz va undan ortiq sotuvçi Raqobat töğrisidagi qonunning 13-moddasi böyiça ustun mavqe belgisi bilan çiqadi. Kartalar orasiga sabab yozilgan qizil ip tortiladi, izoh qöğozlari qoldiriladi, iş öz-özidan saqlanadi. Ctrl+K bilan istalgan bozor, sotuvçi yoki moddani topib taxtaga qöşiş mumkin. Çap paneldan kartani taxtaning kerakli joyiga sudrab qöyiş mumkin, inspektor öz kartalarini ham qöşadi: şaxs, manzil, hujjat, fakt.
+
+**Kuzatuv.** Bozor kamera yozuvi kabi körinadi: bir kadr bir savdo kuni, tasma 1x dan 16x gaça tezlikda öynaydi. Devorda barça bozorlar bir lentada, signal çiqqan bozor yoruğ böladi. Aniq kelişuv belgisi topilsa, tasma özi töxtaydi va alert sinovdagi aniqlik foizi hamda moddalar bilan çiqadi. Demo arxiv tarixdagi sintetik bozor yozuvini körsatadi. Har bir kuzatuv tarixga saqlanadi va töxtagan kunidan davom ettiriladi.
+
+**Moddalar faktlardan tanlanadi.** Ikki va undan ortiq mustaqil sotuvçi birga harakat qilsa 19 va 29-moddalar, bitta sotuvçining uluşi 40 foiz va undan ortiq bölsa 13 va 18-moddalar körsatiladi. Bir şaxslar guruhidagi sotuvçilar bitta taraf hisoblanadi. Har bir modda yonida nega tanlangani yoziladi.
 
 **Ehtimoliy kartellar.** Bir bozorda bir savdo kunida 3 va undan ortiq sotuvçining narxi bir-biridan 0,5 foizdan kam farq qilsa, ular guruh sifatida körsatiladi. Guruh 30 savdo kuni içida qança köp takrorlansa, belgi şunça kuçli. Bu 19-modda (kelişuvlar va muvofiqlaştirilgan harakatlar) böyiça tekşiriş uçun sabab, isbot emas: bir xil narx birja boşlanğiç narxi, tartibga solingan narx yoki umumiy xarajatdan ham kelib çiqişi mumkin. Guruhni bir tugma bilan aʼzolari va bozori bilan taxtaga qöyiş yoki undan yangi iş oçiş mumkin.
 

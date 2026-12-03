@@ -1,6 +1,6 @@
 {
  "summary": {
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "seeds": [
    1,
    30
@@ -18,23 +18,28 @@
   "by_kind": {
    "dominant_spike": {
     "planted": 30,
-    "found": 30
+    "found": 30,
+    "law_right": 30
    },
    "parallel_price": {
     "planted": 60,
-    "found": 60
+    "found": 60,
+    "law_right": 60
    },
    "pass_through": {
     "planted": 30,
-    "found": 30
+    "found": 30,
+    "law_right": 30
    },
    "price_rigidity": {
     "planted": 30,
-    "found": 30
+    "found": 30,
+    "law_right": 30
    },
    "supply_withholding": {
     "planted": 30,
-    "found": 30
+    "found": 30,
+    "law_right": 30
    }
   }
  },
@@ -49,23 +54,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -80,23 +90,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -111,23 +126,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -142,23 +162,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -173,23 +198,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -204,23 +234,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -235,23 +270,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -266,23 +306,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -297,23 +342,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -328,23 +378,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -359,23 +414,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -390,23 +450,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -421,23 +486,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -452,23 +522,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -483,23 +558,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -514,23 +594,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -545,23 +630,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -576,23 +666,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -607,23 +702,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -638,23 +738,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -669,23 +774,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -700,23 +810,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -731,23 +846,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -762,23 +882,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -793,23 +918,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -824,23 +954,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -855,23 +990,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -886,23 +1026,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -917,23 +1062,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []
@@ -948,23 +1098,28 @@
    "by_kind": {
     "dominant_spike": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "parallel_price": {
      "planted": 2,
-     "found": 2
+     "found": 2,
+     "law_right": 2
     },
     "pass_through": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "price_rigidity": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     },
     "supply_withholding": {
      "planted": 1,
-     "found": 1
+     "found": 1,
+     "law_right": 1
     }
    },
    "unmatched": []

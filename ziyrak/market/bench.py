@@ -47,14 +47,31 @@ def run(world: World) -> list[screens.SignalDraft]:
     return out
 
 
+# the article a planted case must be tied to: the cartels are independent sellers acting together (art. 19),
+# the price spike is a dominant seller's (art. 18), the retail gap names nobody, so no article
+EXPECTED_LAW = {
+    "parallel_price": "competition:19",
+    "price_rigidity": "competition:19",
+    "supply_withholding": "competition:19",
+    "dominant_spike": "competition:18",
+    "pass_through": None,
+}
+
+
+def law_right(kind: str, refs: list[str]) -> bool:
+    want = EXPECTED_LAW.get(kind)
+    return not refs if want is None else want in refs
+
+
 def evaluate(world: World) -> dict:
     drafts = run(world)
     pos = {d: i for i, d in enumerate(world.days)}
-    detected, delays, by_kind = set(), [], defaultdict(lambda: {"planted": 0, "found": 0})
+    detected, delays, by_kind = set(), [], defaultdict(lambda: {"planted": 0, "found": 0, "law_right": 0})
     matched_drafts = set()
     for n, sc in enumerate(world.scenarios):
         by_kind[sc.kind]["planted"] += 1
         best = None
+        law_ok = False
         for k, d in enumerate(drafts):
             if d.market != sc.market or d.kind != sc.kind:
                 continue
@@ -64,12 +81,14 @@ def evaluate(world: World) -> dict:
             if sc.members and not set(sc.members) & set(d.sellers):
                 continue
             matched_drafts.add(k)
+            law_ok = law_ok or law_right(sc.kind, d.law_refs)
             delay = max(0, pos[date.fromisoformat(d.evidence["first_fired"])] - sc.start_day)
             best = delay if best is None else min(best, delay)
         if best is not None:
             detected.add(n)
             delays.append(best)
             by_kind[sc.kind]["found"] += 1
+            by_kind[sc.kind]["law_right"] += int(law_ok)
 
     # a signal of another kind inside a planted scenario's market and window is a lead, not a false alarm
     for k, d in enumerate(drafts):

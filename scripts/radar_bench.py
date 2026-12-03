@@ -39,9 +39,9 @@ def main() -> None:
     kinds: dict[str, dict] = {}
     for r in runs:
         for k, v in r["by_kind"].items():
-            kinds.setdefault(k, {"planted": 0, "found": 0})
-            kinds[k]["planted"] += v["planted"]
-            kinds[k]["found"] += v["found"]
+            kinds.setdefault(k, {"planted": 0, "found": 0, "law_right": 0})
+            for f in ("planted", "found", "law_right"):
+                kinds[k][f] += v.get(f, 0)
     delays = [r["median_delay_days"] for r in runs if r["median_delay_days"] is not None]
     summary = {
         "date": date.today().isoformat(),
@@ -63,9 +63,14 @@ def main() -> None:
     print(json.dumps(summary, ensure_ascii=False))
 
 
+def _law(kind: str) -> str:
+    want = bench.EXPECTED_LAW.get(kind)
+    return f"{want.split(':')[1]}-modda" if want else "yöq"
+
+
 def _markdown(s: dict, lpg: dict) -> str:
     rows = "\n".join(
-        f"| {KIND_LABEL.get(k, k)} (`{k}`) | {v['planted']} | {v['found']} | {v['found'] / v['planted']:.0%} |"
+        f"| {KIND_LABEL.get(k, k)} (`{k}`) | {v['planted']} | {v['found']} | {v['found'] / v['planted']:.0%} | {_law(k)} | {v['law_right']}/{v['found']} |"
         for k, v in sorted(s["by_kind"].items())
     )
     if lpg["rows"]:
@@ -106,9 +111,13 @@ Har bir dunyoga javobi maʼlum stsenariylar ekilgan: propan tipidagi kelişuv (n
 | Begunoh hodisalardagi soxta signallar (jami) | {s['fp_innocent_total']} |
 | Aniqlaş keçikişi, mediana | {s['median_delay_days']} savdo kuni |
 
-| Signal turi | Ekilgan | Topilgan | Ulushi |
-|---|---|---|---|
+| Signal turi | Ekilgan | Topilgan | Ulushi | Kutilgan modda | Modda töğri |
+|---|---|---|---|---|---|
 {rows}
+
+Modda signal turidan emas, faktlardan tanlanadi (`ziyrak/market/lawmap.py`): ikki va undan ortiq mustaqil sotuvçi birga
+harakat qilsa 19 va 29-moddalar, bitta sotuvçining uluşi 40% va undan ortiq bölsa 13 va 18-moddalar, bir şaxslar guruhi bitta
+taraf hisoblanadi, çakana asimmetriyada sotuvçi nomi yöqligi uçun modda körsatilmaydi.
 
 **Halol izoh.** Bu dunyoni biz yasaganmiz, ekranlarni ham biz yozganmiz, şuning uçun yuqori natija kutilgan edi.
 Bu jadval faqat qoidalar işlayotganini va kurs sakraşi bilan mavsumiy ösişda jim turişini körsatadi. Haqiqiy bozordagi aniqlik emas.

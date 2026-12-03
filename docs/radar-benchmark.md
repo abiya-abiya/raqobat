@@ -1,6 +1,6 @@
 # Bozor radari: benchmark
 
-Sana: 2026-12-02. `python scripts/radar_bench.py` bilan yaratilgan, qölda tahrir qilinmaydi.
+Sana: 2026-12-03. `python scripts/radar_bench.py` bilan yaratilgan, qölda tahrir qilinmaydi.
 
 ## 1. Sintetik dunyo
 
@@ -16,13 +16,17 @@ Har bir dunyoga javobi maʼlum stsenariylar ekilgan: propan tipidagi kelişuv (n
 | Begunoh hodisalardagi soxta signallar (jami) | 0 |
 | Aniqlaş keçikişi, mediana | 4.5 savdo kuni |
 
-| Signal turi | Ekilgan | Topilgan | Ulushi |
-|---|---|---|---|
-| Ustun mavqe narxi (`dominant_spike`) | 30 | 30 | 100% |
-| Parallel narx (`parallel_price`) | 60 | 60 | 100% |
-| Çakana narx asimmetriyasi (`pass_through`) | 30 | 30 | 100% |
-| Narx qotişi (`price_rigidity`) | 30 | 30 | 100% |
-| Hajmni uşlab qoliş (`supply_withholding`) | 30 | 30 | 100% |
+| Signal turi | Ekilgan | Topilgan | Ulushi | Kutilgan modda | Modda töğri |
+|---|---|---|---|---|---|
+| Ustun mavqe narxi (`dominant_spike`) | 30 | 30 | 100% | 18-modda | 30/30 |
+| Parallel narx (`parallel_price`) | 60 | 60 | 100% | 19-modda | 60/60 |
+| Çakana narx asimmetriyasi (`pass_through`) | 30 | 30 | 100% | yöq | 30/30 |
+| Narx qotişi (`price_rigidity`) | 30 | 30 | 100% | 19-modda | 30/30 |
+| Hajmni uşlab qoliş (`supply_withholding`) | 30 | 30 | 100% | 19-modda | 30/30 |
+
+Modda signal turidan emas, faktlardan tanlanadi (`ziyrak/market/lawmap.py`): ikki va undan ortiq mustaqil sotuvçi birga
+harakat qilsa 19 va 29-moddalar, bitta sotuvçining uluşi 40% va undan ortiq bölsa 13 va 18-moddalar, bir şaxslar guruhi bitta
+taraf hisoblanadi, çakana asimmetriyada sotuvçi nomi yöqligi uçun modda körsatilmaydi.
 
 **Halol izoh.** Bu dunyoni biz yasaganmiz, ekranlarni ham biz yozganmiz, şuning uçun yuqori natija kutilgan edi.
 Bu jadval faqat qoidalar işlayotganini va kurs sakraşi bilan mavsumiy ösişda jim turişini körsatadi. Haqiqiy bozordagi aniqlik emas.

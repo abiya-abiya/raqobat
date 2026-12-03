@@ -2,22 +2,21 @@
 
 **Xakaton:** Raqobat qömitasining AI Competition & Consumer Protection Challenge 2026, **5-trek (AI for Digital Markets)**.
 
-**Ğoya:** marketpleys, bank va telekom ofertalari hamda şartnomalarini AI öqib çiqadi. Qonunga zid bandlarni topadi, qaysi modda buzilganini körsatadi va inspektor uçun körsatma loyihasini tayyorlaydi. Qarorni inspektor qabul qiladi.
+**Ğoya:** Ziyrak AI butun tovar birjasini (UZEX) kuzatadi va kartel kelişuvi hamda ustun mavqeni suiisteʼmol qiliş belgilarini erta topadi. Har bir belgi Raqobat töğrisidagi qonunning qaysi moddasiga tegişli ekani sababi bilan körsatiladi. Qarorni inspektor qabul qiladi.
 
 **Nega kerak:**
-- Qömita bu işni hozir qölda qiladi: 2026-yil martida marketpleys ofertalaridan 45 ta kamçilik topgan.
-- Ustun mavqedagi platformalar şartlarni özgartirişdan 15 kun oldin eʼlon qilişi şart. Buni kuzatadigan vosita yöq.
-- 5-trekda tayyor topşiriq yöq, şuning uçun raqobat kam.
+- Qömita narxni sunʼiy oşiriş işlarini hozir keç, narx allaqaçon ösganda oçadi. Masalan, 2025-yil noyabr – 2026-yil yanvarda propan bozorida 31 ta importyorga jarima solingan.
+- Birjada har kuni minglab lot bor, ularni qölda kuzatib bölmaydi.
 
 **Qanday işlaydi:**
-1. Ofertani saytdan avtomatik yuklaydi, yoki inspektor faylni qölda yuklaydi.
-2. Har kuni özgarişlarni tekşiradi.
-3. Matnni bandlarga ajratib, har biriga mos qonun moddasini topadi.
-4. AI har bir bandni baholaydi: adolatsizmi, qaysi modda, qançalik jiddiy.
-5. Natija dashboardda çiqadi va körsatma DOCX formatida yuklab olinadi.
+1. Yiğuvçi birjaning oçiq sahifalaridan lotlar va bitimlarni har kuni oladi, dollar kursi taʼsirini olib taşlaydi.
+2. Ekranlar parallel narx ösişi, narx qotişi, hajmni uşlab qoliş, ustun mavqe narxi va çakana narx asimmetriyasini topadi.
+3. Modda faktlardan tanlanadi: ikki va undan ortiq mustaqil sotuvçi birga harakat qilsa 19 va 29-moddalar, bitta sotuvçining uluşi 40% va undan ortiq bölsa 13 va 18-moddalar.
+4. **Kuzatuv**: bozor kamera yozuvi kabi tez öynatiladi, aniq belgi topilsa tasma töxtaydi va alert sinovdagi aniqlik foizi bilan çiqadi. Har bir kuzatuv tarixga saqlanadi va töxtagan joyidan davom etadi.
+5. **Tergov stoli**: inspektor bozor, sotuvçi va signallarni taxtaga qöyib, qizil iplar bilan boğlaydi; iş xulosasi DOCX formatida yuklab olinadi.
 
-**Hujjatlar qayerdan olinadi:** asosiy qismi oçiq saytlarda. Yopiq hujjatlarni Qömita raqobat töğrisidagi qonunning 32-moddasi asosida sörab oladi, bermagan kompaniyaga 50 BHM jarima belgilangan.
+**Halol çeklov:** natijalar hozirça faqat sintetik dunyoda ölçangan (precision va recall 1.0, kutilgan modda har bir holatda töğri). Haqiqiy bozorda tekşiriş uçun Qömitadan yoki birjadan sotuvçilar böyiça tarixiy lotlar kerak.
 
-**Texnologiyalar:** Python, Playwright, PostgreSQL, RAG (lex.uz qonunlari, bge-m3), Claude API (Haiku va Sonnet), FastAPI, Next.js. Demo uçun AI xarajati taxminan 10–15 dollar.
+**Texnologiyalar:** Python, Django REST Framework, SQLite, React + Vite + Tailwind, Claude yoki Gemini API (kalit bölmasa bepul qoidaga asoslangan rejim).
 
-**Jamoa:** backend, AI, frontend, yurist, pitch.
+**Jamoa:** Ziyrak AI team.
