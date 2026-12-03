@@ -91,6 +91,13 @@ def test_market_expansion_lists_leaders(world):
         assert to_new(x["label"]) == x["label"]
 
 
+def test_new_case_seeded_with_followers_keeps_the_arrows(world):
+    r = world["api"].post("/api/radar/cases", {"kind": "seller", "ref": str(world["leader"].id), "with": ["followers"]}, format="json")
+    assert r.status_code in (200, 201)
+    strings = r.json()["board"]["strings"]
+    assert len(strings) >= 2 and all(s["directed"] and s["b"] == f"seller:{world['leader'].id}" for s in strings)
+
+
 def test_undirected_relations_are_unchanged(world):
     r = world["api"].get(f"/api/radar/entities/market/{world['code']}/expand/sellers").json()
     assert r["edges"] and all("directed" not in e for e in r["edges"])
