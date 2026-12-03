@@ -15,7 +15,7 @@ from datetime import date
 from math import exp, log
 from statistics import mean, median, pstdev
 
-from . import lawmap
+from . import imhof, lawmap
 from .factors import adjust
 from .series import Panel
 
@@ -25,6 +25,7 @@ KINDS: dict[str, dict] = {
     "supply_withholding": {"label": "Hajmni uşlab qoliş", "law_refs": ["competition:19"]},
     "dominant_spike": {"label": "Ustun mavqe narxi", "law_refs": ["competition:11", "competition:18"]},
     "pass_through": {"label": "Çakana narx asimmetriyasi", "law_refs": ["competition:19", "competition:11"]},
+    "variance_screen": {"label": "Statistik ekran (Imhof)", "law_refs": ["competition:19", "competition:29"]},
 }
 
 # parallel_price
@@ -228,6 +229,28 @@ def dominant_spike(panel: Panel, adj) -> list[SignalDraft]:
     return out
 
 
+def variance_screen(panel: Panel, adj) -> list[SignalDraft]:
+    """The Imhof screens' classifier (imhof.py): fires when its probability holds above the threshold chosen on
+    training worlds for several days in a row. Off when no trained model file exists."""
+    model = imhof.load_model()
+    if model is None:
+        return []
+    res = imhof.analyse(adj, panel.sellers, panel.days, model)
+    prob, k, thr = res["probability"], model["streak_days"], model["threshold"]
+    out = []
+    for i in range(k - 1, len(panel.days)):
+        win = prob[i - k + 1 : i + 1]
+        if any(p is None or p < thr for p in win):
+            continue
+        shown = {s: {"recent": res["screens"][s]["recent"][i], "base_lo": res["screens"][s]["base_lo"][i], "base_hi": res["screens"][s]["base_hi"][i]} for s in imhof.SCREENS}
+        out.append(
+            _draft(panel, "variance_screen", i - k + 1, i, mean(win), panel.active(i), {
+                "probability": _r(mean(win), 3), "threshold": thr, "streak_days": k, "drivers": res["drivers"][i], "screens": shown,
+            })
+        )
+    return out
+
+
 def pass_through(panel: Panel, adj, rates: list[float], beta: float) -> list[SignalDraft]:
     if not panel.retail:
         return []
@@ -313,6 +336,7 @@ def run_all(panel: Panel, rates: list[float], beta: float, groups: dict[str, str
         + supply_withholding(panel, adj)
         + dominant_spike(panel, adj)
         + pass_through(panel, adj, rates, beta)
+        + variance_screen(panel, adj)
     )
     merged = [_laws(_boost(d, groups), panel, groups) for d in _merge(drafts)]
     return sorted(merged, key=lambda d: (-d.score, d.start))

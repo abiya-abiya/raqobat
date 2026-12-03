@@ -1,0 +1,157 @@
+{
+ "version": 1,
+ "features": [
+  "cv_change",
+  "spread_change",
+  "kurtosis_change",
+  "skewness_change",
+  "rel_distance_change"
+ ],
+ "weights": [
+  0.016972,
+  -0.387643,
+  0.27045,
+  -0.400889,
+  -0.112442
+ ],
+ "bias": -0.281908,
+ "means": [
+  -0.01870614,
+  -0.02405558,
+  0.00779131,
+  -0.00384316,
+  0.02935755
+ ],
+ "stds": [
+  0.43334151,
+  0.48632129,
+  0.14989672,
+  0.17831461,
+  1.2455745
+ ],
+ "windows": {
+  "recent": 10,
+  "baseline": 30
+ },
+ "streak_days": 5,
+ "threshold": 0.9,
+ "training": {
+  "note": "Sintetik dunyolarda öqitilgan; haqiqiy kelişuvlarda sinalmagan",
+  "synthetic": true,
+  "fit_seeds": [
+   1001,
+   1012
+  ],
+  "threshold_seeds": [
+   1013,
+   1020
+  ],
+  "world": {
+   "days": 120,
+   "markets": 24
+  },
+  "rows": 11520,
+  "positives": 720,
+  "l2": 0.01,
+  "learning_rate": 0.5,
+  "iterations": 300,
+  "labels": "inside a planted coordinated scenario (parallel_price, price_rigidity, supply_withholding) from its start day",
+  "threshold_grid": {
+   "0.5": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 80
+   },
+   "0.525": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 56
+   },
+   "0.55": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 33
+   },
+   "0.575": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 19
+   },
+   "0.6": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 9
+   },
+   "0.625": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 6
+   },
+   "0.65": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 4
+   },
+   "0.675": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 3
+   },
+   "0.7": {
+    "caught": 18,
+    "planted": 24,
+    "false_runs": 3
+   },
+   "0.725": {
+    "caught": 17,
+    "planted": 24,
+    "false_runs": 2
+   },
+   "0.75": {
+    "caught": 17,
+    "planted": 24,
+    "false_runs": 2
+   },
+   "0.775": {
+    "caught": 16,
+    "planted": 24,
+    "false_runs": 1
+   },
+   "0.8": {
+    "caught": 15,
+    "planted": 24,
+    "false_runs": 1
+   },
+   "0.825": {
+    "caught": 14,
+    "planted": 24,
+    "false_runs": 1
+   },
+   "0.85": {
+    "caught": 12,
+    "planted": 24,
+    "false_runs": 1
+   },
+   "0.875": {
+    "caught": 11,
+    "planted": 24,
+    "false_runs": 1
+   },
+   "0.9": {
+    "caught": 11,
+    "planted": 24,
+    "false_runs": 0
+   },
+   "0.925": {
+    "caught": 7,
+    "planted": 24,
+    "false_runs": 0
+   },
+   "0.95": {
+    "caught": 4,
+    "planted": 24,
+    "false_runs": 0
+   }
+  }
+ }
+}

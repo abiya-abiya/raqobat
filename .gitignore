@@ -21,3 +21,5 @@ data/static/
 data/radar/*
 # Replay calibration: small and deterministic, shipped with the code
 !data/radar/replay_calibration.json
+# Imhof screens model: small, trained on synthetic worlds only, shipped with the code
+!data/radar/imhof_model.json
