@@ -101,6 +101,14 @@ def explain(d: screens.SignalDraft) -> str:
             f"{period} oralığida ulgurji narx {pct(e['wholesale_change'])} özgardi, {e['region']} çakana narxi esa "
             f"{pct(e['retail_change'])}: arzonlaşuv xaridorga yetib bormadi."
         )
+    elif d.kind == "variance_screen":
+        top = ", ".join(x["label"].split(":")[0].lower() for x in e.get("drivers", [])[:2])
+        text = (
+            f"{period} oralığida sotuvçilar narxlarining taqsimoti bazaga nisbatan özgardi: statistik ekranlar modeli "
+            f"kelişuv ehtimolini {e['probability'] * 100:.0f}% deb baholadi ({e['streak_days']} kun ketma-ket, chegara {e['threshold'] * 100:.0f}%)"
+            + (f"; asosiy belgilar: {top}." if top else ".")
+            + " Model sintetik dunyolarda öqitilgan: bu tekşiruv uçun belgi, xulosa emas."
+        )
     else:
         text = f"{period} oralığida {screens.KINDS.get(d.kind, {}).get('label', d.kind)} belgisi."
     if e.get("groups"):

@@ -55,6 +55,7 @@ EXPECTED_LAW = {
     "supply_withholding": "competition:19",
     "dominant_spike": "competition:18",
     "pass_through": None,
+    "variance_screen": "competition:19",
 }
 
 
@@ -63,8 +64,67 @@ def law_right(kind: str, refs: list[str]) -> bool:
     return not refs if want is None else want in refs
 
 
+COORDINATED_KINDS = ("parallel_price", "price_rigidity", "supply_withholding")
+
+
+def evaluate_variance(world: World, drafts: list[screens.SignalDraft]) -> dict:
+    """The Imhof-screen signal on its own: against the planted coordinated markets, and against the rule screens.
+
+    A planted market counts as caught when a variance_screen signal ends inside [start, start + DETECT_WITHIN].
+    A signal is true when it sits in a planted coordinated market on or after the start day; "innocent" when it
+    overlaps an innocent event's span in a market without a true match; "off_target" in a market where only a
+    non-coordinated scenario (a dominant seller, a retail gap) was planted; "other" anywhere else."""
+    pos = {d: i for i, d in enumerate(world.days)}
+    start: dict[str, int] = {}
+    for sc in world.scenarios:
+        if sc.kind in COORDINATED_KINDS:
+            start[sc.market] = min(start.get(sc.market, sc.start_day), sc.start_day)
+    other_planted = {sc.market for sc in world.scenarios if sc.kind not in COORDINATED_KINDS} - set(start)
+    var = [d for d in drafts if d.kind == "variance_screen"]
+    rules = [d for d in drafts if d.kind in COORDINATED_KINDS]
+    out = {"planted": len(start), "caught": 0, "rules_caught": 0, "only_variance": 0, "only_rules": 0, "earlier": 0, "later": 0,
+           "signals": len(var), "true": 0, "innocent": 0, "off_target": 0, "other": 0, "delays": [], "rule_delays": []}
+
+    def first(ds, market):
+        hits = [
+            pos[date.fromisoformat(d.evidence["first_fired"])] - start[market]
+            for d in ds
+            if d.market == market and pos[d.end] >= start[market] and pos[d.start] <= start[market] + DETECT_WITHIN
+        ]
+        hits = [max(0, h) for h in hits]
+        return min(hits) if hits else None
+
+    for market in start:
+        v, r = first(var, market), first(rules, market)
+        out["caught"] += v is not None
+        out[f"planted:{market}"] = out.get(f"planted:{market}", 0) + 1
+        out[f"caught:{market}"] = out.get(f"caught:{market}", 0) + (v is not None)
+        out["rules_caught"] += r is not None
+        out["only_variance"] += v is not None and r is None
+        out["only_rules"] += v is None and r is not None
+        if v is not None and r is not None:
+            out["earlier"] += v < r
+            out["later"] += v > r
+        if v is not None:
+            out["delays"].append(v)
+        if r is not None:
+            out["rule_delays"].append(r)
+    for d in var:
+        if d.market in start and pos[d.end] >= start[d.market]:
+            out["true"] += 1
+        elif any(d.market == ev.market and ev.start_day <= pos[d.end] and pos[d.start] <= ev.start_day + INNOCENT_SPAN for ev in world.innocent):
+            out["innocent"] += 1
+        elif d.market in other_planted:
+            out["off_target"] += 1
+        else:
+            out["other"] += 1
+    return out
+
+
 def evaluate(world: World) -> dict:
-    drafts = run(world)
+    all_drafts = run(world)
+    variance = evaluate_variance(world, all_drafts)
+    drafts = [d for d in all_drafts if d.kind != "variance_screen"]  # the headline numbers stay those of the rule screens
     pos = {d: i for i, d in enumerate(world.days)}
     detected, delays, by_kind = set(), [], defaultdict(lambda: {"planted": 0, "found": 0, "law_right": 0})
     matched_drafts = set()
@@ -108,10 +168,13 @@ def evaluate(world: World) -> dict:
     return {
         "precision": round(precision, 3),
         "recall": round(recall, 3),
+        # every screen including the Imhof one: its true signals sit inside planted coordinated markets, so they count as leads
+        "precision_all": round((len(matched_drafts) + variance["true"]) / (len(drafts) + variance["signals"]), 3) if drafts or variance["signals"] else 1.0,
         "fp_innocent": fp_innocent,
         "median_delay_days": median(delays) if delays else None,
         "signals": len(drafts),
         "by_kind": {k: dict(v) for k, v in sorted(by_kind.items())},
+        "variance": variance,
         "unmatched": [
             {"market": d.market, "kind": d.kind, "start": d.start.isoformat(), "score": round(d.score, 2)}
             for k, d in enumerate(drafts) if k not in matched_drafts

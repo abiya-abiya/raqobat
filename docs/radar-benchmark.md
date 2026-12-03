@@ -50,7 +50,85 @@ Qidirilgan manbalar va natija:
 
 Qoida: sonni taxmin qilgandan körä haftani tuşirib qoldiramiz. Data kelgaç, `python scripts/radar_bench.py` qayta işga tuşiriladi.
 
-## 3. Narx yetakçiligi (kim kimga ergaşadi)
+## 3. Taxminiy zarar (söm hisobida)
+
+`ziyrak/market/harm.py`: "oldin va keyin" usuli. Signaldan oldingi 20 savdo kunining bozor narxi dollar kursi bilan birga
+signal davriga köçiriladi (kartelsiz narx), haqiqiy narxdan farq sotilgan hajmga köpaytiriladi. Past va yuqori qiymat:
+10 va 30 kunlik taqqoslash davri hamda baza davridagi kunlik narx tebranişi. Sintetik dunyoda har bir ekilgan holat uçun
+haqiqiy ortiqça tölov maʼlum (`World.overcharge`): generator har bir lot narxini ekilgan kelişuvsiz holda ham yozib boradi.
+Taxmin va haqiqat signalning özi qamragan davrda soliştirilgan.
+
+150 ta ekilgan holatdan 150 tasi topilgan, 150 tasi uçun söm taxmini berilgan
+(30 ta çakana asimmetriya holati hajmsiz, ularga taxmin berilmaydi).
+
+| Körsatkiç | Qiymat |
+|---|---|
+| Mediana mutlaq xato (taxmin va haqiqat) | **20%** |
+| Mediana xato, işora bilan (+ ortiq baholaş) | 14% |
+| Haqiqat past–yuqori oralığida yotgan holatlar | **62%** |
+
+| Signal turi | Holatlar | Mediana mutlaq xato | Mediana xato (işora bilan) | Oralıqda |
+|---|---|---|---|---|
+| Ustun mavqe narxi (`dominant_spike`) | 30 | 13% | 0% | 87% |
+| Parallel narx (`parallel_price`) | 60 | 24% | 19% | 48% |
+| Narx qotişi (`price_rigidity`) | 30 | 30% | 16% | 67% |
+| Hajmni uşlab qoliş (`supply_withholding`) | 30 | 20% | 15% | 60% |
+
+**Begunoh hodisalar.** Signal berilmagan bozorlarda kurs sakraşi va mavsumiy ösiş davrini "göyo signal bor" deb usulga berdik.
+Kurs sakraşida usul kursga tuzatgani uçun mediana narx farqi nolga yaqin, yarmidan köp holatda zarar berilmaydi; ayrim
+holatlarda tasodifiy yürişdan qoldiq qoladi (eng katta qiymat jadvalda). Mavsumiy ösişda esa usul uni zarardan ajrata olmaydi:
+u xarajat va mavsum sababini bilmaydi va asosli ösişni ham zarar deb sanaydi. Ammo bu davrlarda radarning özi signal bermagan
+(0 ta signal, ulardan zarar bilan 0 ta), şuning uçun hisobotda bunday söm körinmaydi.
+
+| Hodisa | Holatlar | Zarar berilmagan | Mediana narx farqi | Eng katta narx farqi |
+|---|---|---|---|---|
+| `fx_shock` | 120 | 51% | 0.0% | 7.5% |
+| `seasonal` | 30 | 3% | 3.0% | 9.6% |
+
+**Halol izoh.** Haqiqat generatorning özidan olingan, usul esa shu generatorning qoidalariga (umumiy kurs omili, bir tekis
+tasodifiy yürişlar) mos. Haqiqiy bozorda xarajat omillari köp va nomaʼlum, shuning uçun bu xato haqiqiy bozordagi xatoning
+quyi bahosi. Usul odatda biroz ortiqça baholaydi (mediana xato ishorasi musbat): signal narx köterilganda ishga tuşadi,
+şuning uçun tasodifiy ösiş ham taxminga qöşiladi. Oraliq statistik işonç oralığı emas. Söm taxmini isbot emas va jarima hisobi emas.
+
+
+## 4. Statistik ekranlar (Imhof) va kiçik model
+
+Usul: Imhof (SES Working Paper 484, 2017) va Huber & Imhof (2019, Int. J. Industrial Organization). Har bir bozor va savdo kuni
+sotuvçilarning kursga tuzatilgan narxlari böyiça variatsiya koeffitsiyenti (CV), tarqoqlik, eksess (kurtosis), assimetriya va
+nisbiy masofa hisoblanadi (`ziyrak/market/imhof.py`). Ularning oxirgi 10 kunlik medianasi oldingi 30 kunlik bazadan
+qanday özgargani logistik regressiyaga beriladi (vaznlar: `skewness_change` -0.40, `spread_change` -0.39, `kurtosis_change` +0.27, `rel_distance_change` -0.11, `cv_change` +0.02).
+Model faqat sintetik dunyolarda öqitilgan: vaznlar 1001–1012 seedlarda, chegara
+(ehtimol ≥ 0.9 ketma-ket 5 kun) 1013–1020 seedlarda tanlangan.
+Baholaş seedlari (1–30) ular bilan kesişmaydi.
+
+Yangi signal turi `variance_screen` ("Statistik ekran (Imhof)"). 1-bölimdagi jadval faqat qoida ekranlari uçun va özgarmagan; quyida yangi turning özi.
+
+| Körsatkiç | Qiymat |
+|---|---|
+| Ekilgan kelişuv bozorlari (parallel narx, narx qotişi, hajm qisqartiriş) | 90 |
+| Imhof signali topdi (20 savdo kuni içida) | 35 (39%) |
+| Bozorlar böyiça (topdi/ekilgan) | cement_42 25/30, lpg 5/30, rebar 5/30 |
+| Qoida ekranlari topdi | 90 (100%) |
+| Faqat Imhof topdi (qoidalar topmagan) | 0 |
+| Faqat qoidalar topdi | 55 |
+| Imhof qoidadan oldin / keyin topdi | 0 / 35 |
+| Aniqlaş keçikişi, mediana: Imhof / qoidalar | 9 / 3.0 savdo kuni |
+| Imhof signallari jami | 37 |
+| Ulardan ekilgan kelişuv bozorida (töğri) | 37 |
+| Begunoh hodisalarda soxta signal | 0 |
+| Boşqa ekilgan hodisa (ustun mavqe, çakana narx) bozorida | 0 |
+| Hec narsa ekilmagan bozorda soxta signal | 0 |
+| Barça ekranlar birga, precision (örtaça) | 1.000 |
+
+**Halol xulosa.** Model qoida ekranlarini almaştirmaydi. U ekilgan kelişuvlarning bir qismini topadi, hammasini emas,
+va deyarli har safar qoidalardan keyin: özgariş belgisi 10 kunlik oynada yiğiladi va signal ehtimolning 5 kun ketma-ket yuqori bölişini talab qiladi.
+Qoidalar topmagan birorta kelişuvni u topmadi. Soxta signallar: begunoh hodisalarda 0 ta (kurs sakraşi, mavsumiy ösiş),
+hec narsa ekilmagan bozorlarda 0 ta. Chegara öqitiş dunyolarida "soxta signal yöq" şartida tanlangan, şuning uçun u qattiq: precision yuqori, recall past.
+Narxning bir nuqtaga qotişi (sement) eng yaxşi körinadi; propan va armatura tipidagi parallel narx ösişini model kam topadi,
+çunki unda sotuvçilar narxining tarqoqligi kam özgaradi. Dunyo bizniki bölgani uçun haqiqiy bozorda aniqlik bu sonlardan past bölişi mumkin.
+Uning qiymati boşqada: usul xalqaro tan olingan, har bir kun uçun qaysi belgi ehtimolni oşirgani körsatiladi va qoidalarga bağliq bölmagan ikkinçi fikr beradi.
+
+## 5. Narx yetakçiligi (kim kimga ergaşadi)
 
 Har bir dunyoga (yuqoridagi seedlar) bitta bozorda yetakçi ekilgan: bir sotuvçi narxni 4–8% li qadamlar bilan özgartiradi,
 uç boşqa sotuvçi har qadamni 1–2 kundan keyin takrorlaydi. Ekilgan dunyo asosiy dunyodan alohida yasaladi

@@ -177,7 +177,7 @@ export interface CompanyGraph {
 
 /* ------------------------------------------------------------------ market radar (mirrors backend/radar/views.py) */
 
-export type SignalKind = "parallel_price" | "price_rigidity" | "supply_withholding" | "dominant_spike" | "pass_through";
+export type SignalKind = "parallel_price" | "price_rigidity" | "supply_withholding" | "dominant_spike" | "pass_through" | "variance_screen";
 
 export interface RadarLive {
   last_ok_at: string | null;
@@ -657,4 +657,38 @@ export interface MarketLeaders {
   leaders: { id: number | null; seller: string; followers: string[]; strength: number }[];
   edges: LeaderEdge[];
   note: string;
+}
+
+/* Imhof statistical screens (backend/radar/imhof_view.py); a model trained on synthetic worlds only. */
+export type ImhofScreen = "cv" | "spread" | "kurtosis" | "skewness" | "rel_distance";
+
+export interface RadarImhofColumn {
+  label: string;
+  value: (number | null)[];
+  /** median of the last 10 days */
+  recent: (number | null)[];
+  /** quartile band of the 30 days before them: the baseline */
+  base_lo: (number | null)[];
+  base_hi: (number | null)[];
+}
+
+export interface RadarImhofDriver {
+  feature: string;
+  label: string;
+  push: number;
+  value: number;
+}
+
+export interface RadarImhof {
+  market: string;
+  synthetic: boolean;
+  days: string[];
+  sellers: number[];
+  screens: Record<ImhofScreen, RadarImhofColumn>;
+  probability: (number | null)[];
+  drivers: RadarImhofDriver[][];
+  threshold: number | null;
+  streak_days: number | null;
+  alarms: { start: string; end: string }[];
+  model: { trained_on: string; synthetic: boolean } | null;
 }

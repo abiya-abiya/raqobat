@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 DOMINANCE_SHARE = 0.40  # art. 13: a share of 40% or more is a dominant position
 
-COORDINATED = {"parallel_price", "price_rigidity", "moved_together", "cluster"}
+COORDINATED = {"parallel_price", "price_rigidity", "variance_screen", "moved_together", "cluster"}
 VOLUME = {"supply_withholding", "withhold_rise"}
 DOMINANT_PRICE = {"dominant_spike", "leader_jump"}
 
