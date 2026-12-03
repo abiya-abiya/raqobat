@@ -18,7 +18,7 @@ FALLBACK_RATE = 12_000.0
 
 
 def _cbu_get(url: str) -> bytes:
-    with httpx.Client(headers={"User-Agent": "ZiyrakRadar/0.1"}, timeout=20.0) as client:
+    with httpx.Client(headers={"User-Agent": "MarketPulse/0.1"}, timeout=20.0) as client:
         resp = client.get(url)
         resp.raise_for_status()
         return resp.content

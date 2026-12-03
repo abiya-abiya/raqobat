@@ -9,7 +9,7 @@ import httpx
 
 from .files import _pdf, html_to_text
 
-USER_AGENT = "ZiyrakAI/0.1"
+USER_AGENT = "MarketPulse/0.1"
 MIN_CHARS = 500
 
 

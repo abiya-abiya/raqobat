@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-USER_AGENT = "ZiyrakRadar/0.1"
+USER_AGENT = "MarketPulse/0.1"
 TIMEOUT = 20.0
 SPOT_URL = "https://uzex.uz/Trade/NewSpotTable?Length=500&Page=1&Offset=0"
 DEALS_URL = "https://uzex.uz/Trade/List?Length=500&Page=1&Offset=0"

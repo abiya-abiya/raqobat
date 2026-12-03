@@ -1,4 +1,4 @@
-# Ziyrak AI: project rules
+# Market Pulse: project rules
 
 ## User privacy (highest priority)
 

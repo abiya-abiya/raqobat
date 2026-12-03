@@ -1,4 +1,4 @@
-/* The public face of Ziyrak Radar: what the radar sees on the exchange, how a signal becomes a case, what
+/* The public face of Market Pulse: what the radar sees on the exchange, how a signal becomes a case, what
    it measures and what it cannot know. Live figures (markets, sellers, the benchmark) come from the API;
    the small drawings are illustrations, marked as such. */
 import { useQuery } from "@tanstack/react-query";
@@ -27,7 +27,7 @@ import { Logo } from "../components/Logo";
 import { api } from "../lib/api";
 import { percent } from "../lib/format";
 
-const BRAND = "Ziyrak Radar";
+const BRAND = "Market Pulse";
 
 const LAWS = [
   "10-modda. Şaxslar guruhi",

@@ -15,7 +15,7 @@ import httpx
 
 from ..models import LawArticle
 
-USER_AGENT = "ZiyrakAI/0.1"
+USER_AGENT = "MarketPulse/0.1"
 STOP_CLASSES = {"SIGNATURE"}
 HEADING_RE = re.compile(r"^(\d+)(?:\x01(\d+)\x02)?-modda\.?\s*(.*)$", re.S)
 HEADING_RU_RE = re.compile(r"^Статья\s+(\d+)(?:\x01(\d+)\x02)?\.?\s*(.*)$", re.S | re.I)

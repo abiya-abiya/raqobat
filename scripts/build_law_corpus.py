@@ -30,7 +30,7 @@ from ziyrak.laws.lexuz import parse_lex_page  # noqa: E402
 
 OUT_DIR = ROOT / "data" / "laws"
 RAW_DIR = OUT_DIR / "raw"
-USER_AGENT = "ZiyrakAI/0.1"
+USER_AGENT = "MarketPulse/0.1"
 
 # law code -> lex.uz document ids. A negative id on lex.uz serves the
 # Uzbek Latin-script text; the Russian id is kept for reference.

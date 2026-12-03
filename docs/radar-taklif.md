@@ -1,4 +1,4 @@
-# Taklif: Ziyrak Radar — birjada kartel kelişuvlarini erta aniqlaş
+# Taklif: Market Pulse — birjada kartel kelişuvlarini erta aniqlaş
 
 Holat: **taklif, jamoada muhokama uçun.** Sana: 2026-12-02. Muallif: Ziyrak AI jamoasi.
 
@@ -32,7 +32,7 @@ Ziyrakning kodi yöqolmaydi: uning katta qismi yangi ğoyada qayta işlatiladi (
 
 **Halol izoh.** Biz avval "Qömita propan işini 4–5 oy keçikib topdi" deb öylagan edik. Bu töliq töğri emas: Qömita 2026-yil 11-yanvardayoq propan qimmatlaşgani haqida izoh bergan [manba: yangilik]. Demak, muammoni yanvarda bilişgan, qaror esa martda çiqqan. Töğriroq daʼvo şunday: **"belgilar paydo bölgan kunlardayoq avtomatik signal va tayyor dalillar töplami"**. Bu holda tergov tezroq boşlanadi va dalil yiğişga ketadigan vaqt qisqaradi. "4 oy oldin topardik" deb aytmaymiz.
 
-## 3. Yeçim: Ziyrak Radar qanday işlaydi
+## 3. Yeçim: Market Pulse qanday işlaydi
 
 1. **Kuzatadi.** Savdo vaqtida har 5 daqiqada UZEX saytining oçiq sahifalaridan bugungi lotlar va bitimlarni oladi.
 2. **Saqlaydi.** Har bir olingan nusxa özgarmas arxivga yoziladi. Tarix şu kundan boşlab töplanadi.
