@@ -40,6 +40,8 @@ python manage.py radar_seed --synthetic   # a synthetic market world with plante
 python manage.py runserver                # open http://127.0.0.1:8000/radar
 ```
 
+**Database.** SQLite (`data/ziyrak.db`) works with no setup. For PostgreSQL 14 or later, run `pip install -e ".[postgres]"`, create a database and a role that owns it (with `CREATEDB` so the tests can make their own database), and set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` and `POSTGRES_PORT` in `.env`. Then `python manage.py migrate`. To move existing data: with `POSTGRES_DB` empty run `python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e admin.logentry -e sessions -o dump.json`, then with it set run `migrate` and `loaddata dump.json`.
+
 For UI development run `npm run dev` in `frontend/` (http://127.0.0.1:5173, API calls are proxied to Django).
 
 ### LLM modes

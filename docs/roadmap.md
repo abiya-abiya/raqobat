@@ -30,7 +30,7 @@ Two features kept as options; each can be added without changing the screens.
 
 ## 3. Scale (months 6–12)
 
-- PostgreSQL with pgvector replaces SQLite; law articles and clauses get dense embeddings (bge-m3) for retrieval next to BM25.
+- PostgreSQL (already supported: set `POSTGRES_*` in `.env`) with pgvector; law articles and clauses get dense embeddings (bge-m3) for retrieval next to BM25.
 - Analysis jobs move to a queue (Celery or RQ) so many documents are processed in parallel; the Claude Message Batches API halves the cost of large overnight runs.
 - Watch every dominant platform and the largest sellers' public terms, not only marketplaces: banks (BNPL), telecom, ride-hailing, delivery.
 
