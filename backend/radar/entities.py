@@ -5,6 +5,7 @@ A board stores only `{kind}:{ref}` references; everything shown about an entity 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 from django.db.models import Q
 from drf_spectacular.types import OpenApiTypes
@@ -237,8 +238,45 @@ def _cartel_laws(f: Found):
     return [(ref("law", CARTEL_LAW, law_ref_label(CARTEL_LAW), a.title if a else ""), "modda")]
 
 
+def _seller_follow(f: Found, leads: bool):
+    """Directed strings follower -> leader labelled "ergaşadi": `leads` lists those who follow this seller."""
+    from .leadership import edge_label, seller_edges
+
+    me = f.obj.name
+    out = []
+    for mk, e in seller_edges(f.obj):
+        if leads and e["leader"] == me and e["follower_id"]:
+            out.append((ref("seller", e["follower_id"], e["follower"], mk.title), edge_label(e), "in"))
+        elif not leads and e["follower"] == me and e["leader_id"]:
+            out.append((ref("seller", e["leader_id"], e["leader"], mk.title), edge_label(e), "out"))
+    return out
+
+
+def _seller_followers(f: Found):
+    return _seller_follow(f, True)
+
+
+def _seller_follows(f: Found):
+    return _seller_follow(f, False)
+
+
+def _market_leaders(f: Found):
+    from .leadership import analyse_market, leadership_json
+
+    a = analyse_market(f.obj)
+    if a is None:
+        return []
+    data = leadership_json(f.obj, a)
+    return [
+        (ref("seller", r["id"], r["seller"], f"{len(r['followers'])} ta ergaşuvçi"), f"yetakçi · {len(r['followers'])} ergaşuvçi")
+        for r in data["leaders"]
+        if r["id"]
+    ]
+
+
 RELATIONS = {
     "market": {
+        "leaders": ("Narx yetakçilari", _market_leaders),
         "sellers": ("Bozordagi sotuvçilar", _market_sellers),
         "cartels": ("Ehtimoliy kartellar", _market_cartels),
         "signals": ("Bozor signallari", _market_signals),
@@ -248,6 +286,8 @@ RELATIONS = {
         "cartels": ("Ehtimoliy kartellar", _seller_cartels),
         "signals": ("Sotuvçi signallari", _seller_signals),
         "affiliates": ("Aloqador şaxslar", _seller_affiliates),
+        "followers": ("Ergaşuvçilar", _seller_followers),
+        "follows": ("Kimga ergaşadi", _seller_follows),
     },
     "cartel": {
         "members": ("Kartel aʼzolari", _cartel_members),
@@ -297,6 +337,19 @@ def _market_facts(f: Found) -> tuple[str, list, list]:
         )
         top = st["sellers"][0]
         facts.append(fact("Eng yirik sotuvçi", f"{top['name']}, {pct(top['share'])}", lots_source(top["lots"])))
+    from .leadership import analyse_market
+
+    lead = analyse_market(mk)
+    top = lead.result.leaders()[:1] if lead else []
+    if top:
+        e = next(x for x in lead.result.edges if x.leader == top[0]["seller"])
+        facts.append(
+            fact(
+                "Narx yetakçisi",
+                f"{top[0]['seller']}: {len(top[0]['followers'])} ta sotuvçi narx özgarişiga ergaşadi (belgi, isbot emas)",
+                _pair_source(e.as_json()),
+            )
+        )
     facts.append(fact("Oçiq signallar", str(mk.signals.filter(decision="pending").count())))
     flags = [dominance_flag(mk.title, s["name"], s["share"]) for s in st["sellers"] if s["id"] in st["dominant"]]
     return f"Bozor · {unit}", facts, flags
@@ -327,12 +380,46 @@ def _seller_facts(f: Found) -> tuple[str, list, list]:
                 "red",
             )
         )
+    facts += _seller_lead_facts(s)
     facts.append(fact("Bozorlar soni", str(len(rows))))
     facts.append(fact("Oçiq signallar", str(s.signals.filter(decision="pending").count())))
     if s.tin:
         facts.append(fact("STIR", s.tin))
     sub = "Sotuvçi" + (f" · {s.region}" if s.region else "")
     return sub, facts, flags
+
+
+def _pair_source(e: dict) -> str | None:
+    """Where to check an edge: the first event pair with its dates and lot ids."""
+    if not e["pairs"]:
+        return None
+    p = e["pairs"][0]
+
+    def part(name: str, key: str) -> str:
+        ids = " ".join(f"#{x}" for x in p[f"{key}_lots"])
+        return f"{name} {day(date.fromisoformat(p[f'{key}_day']))}" + (f" (UZEX lotlari {ids})" if ids else "")
+
+    return f"Narx özgarişi: {part(e['leader'], 'leader')}, {part(e['follower'], 'follower')}"
+
+
+def _seller_lead_facts(s: m.Seller) -> list[dict]:
+    """Price leadership is an indicator (belgi), never a flag with an article of its own."""
+    from .leadership import seller_edges
+
+    per_market: dict[str, list] = {}
+    for mk, e in seller_edges(s):
+        per_market.setdefault(mk.title, []).append(e)
+    out = []
+    for title, edges in list(per_market.items())[:3]:
+        leads = [e for e in edges if e["leader"] == s.name]
+        follows = [e for e in edges if e["follower"] == s.name]
+        parts = []
+        if leads:
+            parts.append(f"{len(leads)} ta sotuvçiga yetakçilik qiladi")
+        if follows:
+            parts.append(f"{len(follows)} ta sotuvçiga ergaşadi")
+        out.append(fact(f"Narx yetakçiligi: {title}", ", ".join(parts) + " (belgi, isbot emas)", _pair_source((leads or follows)[0])))
+    return out
 
 
 def _signal_facts(f: Found) -> tuple[str, list, list]:
@@ -446,6 +533,18 @@ SEARCH_CAP = 8
 SEARCH_LAWS = ("competition",)
 
 
+def _edge(src: str, row: tuple) -> dict:
+    """A string from the source card to the item. A row may add a direction: "out" = an arrow from the source
+    to the item, "in" = an arrow from the item to the source; without one the string has no arrowhead."""
+    item, label = row[0], row[1]
+    other = node_id(item["kind"], item["ref"])
+    way = row[2] if len(row) > 2 else None
+    if way is None:
+        return {"a": src, "b": other, "label": label}
+    a, b = (src, other) if way == "out" else (other, src)
+    return {"a": a, "b": b, "label": label, "directed": True}
+
+
 class ExpandView(APIView):
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request, kind: str, ref: str, rel: str):
@@ -456,8 +555,8 @@ class ExpandView(APIView):
             return Response({"detail": "nomaʼlum boğlaniş"}, status=status.HTTP_400_BAD_REQUEST)
         found = RELATIONS[kind][rel][1](f)
         src = node_id(kind, ref)
-        items = [item for item, _ in found[:EXPAND_CAP]]
-        edges = [{"a": src, "b": node_id(item["kind"], item["ref"]), "label": label} for item, label in found[:EXPAND_CAP]]
+        items = [row[0] for row in found[:EXPAND_CAP]]
+        edges = [_edge(src, row) for row in found[:EXPAND_CAP]]
         return Response({"items": items, "edges": edges, "total": len(found)})
 
 

@@ -50,43 +50,29 @@ Qidirilgan manbalar va natija:
 
 Qoida: sonni taxmin qilgandan körä haftani tuşirib qoldiramiz. Data kelgaç, `python scripts/radar_bench.py` qayta işga tuşiriladi.
 
-## 3. Taxminiy zarar (söm hisobida)
+## 3. Narx yetakçiligi (kim kimga ergaşadi)
 
-`ziyrak/market/harm.py`: "oldin va keyin" usuli. Signaldan oldingi 20 savdo kunining bozor narxi dollar kursi bilan birga
-signal davriga köçiriladi (kartelsiz narx), haqiqiy narxdan farq sotilgan hajmga köpaytiriladi. Past va yuqori qiymat:
-10 va 30 kunlik taqqoslash davri hamda baza davridagi kunlik narx tebranişi. Sintetik dunyoda har bir ekilgan holat uçun
-haqiqiy ortiqça tölov maʼlum (`World.overcharge`): generator har bir lot narxini ekilgan kelişuvsiz holda ham yozib boradi.
-Taxmin va haqiqat signalning özi qamragan davrda soliştirilgan.
+Har bir dunyoga (yuqoridagi seedlar) bitta bozorda yetakçi ekilgan: bir sotuvçi narxni 4–8% li qadamlar bilan özgartiradi,
+uç boşqa sotuvçi har qadamni 1–2 kundan keyin takrorlaydi. Ekilgan dunyo asosiy dunyodan alohida yasaladi
+(`synthetic.plant_leadership`), şuning uçun 1-bölimdagi sonlar özgarmaydi. Dollar kursi sakraşi, mavsumiy ösiş va
+kartel stsenariylari yetakçilik ekilmagan bozorlarda qoladi: ularda topilgan har bir qirra soxta hisoblanadi.
 
-150 ta ekilgan holatdan 150 tasi topilgan, 150 tasi uçun söm taxmini berilgan
-(30 ta çakana asimmetriya holati hajmsiz, ularga taxmin berilmaydi).
-
-| Körsatkiç | Qiymat |
+| Körsatkiç | Natija |
 |---|---|
-| Mediana mutlaq xato (taxmin va haqiqat) | **20%** |
-| Mediana xato, işora bilan (+ ortiq baholaş) | 14% |
-| Haqiqat past–yuqori oralığida yotgan holatlar | **62%** |
+| Yetakçi topildi (bozorning birinçi yetakçisi ekilgan sotuvçi) | 30 / 30 dunyoda |
+| Ergaşuvçilar topildi | 81 / 90 |
+| Örtaça keçikiş (topilgan qirralar medianasi) | 2.0 kun |
+| Ekilgan bozorda ortiqça qirralar | 5 |
+| Soxta qirralar: kurs sakraşi yoki mavsumiy ösişli bozorlarda (propan kabi kartelli bozor ham şu yerda sanaladi) | 9 |
+| Soxta qirralar: kartel stsenariyli, kurs sakraşisiz bozorlarda | 0 |
+| Soxta qirralar: boşqa bozorlarda | 1 |
 
-| Signal turi | Holatlar | Mediana mutlaq xato | Mediana xato (işora bilan) | Oralıqda |
-|---|---|---|---|---|
-| Ustun mavqe narxi (`dominant_spike`) | 30 | 13% | 0% | 87% |
-| Parallel narx (`parallel_price`) | 60 | 24% | 19% | 48% |
-| Narx qotişi (`price_rigidity`) | 30 | 30% | 16% | 67% |
-| Hajmni uşlab qoliş (`supply_withholding`) | 30 | 20% | 15% | 60% |
+Tekşirilgan bozorlar: ekilmagan 690 ta (30 dunyoda). Qoida: sotuvçining silliqlangan narxi 3% va undan
+köp özgarsa hodisa; B ning hodisasi A nikidan 1–3 savdo kuni keyin xuddi şu tomonga bölsa ergaşiş (bir kunda bölsa hisoblanmaydi);
+kamida 5 marta, 60% va undan köpida, tasodifdan kamida 2 baravar köp (B hodisalarini taqvim böyiça aylantirib sanalgan),
+va A→B tartibi B→A dan kamida 3 baravar köp bölişi kerak.
 
-**Begunoh hodisalar.** Signal berilmagan bozorlarda kurs sakraşi va mavsumiy ösiş davrini "göyo signal bor" deb usulga berdik.
-Kurs sakraşida usul kursga tuzatgani uçun mediana narx farqi nolga yaqin, yarmidan köp holatda zarar berilmaydi; ayrim
-holatlarda tasodifiy yürişdan qoldiq qoladi (eng katta qiymat jadvalda). Mavsumiy ösişda esa usul uni zarardan ajrata olmaydi:
-u xarajat va mavsum sababini bilmaydi va asosli ösişni ham zarar deb sanaydi. Ammo bu davrlarda radarning özi signal bermagan
-(0 ta signal, ulardan zarar bilan 0 ta), şuning uçun hisobotda bunday söm körinmaydi.
-
-| Hodisa | Holatlar | Zarar berilmagan | Mediana narx farqi | Eng katta narx farqi |
-|---|---|---|---|---|
-| `fx_shock` | 120 | 51% | 0.0% | 7.5% |
-| `seasonal` | 30 | 3% | 3.0% | 9.6% |
-
-**Halol izoh.** Haqiqat generatorning özidan olingan, usul esa shu generatorning qoidalariga (umumiy kurs omili, bir tekis
-tasodifiy yürişlar) mos. Haqiqiy bozorda xarajat omillari köp va nomaʼlum, shuning uçun bu xato haqiqiy bozordagi xatoning
-quyi bahosi. Usul odatda biroz ortiqça baholaydi (mediana xato ishorasi musbat): signal narx köterilganda ishga tuşadi,
-şuning uçun tasodifiy ösiş ham taxminga qöşiladi. Oraliq statistik işonç oralığı emas. Söm taxmini isbot emas va jarima hisobi emas.
-
+**Halol izoh.** Bu belgi isbot emas: oligopoliyada raqobatçining narxiga ergaşiş qonuniy bölişi mumkin. Soxta qirralarning köpi
+umumiy ösiş qadamlari (kartelning parallel ösişi, mavsumiy ösiş) bir necha kun farq bilan kelgan bozorlarda paydo bölgan:
+bu holda qoida umumiy sababni ergaşiş deb adaştirişi mumkin.
+Ekilgan dunyoda yetakçi barqaror, ammo bu dunyoni biz yasaganmiz: haqiqiy bozorda sotuv kunlari kam va narx qadamlari noaniq bölişi mumkin.

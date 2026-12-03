@@ -39,8 +39,8 @@ function freeSpot(p: Point, taken: Point[]): Point {
 /** The nearest spot at or below `p` where a card or note does not sit on another. */
 export const findFree = (board: Board, p: Point): Point => freeSpot(p, [...board.nodes, ...board.notes]);
 
-const samePair = (s: { a: string; b: string; label: string }, a: string, b: string, label: string) =>
-  s.label === label && ((s.a === a && s.b === b) || (s.a === b && s.b === a));
+const samePair = (s: { a: string; b: string; label: string; directed?: boolean }, a: string, b: string, label: string, directed = false) =>
+  s.label === label && ((s.a === a && s.b === b) || (!directed && !s.directed && s.a === b && s.b === a));
 
 const stringId = (a: string, b: string, label: string) => `s:${a}|${b}|${label}`;
 
@@ -62,16 +62,18 @@ export function addEntities(board: Board, from: string | null, items: EntityRef[
     nodes.push({ id: nodeId(it.kind, it.ref), kind: it.kind, ref: it.ref, x: Math.round(spot.x), y: Math.round(spot.y), pinned: false });
   });
   let next: Board = { ...board, nodes };
-  for (const e of edges) next = addString(next, e.a, e.b, e.label);
+  for (const e of edges) next = addString(next, e.a, e.b, e.label, e.directed);
   return next;
 }
 
-/** A red string between two cards on the board; no self-loops, no second string with the same label. */
-export function addString(board: Board, a: string, b: string, label: string): Board {
+/** A red string between two cards on the board; no self-loops, no second string with the same label.
+    `directed`: an arrow from a to b; it does not match the same label the other way round. */
+export function addString(board: Board, a: string, b: string, label: string, directed = false): Board {
   const ids = new Set(board.nodes.map((n) => n.id));
   const text = label.trim();
-  if (a === b || !ids.has(a) || !ids.has(b) || board.strings.some((s) => samePair(s, a, b, text))) return board;
-  return { ...board, strings: [...board.strings, { id: stringId(a, b, text), a, b, label: text }] };
+  if (a === b || !ids.has(a) || !ids.has(b) || board.strings.some((s) => samePair(s, a, b, text, directed))) return board;
+  const str = { id: stringId(a, b, text), a, b, label: text, ...(directed ? { directed: true } : {}) };
+  return { ...board, strings: [...board.strings, str] };
 }
 
 export const removeString = (board: Board, id: string): Board => ({

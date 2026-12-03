@@ -7,8 +7,9 @@ import clsx from "clsx";
 import { Scissors } from "lucide-react";
 import { memo } from "react";
 import { placeLabel, stringGeometry } from "../desk/geometry";
+import { arrowHead, headPoints } from "./arrow";
 
-export type StringData = { label: string; active: boolean; dim: boolean; onCut: (id: string) => void };
+export type StringData = { label: string; active: boolean; dim: boolean; onCut: (id: string) => void; directed?: boolean };
 
 const RED = "#ff6b5e";
 
@@ -28,6 +29,8 @@ export const StringEdge = memo(function StringEdge({ id, source, target, data, s
   const others = [...lookup.values()].filter((n) => n.id !== source && n.id !== target && n.measured.width).map(box);
   const spot = data.label ? placeLabel(g, others, { w: data.label.length * 6.5 + 18, h: 22 }) : g.label;
   const lit = selected || data.active;
+  // a directed string ("A ergaşadi B") ends in an arrowhead on its target card
+  const head = data.directed && g.at ? arrowHead(g.at(1), g.at(0.96), lit ? 15 : 13) : null;
   return (
     <>
       <path d={g.path} fill="none" stroke={RED} strokeOpacity={data.dim ? 0.04 : lit ? 0.5 : 0.18} strokeWidth={lit ? 12 : 8} style={{ filter: "blur(4px)" }} />
@@ -37,6 +40,7 @@ export const StringEdge = memo(function StringEdge({ id, source, target, data, s
         interactionWidth={24}
         style={{ stroke: RED, strokeWidth: lit ? 3 : 2.2, opacity: data.dim ? 0.15 : 1, transition: "opacity .3s" }}
       />
+      {head && <polygon points={headPoints(head)} fill={RED} opacity={data.dim ? 0.15 : 1} />}
       <EdgeLabelRenderer>
         <div
           className="nodrag nopan absolute flex items-center gap-1.5"

@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import models as m
-from .entities import EXPAND_CAP, RELATIONS, find, node_id
+from .entities import EXPAND_CAP, RELATIONS, _edge, find, node_id
 
 STATUSES = {k for k, _ in m.CASE_STATUSES}
 
@@ -45,12 +45,14 @@ def seed_board(f, rels: list) -> dict:
     for i, rel in enumerate(r for r in rels if r in RELATIONS[f.kind]):
         found = RELATIONS[f.kind][rel][1](f)[:EXPAND_CAP]
         x = columns[i % len(columns)]
-        for j, (item, label) in enumerate(found):
+        for j, row in enumerate(found):
+            item = row[0]
             nid = node_id(item["kind"], item["ref"])
             if nid not in seen:
                 seen.add(nid)
                 nodes.append({"id": nid, "kind": item["kind"], "ref": item["ref"], "x": x, "y": round((j - (len(found) - 1) / 2) * ROW), "pinned": False})
-            strings.append({"id": f"s:{root}|{nid}|{label}", "a": root, "b": nid, "label": label})
+            e = _edge(root, row)
+            strings.append({"id": f"s:{e['a']}|{e['b']}|{e['label']}", **e})
     return {"nodes": nodes, "strings": strings, "notes": []}
 
 

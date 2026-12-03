@@ -85,6 +85,20 @@ describe("strings and nodes", () => {
     expect(addString(one, "market:lpg", "seller:1", "bir guruh").strings).toHaveLength(2);
   });
 
+  it("keeps the direction of a directed string and treats the other way round as another string", () => {
+    const b = addEntities(start(), "market:lpg", [seller(1), seller(2)], []);
+    const one = addString(b, "seller:1", "seller:2", "ergaşadi · ~1 kun · 6 marta", true);
+    expect(one.strings[0]).toMatchObject({ a: "seller:1", b: "seller:2", directed: true });
+    expect(addString(one, "seller:1", "seller:2", "ergaşadi · ~1 kun · 6 marta", true).strings).toHaveLength(1);
+    expect(addString(one, "seller:2", "seller:1", "ergaşadi · ~1 kun · 6 marta", true).strings).toHaveLength(2);
+    expect(addString(b, "seller:1", "seller:2", "bir manzil").strings[0]).not.toHaveProperty("directed");
+  });
+
+  it("passes the direction of expansion edges on to the board", () => {
+    const b = addEntities(start(), "market:lpg", [seller(1)], [{ a: "seller:1", b: "market:lpg", label: "ergaşadi", directed: true }]);
+    expect(b.strings[0]).toMatchObject({ a: "seller:1", b: "market:lpg", directed: true });
+  });
+
   it("removing a card removes its strings", () => {
     const b = addEntities(start(), "market:lpg", [seller(1), seller(2)], [edge(1), edge(2)]);
     const r = removeNode(b, "seller:1");

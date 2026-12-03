@@ -129,6 +129,7 @@ export function BoardCanvas({
         selected: s.id === edgeSel,
         data: {
           label: s.label,
+          directed: s.directed,
           active: selected !== null && (s.a === selected || s.b === selected),
           dim: focus !== null && !(s.a === selected || s.b === selected),
           onCut: cut,

@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import cases, entities, sessions, views
+from . import cases, entities, leadership, sessions, views
 
 # market codes may hold a colon (auto:...); suffix routes come before the bare code
 urlpatterns = [
@@ -26,6 +26,7 @@ urlpatterns = [
     path("signals/<int:signal_id>/review", views.SignalReviewView.as_view()),
     path("signals/<int:signal_id>/laws", views.SignalLawsView.as_view()),
     re_path(r"^markets/(?P<code>[^/]+)/affiliations$", views.MarketAffiliationsView.as_view()),
+    re_path(r"^markets/(?P<code>[^/]+)/leaders$", leadership.MarketLeadersView.as_view()),
     re_path(r"^markets/(?P<code>[^/]+)/memo\.docx$", views.MemoView.as_view()),
     re_path(r"^markets/(?P<code>[^/]+)/regulated$", views.MarketRegulatedView.as_view()),
     re_path(r"^markets/(?P<code>[^/]+)/summary$", views.MarketSummaryView.as_view()),

@@ -13,6 +13,7 @@ import { RadarHeader } from "../components/radar/RadarHeader";
 import { TodayPrices } from "../components/radar/TodayPrices";
 import { MarketReport } from "../components/radar/MarketReport";
 import { MarketReplay } from "../components/replay/MarketReplay";
+import { PriceLeaders } from "../components/radar/PriceLeaders";
 import { PriceChart, RetailChart, VolumeChart } from "../components/radar/MarketCharts";
 import { SignalList, sortSignals } from "../components/radar/SignalList";
 import { MARKET_PERIODS, PeriodPicker } from "../components/radar/PeriodPicker";
@@ -236,6 +237,7 @@ export function MarketPage() {
                         <RetailChart detail={detail} selected={selected} />
                       </section>
                     )}
+                    <PriceLeaders code={code} span={span} />
                   </>
                 )}
                 {!detail.factor_ok && (

@@ -9,7 +9,7 @@ planted on top; "innocent" events (a currency shock, a slow seasonal rise) must 
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 
 from . import catalog
@@ -73,6 +73,7 @@ class World:
     # market code -> per trading day, what buyers paid above the price without the planted collusion,
     # in UZS per unit, averaged over the day's lots (0 where nothing was planted). The harm benchmark's truth.
     overcharge: dict[str, list[float]] = field(default_factory=dict)
+    leadership: list[Scenario] = field(default_factory=list)  # filled by plant_leadership only
 
 
 def trading_days(n: int, end: date) -> list[date]:
@@ -305,3 +306,49 @@ def inject_collusion(
                 )
             )
     return out
+
+
+LEADER_MARKETS = ["polyethylene", "coal", "urea", "ammophos", "steel_pipe", "maize", "polypropylene"]
+LEADER_FOLLOWERS = 3
+
+
+def plant_leadership(world: World, seed: int = 0) -> World:
+    """A copy of `world` with one planted price leader: in a market with no other scenario one seller moves its
+    price in steps of 4-8% every 9+ trading days and three others copy each step 1 or 2 days later, by about the
+    same size. Opt-in and separate from `generate`, so the existing worlds, seeds and benchmark do not change.
+    The new Scenario (kind "price_leadership", members = leader first, then followers) is in `leadership`."""
+    rng = random.Random(f"leadership-{seed}")
+    busy = {sc.market for sc in world.scenarios + world.innocent}
+    code_of = {lot.product: catalog.classify(lot.product).code for lot in world.lots}
+    sellers: dict[str, list[str]] = {}
+    for lot in world.lots:
+        sellers.setdefault(code_of[lot.product], [])
+        if lot.seller not in sellers[code_of[lot.product]]:
+            sellers[code_of[lot.product]].append(lot.seller)
+    pick = next((c for c in LEADER_MARKETS if c in sellers and c not in busy and len(sellers[c]) >= LEADER_FOLLOWERS + 2), None)
+    if pick is None:
+        return world
+    n = len(world.days)
+    members = sorted(sellers[pick])
+    rng.shuffle(members)
+    members = members[: LEADER_FOLLOWERS + 1]
+    steps, day = [], rng.randint(10, 16)
+    while day < n - 6:
+        steps.append((day, rng.choice([-1, 1]) * rng.uniform(0.04, 0.08)))
+        day += rng.randint(9, 14)
+    mult = {s: [1.0] * n for s in members}
+    for day, size in steps:
+        for k, s in enumerate(members):
+            at = day if k == 0 else day + rng.randint(1, 2)
+            f = 1 + size * (1 if k == 0 else rng.uniform(0.9, 1.1))
+            for i in range(min(at, n), n):
+                mult[s][i] *= f
+    pos = {d: i for i, d in enumerate(world.days)}
+    lots = [
+        replace(lot, start_price=round(lot.start_price * mult[lot.seller][pos[lot.trade_day]], -2))
+        if code_of[lot.product] == pick and lot.seller in mult
+        else lot
+        for lot in world.lots
+    ]
+    sc = Scenario("yetakçi", pick, "price_leadership", members, steps[0][0], {"steps": len(steps), "lags": [1, 2]})
+    return replace(world, lots=lots, leadership=[sc])

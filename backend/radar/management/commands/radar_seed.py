@@ -12,8 +12,10 @@ from radar.store import ingest_deals, ingest_lots, ingest_registry, ingest_retai
 from ziyrak.market import synthetic
 
 
-def seed_world(seed: int = 7, days: int = 120, end: date | None = None, markets: int = 24) -> dict:
+def seed_world(seed: int = 7, days: int = 120, end: date | None = None, markets: int = 24, leadership: bool = False) -> dict:
     world = synthetic.generate(seed=seed, days=days, end=end or date.today() - timedelta(days=1), markets=markets)
+    if leadership:  # opt-in: one market gets a planted price leader and followers
+        world = synthetic.plant_leadership(world, seed)
     folder = fx_dir(True)
     folder.mkdir(parents=True, exist_ok=True)
     cache = folder / "usd.json"
@@ -36,9 +38,10 @@ class Command(BaseCommand):
         parser.add_argument("--seed", type=int, default=7)
         parser.add_argument("--days", type=int, default=120)
         parser.add_argument("--markets", type=int, default=24)
+        parser.add_argument("--leadership", action="store_true", help="plant a price leader and followers in one market")
 
-    def handle(self, *args, synthetic: bool, seed: int, days: int, markets: int, **opts):
+    def handle(self, *args, synthetic: bool, seed: int, days: int, markets: int, leadership: bool = False, **opts):
         if not synthetic:
             raise CommandError("only --synthetic seeding exists; real data comes from radar_collect")
-        self.stdout.write(f"ingested {seed_world(seed, days, markets=markets)}")
+        self.stdout.write(f"ingested {seed_world(seed, days, markets=markets, leadership=leadership)}")
         self.stdout.write(f"scanned {scan_all()}")

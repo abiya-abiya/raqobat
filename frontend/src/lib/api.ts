@@ -24,6 +24,7 @@ import type {
   RadarMarketDetail,
   RadarOverview,
   RadarSellerDetail,
+  MarketLeaders,
   RadarSignal,
   RadarStats,
   ReplayMarket,
@@ -64,6 +65,7 @@ export const urls = {
     affiliations: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/affiliations`,
     memo: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/memo.docx`,
     summary: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/summary`,
+    leaders: (code: string, days?: number) => `/api/radar/markets/${encodeURIComponent(code)}/leaders${days ? `?days=${days}` : ""}`,
     seller: (id: number) => `/api/radar/sellers/${id}`,
     review: (id: number) => `/api/radar/signals/${id}/review`,
     laws: (id: number) => `/api/radar/signals/${id}/laws`,
@@ -172,6 +174,7 @@ export const api = {
     affiliations: (code: string) => request<RadarAffiliation[]>(urls.radar.affiliations(code)),
     summary: (code: string) => request<{ summary: string; draft: boolean; signals: number[]; harm?: Harm | null }>(urls.radar.summary(code)),
     seller: (id: number) => request<RadarSellerDetail>(urls.radar.seller(id)),
+    leaders: (code: string, days?: number) => request<MarketLeaders>(urls.radar.leaders(code, days)),
     review: (id: number, decision: Decision, note = "") =>
       request<RadarSignal>(urls.radar.review(id), postJson({ decision, note })),
     setLawRefs: (id: number, law_refs: string[]) => request<RadarSignal>(urls.radar.laws(id), postJson({ law_refs })),

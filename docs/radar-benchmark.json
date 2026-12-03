@@ -41,6 +41,19 @@
     "found": 30,
     "law_right": 30
    }
+  },
+  "leadership": {
+   "planted": 30,
+   "leader_found": 30,
+   "followers_planted": 90,
+   "followers_found": 81,
+   "extra_in_planted": 5,
+   "markets": 690,
+   "false_innocent": 9,
+   "false_cartel": 0,
+   "false_quiet": 1,
+   "worlds": 30,
+   "median_lag": 2.0
   }
  },
  "harm": {
