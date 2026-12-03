@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Board, EntityRef } from "../../lib/types";
-import { addEntities, addNote, addString, arc, moveNode, nodeId, removeNode, removeNote, togglePin, updateNote } from "./board";
+import { addEntities, addNote, addString, addTied, arc, moveNode, nodeId, removeNode, removeNote, togglePin, updateNote } from "./board";
 
 const empty = (): Board => ({ nodes: [], strings: [], notes: [] });
 const start = (): Board => ({
@@ -175,5 +175,26 @@ describe("mergeBoards (a save refused because another tab saved first)", () => {
     const base = start();
     const remote = addNote(base, "boşqa oyna", 0, 0);
     expect(mergeBoards(base, base, remote)).toEqual(remote);
+  });
+});
+
+describe("addTied", () => {
+  it("puts a market's seller on the board tied to the market with its share", () => {
+    const b = addTied(start(), seller(7), { x: 320, y: 0 }, [edge(7)]);
+    expect(b.nodes.map((n) => n.id)).toEqual(["market:lpg", "seller:7"]);
+    expect(b.strings).toEqual([expect.objectContaining({ a: "market:lpg", b: "seller:7", label: "uluş 10,0%" })]);
+  });
+  it("keeps a card already on the board in place and only adds the missing string", () => {
+    const placed = addTied(start(), seller(7), { x: 500, y: 200 });
+    const again = addTied(placed, seller(7), { x: 0, y: 900 }, [edge(7)]);
+    expect(again.nodes).toHaveLength(2);
+    expect(again.nodes[1]).toMatchObject({ x: 500, y: 200 });
+    expect(again.strings).toHaveLength(1);
+    expect(addTied(again, seller(7), { x: 0, y: 0 }, [edge(7)])).toBe(again);
+  });
+  it("drops a string whose other end is not on the board", () => {
+    const b = addTied(empty(), seller(7), { x: 0, y: 0 }, [edge(7)]);
+    expect(b.nodes).toHaveLength(1);
+    expect(b.strings).toEqual([]);
   });
 });

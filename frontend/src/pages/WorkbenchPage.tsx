@@ -23,7 +23,7 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AddPanel } from "../components/tergov/AddPanel";
 import { fitAll } from "../components/tergov/fit";
-import { addAt, addCustom, addEntities, addNote, findFree, mergeBoards, nodeId, removeNode, togglePin, updateCustom } from "../components/tergov/board";
+import { addAt, addCustom, addEntities, addNote, addTied, findFree, mergeBoards, nodeId, removeNode, togglePin, updateCustom } from "../components/tergov/board";
 import { CartelPanel } from "../components/tergov/CartelPanel";
 import type { DropPayload } from "../components/tergov/dnd";
 import { BoardCanvas } from "../components/tergov/BoardCanvas";
@@ -254,8 +254,15 @@ function Workbench({ initial }: { initial: Case }) {
         return;
       }
       const id = nodeId(p.item.kind, p.item.ref);
-      if (boardRef.current.nodes.some((n) => n.id === id)) return focusOn(id);
-      setBoard(addAt(boardRef.current, p.item, at ?? beside()));
+      const edges = p.edges ?? [];
+      if (boardRef.current.nodes.some((n) => n.id === id)) {
+        const tied = addTied(boardRef.current, p.item, { x: 0, y: 0 }, edges);
+        if (tied !== boardRef.current) setBoard(tied);
+        return focusOn(id);
+      }
+      // clicked in with a string: beside the card the string comes from, so the string stays short
+      const from = edges.length ? boardRef.current.nodes.find((n) => n.id === edges[0].a) : undefined;
+      setBoard(addTied(boardRef.current, p.item, at ?? (from ? { x: from.x + 320, y: from.y } : beside()), edges));
       setSelected(id);
     },
     [putCartel, beside, focusOn],
@@ -487,6 +494,7 @@ function Workbench({ initial }: { initial: Case }) {
               />
             ) : leftTab === "add" ? (
               <AddPanel
+                board={board}
                 onAdd={(p) => {
                   dropItem(p);
                   setLeftOpen(false);

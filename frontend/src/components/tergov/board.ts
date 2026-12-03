@@ -123,6 +123,14 @@ export function addAt(board: Board, item: EntityRef, p: Point): Board {
   return { ...board, nodes: [...board.nodes, { id, kind: item.kind, ref: item.ref, x: Math.round(spot.x), y: Math.round(spot.y), pinned: false }] };
 }
 
+/** One entity placed like `addAt`, then tied with its strings (say, market to seller with the share).
+    A card already on the board stays where it is and only gains the strings it lacks. */
+export function addTied(board: Board, item: EntityRef, p: Point, edges: BoardEdge[] = []): Board {
+  let next = addAt(board, item, p);
+  for (const e of edges) next = addString(next, e.a, e.b, e.label, e.directed);
+  return next;
+}
+
 let customSeq = 0;
 
 /** An own card (person, address, document, fact): empty, ready to be named in the right pane. */

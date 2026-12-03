@@ -1,9 +1,10 @@
 /* What can be dragged from the left pane onto the board. A mouse uses the browser's drag and drop; a finger
    presses and holds an item for a moment, then drags it: a small chip follows the finger, and letting go
    over the board drops the item there. A quick tap still adds it the usual way. */
-import type { CustomType, EntityRef } from "../../lib/types";
+import type { BoardEdge, CustomType, EntityRef } from "../../lib/types";
 
-export type DropPayload = { type: "entity"; item: EntityRef } | { type: "custom"; ctype: CustomType } | { type: "cartel"; ref: string };
+/** an entity may bring the strings that tie it to a card already on the board */
+export type DropPayload = { type: "entity"; item: EntityRef; edges?: BoardEdge[] } | { type: "custom"; ctype: CustomType } | { type: "cartel"; ref: string };
 
 export const DND_TYPE = "application/x-tergov";
 /** the board listens for this event: detail = { payload, x, y } in screen pixels */
