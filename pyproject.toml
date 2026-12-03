@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ziyrak"
 version = "0.1.0"
-description = "AI review of digital platform offers and contracts against Uzbek law"
+description = "Early-warning radar for cartels and abuse of dominance on the Uzbek commodity exchange"
 authors = [{ name = "Ziyrak AI team" }]
 requires-python = ">=3.11"
 dependencies = [

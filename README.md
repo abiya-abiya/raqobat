@@ -1,25 +1,27 @@
 # Ziyrak AI
 
-AI review of digital-platform offers and contracts against Uzbek law, built for the Competition Committee hackathon (Track 5, AI for Digital Markets).
+An early-warning radar for cartels and abuse of dominance on the Uzbek commodity exchange (UZEX), built for the Competition Committee hackathon (AI Competition & Consumer Protection Challenge 2026, Track 5, AI for Digital Markets).
 
-Ziyrak AI takes a platform's public offer, seller agreement or privacy policy (a URL or a file), splits it into clauses, finds the matching articles in five Uzbek laws, and flags unfair clauses with a category, the violated article, a severity and a short rationale. It tracks new editions of each document and checks the rule that a dominant platform must publish changes at least 15 days before they take effect. The inspector confirms or rejects every finding, and the confirmed ones become a directive draft (DOCX). The system only proposes; the inspector decides.
+Ziyrak AI watches every market on the exchange, not a fixed list of goods. It collects lots, deals, the USD rate and retail prices, removes the exchange-rate effect, and runs explainable screens for parallel price rises, price rigidity, supply withholding, a dominant seller's price jump and retail prices that do not follow wholesale. Each signal names the article of the Law "On Competition" that its facts point to (19 and 29 for sellers acting together, 13 and 18 for a seller with a 40% share), with the reason in plain words. The inspector replays a market day by day like a camera recording, opens a case on the investigation board, ties sellers, signals and articles with red strings, and downloads the conclusion as DOCX. The system only proposes; the inspector decides.
 
 ## How it works
 
 ```
-URL or file ──> text ──> clauses ──> triage (Claude Haiku) ──> law retrieval (BM25 + anchors)
-                                              │                              │
-                                              └──> classify (Claude Sonnet) <┘
-                                                         │
-                         validation: only retrieved articles, only profile categories, exact quote
-                                                         │
-                       findings ──> inspector review ──> directive draft (DOCX)
-versions ──> diff + 15-day notice check
+UZEX lots + deals --+
+USD rate (cbu.uz) --+--> daily panel per market --> FX-adjusted prices --> screens --> signals
+retail receipts ----+                                                        |            |
+registry pairs --> groups of persons (art. 10) ------------------------------+            |
+                                                 articles picked from the facts <---------+
+                                                               |
+        radar overview -- market page -- replay (Kuzatuv) -- investigation board (Tergov stoli)
+                                                               |
+                                               inspector decision --> memo / conclusion (DOCX)
 ```
 
-- **Core** (`ziyrak/`, framework-free Python): ingestion, segmentation, 1995→2026 alphabet conversion, version diff, document profiles, law corpus and retrieval, LLM layer with response recording and replay, analysis pipeline, directive generator, benchmark.
-- **Backend** (`backend/`, Django + Django REST Framework): storage, REST API, OpenAPI schema for the Fair Tech integration, admin, background analysis.
-- **Frontend** (`frontend/`, React + Vite + Tailwind): document list, the annotated document reader with findings and review, version diff with the 15-day check, directive preview, statistics. All visible Uzbek text uses the 2026 alphabet.
+- **Core** (`ziyrak/market/`, framework-free Python): UZEX parser, market catalog, daily panels, FX adjustment, screens, article picking, groups of persons, synthetic worlds with planted cases, benchmark, memo.
+- **Backend** (`backend/radar/`, Django + Django REST Framework): polite collector, storage, scans, replay frames and alert calibration, possible cartels, investigation cases, REST API with an OpenAPI schema for the Fair Tech integration.
+- **Frontend** (`frontend/`, React + Vite + Tailwind): radar overview, market pages with charts and signals, the replay wall and market replay, the investigation workbench, statistics. All visible Uzbek text uses the 2026 alphabet.
+- **Earlier module:** AI review of platform offers against five Uzbek laws (`ziyrak/` core, `backend/core/`). Its API and benchmark stay and are described below; its screens are no longer in the UI.
 
 ## Quick start
 
@@ -34,8 +36,8 @@ cp .env.example .env              # add ANTHROPIC_API_KEY to use Claude; leave i
 cd frontend && npm install && npm run build && cd ..
 cd backend
 python manage.py migrate
-python manage.py seed_demo --analyze   # loads the demo documents and analyzes them
-python manage.py runserver             # open http://127.0.0.1:8000
+python manage.py radar_seed --synthetic   # a synthetic market world with planted cases
+python manage.py runserver                # open http://127.0.0.1:8000/radar
 ```
 
 For UI development run `npm run dev` in `frontend/` (http://127.0.0.1:5173, API calls are proxied to Django).
@@ -50,7 +52,11 @@ For UI development run `npm run dev` in `frontend/` (http://127.0.0.1:5173, API 
 
 `ZIYRAK_LLM` picks the mode: `auto` (Claude, then Gemini, then keyword), `claude`, `gemini` or `keyword`. Models are pinned in `ziyrak/config.py` (`claude-haiku-5-5`, `claude-sonnet-5-5`, `gemini-3.8-flash`). Every Claude answer is saved under `data/runs/`, so repeated analysis of the same text costs nothing and a benchmark run can be replayed offline.
 
-## Collections of legal sources
+## Earlier module: offer review
+
+The sections from here to "Market radar" describe the document-analysis module that came before the radar. `python manage.py seed_demo --analyze` loads and analyzes its demo documents.
+
+### Collections of legal sources
 
 Every document is checked only against the laws of its **collection**.
 
@@ -192,7 +198,7 @@ The left pane has three tabs. "Taxtada" lists what is on the board. "Qöşiş" h
 | GET/POST | `/api/radar/sessions[?demo=0\|1]` | replay sittings, newest first / start one `{"scope": "wall" \| "market", "market_code", "demo", ...}` |
 | GET/PATCH/DELETE | `/api/radar/sessions/{id}` | a sitting: position, speed, stops (added up), note |
 
-## API
+## Offer review API
 
 The REST API is under `/api/`; the interactive OpenAPI page is at `/api/docs/` and the schema at `/api/schema/`.
 
@@ -215,7 +221,7 @@ The REST API is under `/api/`; the interactive OpenAPI page is at `/api/docs/` a
 | GET/POST | `/api/collections` | list / create `{name, description, source_ids}` |
 | GET/PATCH/DELETE | `/api/collections/{id}` | collection with its sources and documents |
 
-## Benchmark
+## Offer review benchmark
 
 `data/gold/clauses.jsonl` has 200 labelled clauses (97 synthetic with known labels, 103 real clauses labelled as a draft and waiting for the lawyer's review; see `data/gold/README.md`).
 
