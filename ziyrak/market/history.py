@@ -85,11 +85,12 @@ def deal_key(code: str, n: int) -> str:
 
 
 def choose_markets(profiles: list[MarketProfile], k: int) -> list[str]:
-    """Codes that get a planted scenario: the named markets first (when present), then the largest by
-    real daily volume; at least MIN_SELLERS sellers are needed. Deterministic."""
-    ok = [p for p in profiles if p.sellers >= MIN_SELLERS]
-    by_code = {p.code: p for p in ok}
+    """Codes that get a planted scenario: the named markets first (when present, whatever their real seller
+    count, since the history invents its own sellers), then other catalog markets with at least MIN_SELLERS
+    sellers, largest by real daily volume. Automatic markets (one odd product each) never get one. Deterministic."""
+    by_code = {p.code: p for p in profiles}
     chosen = [c for c in PREFERRED if c in by_code][:k]
+    ok = [p for p in profiles if p.sellers >= MIN_SELLERS and not p.code.startswith("auto:")]
     rest = sorted((p for p in ok if p.code not in chosen), key=lambda p: (-p.daily_offered, p.code))
     return chosen + [p.code for p in rest[: max(0, k - len(chosen))]]
 

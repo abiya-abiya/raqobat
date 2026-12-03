@@ -123,3 +123,8 @@ def test_choose_markets_prefers_named_then_volume():
     assert history.choose_markets(ps, 3) == ["lpg", "sugar", "zzz"]
     assert history.choose_markets(ps, 4) == ["lpg", "sugar", "zzz", "aaa"]
     assert history.plan(["a", "b"]) == {"a": "propane", "b": "rigidity"}
+
+
+def test_choose_markets_takes_named_with_few_sellers_and_skips_automatic():
+    ps = [profile(c, sellers=s, volume=v) for c, s, v in [("lpg", 1, 1), ("auto:air", 9, 10**9), ("coal", 6, 50)]]
+    assert history.choose_markets(ps, 3) == ["lpg", "coal"]
