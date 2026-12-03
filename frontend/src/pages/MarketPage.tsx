@@ -85,6 +85,7 @@ export function MarketPage() {
       qc.invalidateQueries({ queryKey: ["radar", "overview"] });
       qc.invalidateQueries({ queryKey: ["radar", "stats"] });
       qc.invalidateQueries({ queryKey: ["radar", "summary", code] });
+      qc.invalidateQueries({ queryKey: ["entity"] }); // board cards show the decision and the open signal count
     },
     [qc, code],
   );

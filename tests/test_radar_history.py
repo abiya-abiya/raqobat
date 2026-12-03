@@ -143,6 +143,24 @@ def test_a_market_without_real_rows_gets_no_history():
     assert seed()["markets"] == 0
 
 
+def test_one_odd_row_does_not_set_the_history_level():
+    """Real exchange rows carry odd ones (a unit typed wrong, a huge lot at a token price). The history is built
+    backward from the real level, so that level must follow the typical row, not a volume-weighted outlier."""
+    price = 3_600.0
+    days = REAL_DAYS[:3]
+    deals = [Deal(f"e{i}{d:%d}", f"c{i}{d:%d}", synthetic.MARKETS["sugar"][0], 1_000.0, "тонна", 1_000.0 * price * (1 + 0.01 * i), "внутренний", "", d) for d in days for i in range(5)]
+    deals.append(Deal("odd", "codd", synthetic.MARKETS["sugar"][0], 11_576_944.0, "тонна", 11_576_944.0 * 133.0, "внутренний", "", days[1]))
+    ingest_deals(deals)
+    p = history.profile_of(m.Market.objects.get(code="sugar"))
+    assert price * 0.95 < p.level < price * 1.1
+    assert p.daily_offered < 20_000  # the odd 11.6 million is not the market's daily volume
+
+    lots = [_lot("lpg", s, f"Haqiqiy Kompaniya lpg-{s}", d, 8_000_000.0, 50) for d in days for s in range(5)]
+    lots.append(_lot("lpg", 9, "Haqiqiy Kompaniya lpg-9", days[0], 80_000.0, 5_000))  # 100x lower, 100x the volume
+    ingest_lots(lots)
+    assert 7_500_000 < history.profile_of(m.Market.objects.get(code="lpg")).level < 8_500_000
+
+
 def test_command_seeds_rescans_and_calls_no_llm(real, monkeypatch, capsys):
     from core import services
 
@@ -259,6 +277,14 @@ def test_replay_events_and_alerts_do_not_cross_the_boundary():
 # ------------------------------------------------------------ the API
 
 
+def test_overview_counts_sellers_without_the_invented_history(real):
+    """The header's seller count is the market as it is: history ("Namuna") and simulated sellers are not counted."""
+    before = APIClient().get("/api/radar/overview").json()["totals"]["sellers"]
+    seed()
+    assert m.Seller.objects.filter(synthetic=True).exists()
+    assert APIClient().get("/api/radar/overview").json()["totals"]["sellers"] == before == m.Seller.objects.filter(synthetic=False).count()
+
+
 def test_api_carries_the_boundary_and_each_analysis_stays_on_one_side(real):
     seed(plant=5)
     scan.scan_all(template_only=True)
@@ -344,6 +370,54 @@ def test_cartels_and_structure_see_only_the_real_part(real):
     assert dlist[0] >= FIRST
     for g in market_cartels(mk, 30):
         assert not any(x["name"].startswith("Namuna") for x in g["members"])
+
+
+def test_a_deals_only_market_takes_its_sellers_from_the_history(real):
+    """UZEX lists no live lots for some markets, only deals. Their "now" analyses then fall back to the history,
+    and say so, instead of showing a market with no sellers on the board."""
+    from radar.cartels import day_prices
+    from radar.structure import market_structure
+
+    m.LotObs.objects.filter(market_id="rebar", synthetic=False).delete()
+    seed()
+    mk = m.Market.objects.get(code="rebar")
+    b = history.boundary(mk)
+    st = market_structure(mk, 30)
+    assert st["history"] and st["sellers"] and all(s["name"].startswith("Namuna") for s in st["sellers"])
+    assert st["days"][-1] <= b["synthetic_until"]
+    assert day_prices(mk, 30)[0]
+
+    api = APIClient()
+    facts = api.get("/api/radar/entities/market/rebar").json()["facts"]
+    assert facts[0]["value"] == str(len(st["sellers"])) and facts[0]["source"].startswith("Sintetik tarix")
+    assert len(api.get("/api/radar/entities/market/rebar/expand/sellers").json()["items"]) == len(st["sellers"])
+    # its real deals make it a real market, not a "fully synthetic" one
+    row = next(r for r in api.get("/api/radar/overview").json()["markets"] if r["code"] == "rebar")
+    assert 0 < row["synthetic_share"] < 1
+    assert api.get("/api/radar/entities/market/rebar").json()["synthetic"] is False
+    # the data dialog counts collected rows only, not the invented history
+    data = api.get("/api/radar/backfill").json()["data"]
+    assert data["lots"]["first"] >= FIRST.isoformat() and data["deals"]["first"] >= FIRST.isoformat()
+    # a market with real lots keeps to its real part
+    assert not market_structure(m.Market.objects.get(code="lpg"), 30)["history"]
+
+
+def test_a_history_seller_card_shows_its_market(real):
+    """Signals of the history name invented sellers. When the market's real part has lots, its "now" structure has
+    only real sellers, yet the seller's own card must still show the market it sold in, marked as history."""
+    seed()
+    mk = m.Market.objects.get(code="lpg")
+    seller = m.Seller.objects.filter(synthetic=True, lots__market=mk).first()
+    api = APIClient()
+    e = api.get(f"/api/radar/entities/seller/{seller.id}").json()
+    count = next(f for f in e["facts"] if f["label"] == "Bozorlar soni")
+    assert int(count["value"]) >= 1
+    share = next(f for f in e["facts"] if f["label"].startswith("Uluş:") and mk.title in f["label"])
+    assert share["source"].startswith("Sintetik lotlar")
+    refs = [x["ref"] for x in api.get(f"/api/radar/entities/seller/{seller.id}/expand/markets").json()["items"]]
+    assert "lpg" in refs
+    # the market's own "now" list stays real
+    assert not any(x["title"].startswith("Namuna") for x in api.get("/api/radar/entities/market/lpg/expand/sellers").json()["items"])
 
 
 def test_ordinary_markets_are_unchanged():

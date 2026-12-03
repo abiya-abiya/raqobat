@@ -34,7 +34,7 @@ from pathlib import Path
 from django.conf import settings
 
 from ziyrak.market import lawmap, replay_calib
-from ziyrak.market.series import DealPoint, PricePoint, build_panel
+from ziyrak.market.series import DealPoint, PricePoint, build_panel, typical
 from ziyrak.market.series import index as panel_index
 
 from . import history
@@ -62,6 +62,11 @@ def build_frames(days, lots, deals, index: dict | None = None) -> list[dict]:
         by_day[d][sid].append((price, offered))
     deal_qty: dict = defaultdict(float)
     deal_val: dict = defaultdict(float)
+    deals_by_day: dict = defaultdict(list)
+    for row in deals:
+        deals_by_day[row[0]].append(row)
+    # one mistyped deal must not become the day's price (same rule as series.build_panel)
+    deals = [r for rows in deals_by_day.values() for r in typical(rows, price=lambda r: r[1])]
     for d, price, qty in deals:
         deal_qty[d] += qty
         deal_val[d] += price * qty

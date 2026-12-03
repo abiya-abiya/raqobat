@@ -14,6 +14,19 @@ from datetime import date
 from statistics import median
 
 
+
+ODD = 10.0  # a row priced more than 10x off the typical one is a unit typo or a token lot, not the market
+
+
+def typical(rows: list, price=lambda r: r[0]) -> list:
+    """The rows without the odd ones: priced more than ODD times off their median. With fewer than three rows there
+    is no telling which one is odd, so all stay."""
+    prices = sorted(price(r) for r in rows if price(r) > 0)
+    if len(prices) < 3:
+        return list(rows)
+    mid = prices[len(prices) // 2]
+    return [r for r in rows if mid / ODD <= price(r) <= mid * ODD]
+
 @dataclass(frozen=True)
 class PricePoint:
     day: date
@@ -77,12 +90,15 @@ def build_panel(
 
     qty = [0.0] * n
     value = [0.0] * n
+    by_day: dict[int, list] = defaultdict(list)
     for d in deals:
         i = pos.get(d.day)
-        if i is None:
-            continue
-        qty[i] += d.qty
-        value[i] += d.price * d.qty
+        if i is not None:
+            by_day[i].append(d)
+    for i, rows in by_day.items():
+        for d in typical(rows, price=lambda r: r.price):  # one mistyped deal must not become the day's price
+            qty[i] += d.qty
+            value[i] += d.price * d.qty
     panel.sold = qty
     panel.deal_price = [value[i] / qty[i] if qty[i] else None for i in range(n)]
 

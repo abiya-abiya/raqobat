@@ -210,7 +210,8 @@ def _upsert(
     market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Seller], synthetic: bool, extra: dict | None = None,
     template_only: bool = False,
 ) -> m.Signal:
-    candidates = m.Signal.objects.filter(market=market, kind=d.kind, start__lte=d.end, end__gte=d.start)
+    # same side only: a real-part draft never merges into a history signal (nor the reverse)
+    candidates = m.Signal.objects.filter(market=market, kind=d.kind, synthetic=synthetic, start__lte=d.end, end__gte=d.start)
     sig = next((s for s in candidates if _same(s, d)), None)
     values = {
         "start": min(d.start, sig.start) if sig else d.start,

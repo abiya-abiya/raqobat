@@ -208,6 +208,11 @@ function Player({
           {historyNote(data.history)} Signal va zarar har bir qismda alohida hisoblanadi.
         </p>
       )}
+      {frames[state.pos] && frames[state.pos].sellers.length === 0 && frames[state.pos].deal_price != null && (
+        <p className="text-[12.5px] text-ink-soft">
+          Bu kun birjada faqat bitimlar bor, lotlar körsatilmagan: sotuvçilar qatori böş, bozor narxi bitimlardan olingan.
+        </p>
+      )}
       <div className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-4">
         <ReplayLane data={data} pos={state.pos} events={events} />
         <div className="mt-3 border-t border-rule pt-3">

@@ -4,6 +4,7 @@ A board stores only `{kind}:{ref}` references; everything shown about an entity 
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 
@@ -19,6 +20,7 @@ from ziyrak.directive import law_ref_label
 from ziyrak.market import screens
 
 from . import models as m
+from .history import LOT_PREFIX
 from .structure import DOMINANCE_LAW, market_structure
 
 KINDS = ("market", "seller", "signal", "law", "cartel")
@@ -43,7 +45,10 @@ def find(kind: str, ref: str) -> Found | None:
         mk = m.Market.objects.filter(code=ref).first()
         if mk is None:
             return None
-        synthetic = mk.lots.filter(synthetic=True).exists() and not mk.lots.filter(synthetic=False).exists()
+        # "sintetik" only when the market has no real row at all: real deals without lots still make it real
+        synthetic = mk.lots.filter(synthetic=True).exists() and not (
+            mk.lots.filter(synthetic=False).exists() or mk.deals.filter(synthetic=False).exists()
+        )
         return Found(kind, ref, mk, mk.title, synthetic)
     if kind == "seller":
         s = m.Seller.objects.filter(id=_int(ref)).first() if _int(ref) else None
@@ -103,6 +108,11 @@ def span(days: list) -> str:
     return day(days[0]) if len(days) == 1 else f"{day(days[0])}–{day(days[-1])}"
 
 
+def lots_word(lot_id) -> str:
+    """Invented history lots (HIS-...) are not UZEX lots: the source line says so."""
+    return "Sintetik lotlar" if str(lot_id).startswith(LOT_PREFIX) else "UZEX lotlari"
+
+
 def lots_source(lots: list[dict]) -> str:
     if not lots:
         return ""
@@ -110,7 +120,7 @@ def lots_source(lots: list[dict]) -> str:
     more = f" va yana {len(lots) - 3}" if len(lots) > 3 else ""
     head = lots[0]
     where = f", {head['warehouse']}" if head.get("warehouse") else ""
-    return f"UZEX lotlari {ids}{more}, {day(head['day'])}{where}"
+    return f"{lots_word(head['lot_id'])} {ids}{more}, {day(head['day'])}{where}"
 
 
 def ref(kind: str, ref_: str, title: str, subtitle: str = "") -> dict:
@@ -143,11 +153,17 @@ def _market_signals(f: Found):
 
 
 def seller_markets(seller: m.Seller) -> list[tuple[m.Market, dict, dict]]:
-    """Markets the seller offers in, with that market's structure and the seller's row, largest share first."""
+    """Markets the seller offers in, with that market's structure and the seller's row, largest share first.
+
+    An invented seller of a market's history is not in that market's "now" structure once real lots exist; its row
+    then comes from the history (st["history"] is True), so the card still shows where it sold."""
     out = []
     for mk in m.Market.objects.filter(lots__seller=seller).distinct():
         st = market_structure(mk)
         row = next((s for s in st["sellers"] if s["id"] == seller.id), None)
+        if row is None and seller.synthetic and not st["history"]:
+            st = market_structure(mk, part="history")
+            row = next((s for s in st["sellers"] if s["id"] == seller.id), None)
         if row:
             out.append((mk, st, row))
     out.sort(key=lambda t: -t[2]["share"])
@@ -314,15 +330,19 @@ def fact(label: str, value: str, source: str | None = None, tone: str = "plain")
     return {"label": label, "value": value, "tone": tone, "source": source or None}
 
 
-def dominance_flag(market_title: str, name: str, share: float) -> dict:
-    return {"label": f"Ustun mavqe belgisi: {name}, {market_title} bozorida uluş {pct(share)}", "law_ref": DOMINANCE_LAW}
+def dominance_flag(market_title: str, name: str, share: float, from_history: bool = False) -> dict:
+    where = " (sintetik tarix)" if from_history else ""
+    return {"label": f"Ustun mavqe belgisi: {name}, {market_title} bozorida uluş {pct(share)}{where}", "law_ref": DOMINANCE_LAW}
 
 
 def _market_facts(f: Found) -> tuple[str, list, list]:
     mk: m.Market = f.obj
     st = market_structure(mk)
     unit = mk.unit or "birlik"
-    window = f"UZEX lotlari, {span(st['days'])}" if st["days"] else None
+    source = "Sintetik tarix (UZEXda bu bozor lotlari yöq)" if st.get("history") else "UZEX lotlari"
+    window = f"{source}, {span(st['days'])}" if st["days"] else None
+    if window is None and mk.deals.exists():  # a new market UZEX lists deals for but no lots: say why it is 0
+        window = "UZEXda bu bozor lotlari yöq, faqat bitimlar"
     facts = [fact("Sotuvçilar", str(len(st["sellers"])), window)]
     if st["index"] is not None:
         facts.append(fact("Bozor indeksi", f"{num(st['index'])} söm / {unit}", f"Hajm böyiça örtaça narx, {day(st['days'][-1])}"))
@@ -351,7 +371,7 @@ def _market_facts(f: Found) -> tuple[str, list, list]:
             )
         )
     facts.append(fact("Oçiq signallar", str(mk.signals.filter(decision="pending").count())))
-    flags = [dominance_flag(mk.title, s["name"], s["share"]) for s in st["sellers"] if s["id"] in st["dominant"]]
+    flags = [dominance_flag(mk.title, s["name"], s["share"], st["history"]) for s in st["sellers"] if s["id"] in st["dominant"]]
     return f"Bozor · {unit}", facts, flags
 
 
@@ -369,7 +389,7 @@ def _seller_facts(f: Found) -> tuple[str, list, list]:
         tone = "red" if row["id"] in st["dominant"] else "plain"
         facts.append(fact(f"Uluş: {mk.title}", value, lots_source(row["lots"]), tone))
         if row["id"] in st["dominant"]:
-            flags.append(dominance_flag(mk.title, s.name, row["share"]))
+            flags.append(dominance_flag(mk.title, s.name, row["share"], st["history"]))
     for g in seller_cartels(s)[:4]:
         others = len(g["members"]) - 1
         facts.append(
@@ -397,7 +417,7 @@ def _pair_source(e: dict) -> str | None:
 
     def part(name: str, key: str) -> str:
         ids = " ".join(f"#{x}" for x in p[f"{key}_lots"])
-        return f"{name} {day(date.fromisoformat(p[f'{key}_day']))}" + (f" (UZEX lotlari {ids})" if ids else "")
+        return f"{name} {day(date.fromisoformat(p[f'{key}_day']))}" + (f" ({lots_word(p[f'{key}_lots'][0])} {ids})" if ids else "")
 
     return f"Narx özgarişi: {part(e['leader'], 'leader')}, {part(e['follower'], 'follower')}"
 
@@ -442,7 +462,7 @@ def _cartel_source(g: dict) -> str | None:
         return None
     ids = ", ".join(f"#{x['lot_id']}" for x in lots[:4])
     more = f" va yana {len(lots) - 4}" if len(lots) > 4 else ""
-    return f"UZEX lotlari {ids}{more}, {day(lots[0]['day'])}"
+    return f"{lots_word(lots[0]['lot_id'])} {ids}{more}, {day(lots[0]['day'])}"
 
 
 def _cartel_facts(f: Found) -> tuple[str, list, list]:
@@ -560,8 +580,17 @@ class ExpandView(APIView):
         return Response({"items": items, "edges": edges, "total": len(found)})
 
 
+_APOSTROPHES = str.maketrans("", "", "'`‘’ʻʼ")
+
+
+def fold(text: str) -> str:
+    """A search key that reads the new alphabet (Ş Ç Ğ Ö), the old one (sh ch g' o') and plain letters alike."""
+    t = (text or "").casefold().translate(_APOSTROPHES).replace("sh", "s").replace("ch", "c")
+    return "".join(c for c in unicodedata.normalize("NFD", t) if not unicodedata.combining(c))
+
+
 def _match(q: str, *texts: str) -> bool:
-    return any(q in (t or "").casefold() for t in texts)
+    return any(q in fold(t) for t in texts)
 
 
 class SearchView(APIView):
@@ -569,7 +598,8 @@ class SearchView(APIView):
 
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
-        q = request.query_params.get("q", "").strip().casefold()
+        raw = request.query_params.get("q", "").strip()
+        q = fold(raw)
         out = {"markets": [], "sellers": [], "laws": []}
         if len(q) < 2:
             return Response(out)
@@ -587,8 +617,8 @@ class SearchView(APIView):
         from core import models as cm
 
         rows = cm.SourceArticle.objects.filter(source__code__in=SEARCH_LAWS).select_related("source")
-        exact = [r for r in rows if r.article == q]
-        rest = [r for r in rows if r.article != q and _match(q, r.title)]
+        exact = [r for r in rows if r.article == raw]
+        rest = [r for r in rows if r.article != raw and _match(q, r.title)]
         for r in (exact + rest)[:SEARCH_CAP]:
             law_id = f"{r.source.code}:{r.article}"
             out["laws"].append(ref("law", law_id, law_ref_label(law_id), r.title))

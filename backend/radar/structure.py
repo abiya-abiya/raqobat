@@ -28,11 +28,13 @@ def _wavg(rows) -> float | None:
     return sum(p * q for p, q in rows) / vol if vol > 0 else None
 
 
-def market_structure(market: m.Market, days: int = WINDOW_DAYS) -> dict:
-    lots_qs = history.current_lots(market)
+def market_structure(market: m.Market, days: int = WINDOW_DAYS, part: str = "now") -> dict:
+    """part="now": the lots a "now" analysis may use (see history.now_lots); part="history": the synthetic history
+    alone, for a seller who sold only there."""
+    lots_qs, from_history = (history.history_lots(market), True) if part == "history" else history.now_lots(market)
     dlist = sorted(set(lots_qs.values_list("day", flat=True)))[-days:]
     if not dlist:
-        return {"days": [], "index": None, "hhi": 0, "level": "low", "sellers": [], "dominant": []}
+        return {"days": [], "index": None, "hhi": 0, "level": "low", "sellers": [], "dominant": [], "history": False}
     lots = list(
         lots_qs.filter(day__gte=dlist[0])
         .select_related("seller")
@@ -76,4 +78,5 @@ def market_structure(market: m.Market, days: int = WINDOW_DAYS) -> dict:
         "level": hhi_level(hhi),
         "sellers": sellers,
         "dominant": [s["id"] for s in sellers if s["share"] >= DOMINANCE_SHARE],
+        "history": from_history,  # True: the real part has deals only, these lots are the synthetic history
     }

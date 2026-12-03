@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alarmRanges, bandPath, dayReadout, fmtProb, fmtScreen, linePath, outsideBand, sparkDomain } from "./imhof";
+import { alarmRanges, bandPath, dayReadout, fmtProb, fmtScreen, lastReadable, linePath, outsideBand, sparkDomain } from "./imhof";
 import type { RadarImhof } from "./types";
 
 const x = (i: number) => i * 10;
@@ -69,5 +69,12 @@ describe("imhof helpers", () => {
     expect(r.rows.find((row) => row.key === "cv")?.outside).toBe(true);
     expect(r.rows.find((row) => row.key === "spread")?.outside).toBe(false);
     expect(r.rows.find((row) => row.key === "kurtosis")?.value).toBe("—");
+  });
+
+  it("lastReadable skips the trailing days with no sellers (deals only), so the headline is not empty", () => {
+    expect(lastReadable([4, 4, 3, 0, 0])).toBe(2);
+    expect(lastReadable([4, 4, 4])).toBe(2);
+    expect(lastReadable([0, 0])).toBe(1); // nothing to read: the last day, as before
+    expect(lastReadable([])).toBeNull();
   });
 });

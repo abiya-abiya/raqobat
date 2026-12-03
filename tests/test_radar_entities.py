@@ -143,6 +143,19 @@ def test_search_finds_market_seller_and_article(world):
     assert "competition:13" in [x["ref"] for x in r["laws"]]
 
 
+def test_search_folds_the_uzbek_letters(world):
+    """Titles are in the new alphabet, UZEX seller names in the old one: an inspector types either, or plain letters."""
+    from radar import models as m
+
+    m.Market.objects.filter(code="lpg").update(title="Şakar")
+    m.Seller.objects.filter(name="Namuna A").update(name="O'ZBEKNEFTGAZ AJ")
+    api = world["api"]
+    for q in ("şakar", "shakar", "sakar", "ŞAKAR"):
+        assert [x["ref"] for x in api.get("/api/radar/search", {"q": q}).json()["markets"]] == ["lpg"], q
+    for q in ("özbekneftgaz", "o'zbekneftgaz", "oʻzbekneftgaz", "ozbekneft"):
+        assert [x["title"] for x in api.get("/api/radar/search", {"q": q}).json()["sellers"]] == ["O'ZBEKNEFTGAZ AJ"], q
+
+
 def test_search_short_query_empty(world):
     r = world["api"].get("/api/radar/search", {"q": "n"}).json()
     assert r == {"markets": [], "sellers": [], "laws": []}

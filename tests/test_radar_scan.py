@@ -83,3 +83,24 @@ def test_explain_is_2026_alphabet():
     assert "55%" in text and "+12,0%" in text and "guruh" in text
     assert to_new(text) == text
     assert not any("Ѐ" <= ch <= "ӿ" for ch in text)
+
+
+def test_a_real_draft_never_merges_into_a_history_signal(seeded):
+    """A mixed market keeps its two sides apart: a real-part draft that overlaps a history signal of the same kind
+    is a new signal, so it neither stretches the history window nor inherits the inspector's decision on it."""
+    from radar import models as m
+    from radar.scan import _upsert
+
+    mk = m.Market.objects.get(code="lpg")
+    old = m.Signal.objects.create(
+        market=mk, kind="parallel_price", start=date(2026, 11, 1), end=date(2026, 11, 20), score=0.6,
+        severity="medium", synthetic=True, decision="rejected", explanation="tarix",
+    )
+    draft = SignalDraft("lpg", "parallel_price", date(2026, 11, 18), date(2026, 11, 28), 0.7, [], {"region": "", "share": 0.8, "median_rise": 0.06})
+    new = _upsert(mk, draft, {}, synthetic=False, template_only=True)
+    old.refresh_from_db()
+    assert new.id != old.id and not new.synthetic and new.decision == "pending"
+    assert (old.start, old.end, old.decision) == (date(2026, 11, 1), date(2026, 11, 20), "rejected")
+    # the same side still merges
+    again = _upsert(mk, SignalDraft("lpg", "parallel_price", date(2026, 11, 25), date(2026, 11, 30), 0.7, [], {"region": "", "share": 0.8, "median_rise": 0.06}), {}, synthetic=False, template_only=True)
+    assert again.id == new.id and again.end == date(2026, 11, 30)

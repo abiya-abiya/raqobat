@@ -42,6 +42,8 @@ export function SellerPage() {
       await qc.invalidateQueries({ queryKey: ["radar", "seller", id] });
       qc.invalidateQueries({ queryKey: ["radar", "market", updated.market] });
       qc.invalidateQueries({ queryKey: ["radar", "overview"] });
+      qc.invalidateQueries({ queryKey: ["radar", "stats"] });
+      qc.invalidateQueries({ queryKey: ["entity"] }); // board cards show the decision and the open signal count
       toast.success(ok);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Saqlanmadi");

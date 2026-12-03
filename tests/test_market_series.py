@@ -31,6 +31,17 @@ def test_build_panel_sold_and_deal_price():
     assert p.deal_price[0] is None
 
 
+def test_odd_deal_does_not_set_the_day_price():
+    """One deal typed in the wrong unit (a huge quantity at a token price) must not become the day's price or volume."""
+    deals = [DealPoint(D[1], 3600, 1000), DealPoint(D[1], 3700, 1000), DealPoint(D[1], 3650, 800), DealPoint(D[1], 133, 11_576_944)]
+    p = series.build_panel("lpg", D, [], deals, [])
+    assert 3600 <= p.deal_price[1] <= 3700
+    assert p.sold[1] == 2800
+    # two rows alone: no telling which is odd, both stay
+    two = series.build_panel("lpg", D, [], [DealPoint(D[2], 100, 1), DealPoint(D[2], 2000, 1)], [])
+    assert two.deal_price[2] == pytest.approx(1050)
+
+
 def test_build_panel_retail_median_by_region():
     rp = [RetailPoint(D[0], "Toşkent", 10), RetailPoint(D[0], "Toşkent", 12), RetailPoint(D[0], "Toşkent", 30), RetailPoint(D[3], "Samarqand", 9)]
     p = series.build_panel("flour_1", D, [], [], rp)

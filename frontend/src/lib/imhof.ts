@@ -119,3 +119,11 @@ export function dayReadout(res: RadarImhof, i: number): DayReadout {
     }),
   };
 }
+
+/** The day the headline reads by default: the last one with sellers. Days after it carry deals only (no lots),
+ *  so reading them would show "0 ta sotuvçi" and empty screens. Null for no days. */
+export function lastReadable(sellers: readonly number[]): number | null {
+  if (!sellers.length) return null;
+  for (let i = sellers.length - 1; i >= 0; i--) if (sellers[i] > 0) return i;
+  return sellers.length - 1;
+}

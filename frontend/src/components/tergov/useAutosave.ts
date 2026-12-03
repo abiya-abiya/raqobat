@@ -7,6 +7,7 @@ import type { Board, Case, CasePatch } from "../../lib/types";
 
 export type SaveState = "saved" | "saving" | "error";
 const DELAY = 800;
+const RETRY = 5000; // after a failed save (network, server error) the board is sent again
 
 export function useAutosave(initial: Case, onConflict: (local: Board | null, base: Board) => void, onSaved?: (c: Case) => void) {
   const id = initial.id;
@@ -20,6 +21,7 @@ export function useAutosave(initial: Case, onConflict: (local: Board | null, bas
   const savedRef = useRef(onSaved);
   savedRef.current = onSaved;
   const [state, setState] = useState<SaveState>("saved");
+  const flushRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   const send = useCallback(
     (fields: Omit<CasePatch, "version">) => {
@@ -38,7 +40,15 @@ export function useAutosave(initial: Case, onConflict: (local: Board | null, bas
             window.clearTimeout(timer.current);
             conflictRef.current(local, JSON.parse(savedBoard.current) as Board);
             setState("saved");
-          } else setState("error");
+          } else {
+            setState("error");
+            // keep the unsaved board and try again, unless a newer edit is already queued (it carries this one)
+            if (fields.board && !pendingBoard.current) {
+              pendingBoard.current = fields.board;
+              window.clearTimeout(timer.current);
+              timer.current = window.setTimeout(() => void flushRef.current(), RETRY);
+            }
+          }
         }
       });
       return chain.current;
@@ -53,6 +63,7 @@ export function useAutosave(initial: Case, onConflict: (local: Board | null, bas
     if (b && JSON.stringify(b) !== savedBoard.current) void send({ board: b });
     return chain.current;
   }, [send]);
+  flushRef.current = flush;
 
   /** Queue the board; it is sent once the inspector pauses. */
   const saveBoard = useCallback(

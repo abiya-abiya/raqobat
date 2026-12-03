@@ -10,7 +10,7 @@ import { useId, useMemo, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
-import { SCREEN_HINT, SCREEN_ORDER, alarmRanges, bandPath, dayReadout, fmtProb, fmtScreen, linePath, sparkDomain } from "../../lib/imhof";
+import { SCREEN_HINT, SCREEN_ORDER, alarmRanges, bandPath, dayReadout, fmtProb, fmtScreen, lastReadable, linePath, sparkDomain } from "../../lib/imhof";
 import type { ImhofScreen, RadarImhof } from "../../lib/types";
 import { BAND, EMPHASIS, GRID, INK_FAINT, SERIES } from "../charts/palette";
 import { linear, nearest } from "../charts/scale";
@@ -212,7 +212,7 @@ export function ImhofPanel({ code, days }: { code: string; days?: number }) {
   const hover: Hover = { index, set: setIndex };
   const modelOn = !!res?.model && res.threshold !== null;
   const hasData = !!res && res.days.length > 1 && (res.screens.cv.value.some((v) => v !== null) || res.probability.some((v) => v !== null));
-  const shown = res && res.days.length ? (index ?? res.days.length - 1) : null;
+  const shown = res && res.days.length ? (index ?? lastReadable(res.sellers)) : null;
   const read = res && shown !== null ? dayReadout(res, shown) : null;
 
   return (

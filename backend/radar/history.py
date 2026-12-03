@@ -20,6 +20,7 @@ from django.utils import timezone
 
 from ziyrak.market import factors
 from ziyrak.market import history as core
+from ziyrak.market.series import typical
 
 from . import models as m
 
@@ -93,26 +94,46 @@ def boundary_json(market: m.Market) -> dict | None:
     return None if b is None else {k: v.isoformat() for k, v in b.items()}
 
 
-def current_lots(market: m.Market):
-    """The lots a "now" analysis may use: all of an ordinary market, only the real part of a mixed one."""
+def now_lots(market: m.Market):
+    """(lots, from_history): the lots a "now" analysis may use. All of an ordinary market, only the real part of a
+    mixed one. When that real part has deals but no lots (UZEX lists no live lots for some markets), the analysis
+    falls back to the synthetic history and `from_history` is True, so the board still has sellers and says why."""
     b = boundary(market)
     if b is None:
-        return market.lots
-    return market.lots.filter(day__gte=b["real_from"]).exclude(lot_id__startswith=LOT_PREFIX)
+        return market.lots, False
+    real = market.lots.filter(day__gte=b["real_from"]).exclude(lot_id__startswith=LOT_PREFIX)
+    if real.exists():
+        return real, False
+    return _history_lots(market), True
+
+
+def current_lots(market: m.Market):
+    return now_lots(market)[0]
+
+
+def history_lots(market: m.Market):
+    """The synthetic history's lots only (empty for a market without one)."""
+    return _history_lots(market)
 
 
 # ------------------------------------------------------------ profile of a real market
 
 
+def _typical(rows) -> list[tuple]:
+    """(day, seller, price, qty) rows without the odd ones (see series.typical)."""
+    return typical(list(rows), price=lambda r: r[2])
+
+
 def profile_of(market: m.Market) -> core.MarketProfile | None:
-    """What the stored real rows say about the market, from its first real trading days."""
+    """What the stored real rows say about the market, from its first real trading days. The history is built
+    backward from this level, so odd rows are left out first: one mistyped deal must not set it."""
     rf = real_from(market)
     if rf is None:
         return None
     lots = market.lots.filter(REAL)
     days = sorted(set(lots.values_list("day", flat=True)))[:3]
     per_day: dict = defaultdict(lambda: [0.0, 0.0, set()])  # offered, price * offered, sellers
-    for d, seller, price, offered in lots.filter(day__in=days).values_list("day", "seller_id", "unit_price", "offered"):
+    for d, seller, price, offered in _typical(lots.filter(day__in=days).values_list("day", "seller_id", "unit_price", "offered")):
         row = per_day[d]
         row[0] += offered
         row[1] += price * offered
@@ -123,12 +144,13 @@ def profile_of(market: m.Market) -> core.MarketProfile | None:
         volume = total / len(per_day)
         sellers = round(sum(len(v[2]) for v in per_day.values()) / len(per_day))
     else:  # deals only: the price and the quantity traded, seen through an assumed sell-through
-        deals = market.deals.filter(REAL, day__in=sorted(set(market.deals.filter(REAL).values_list("day", flat=True)))[:3])
-        qty = sum(deals.values_list("qty", flat=True))
-        val = sum(p * q for p, q in deals.values_list("price", "qty"))
+        deal_days = sorted(set(market.deals.filter(REAL).values_list("day", flat=True)))[:3]
+        rows = _typical((d, None, p, q) for d, p, q in market.deals.filter(REAL, day__in=deal_days).values_list("day", "price", "qty"))
+        qty = sum(q for *_, q in rows)
         if qty <= 0:
             return None
-        level, volume, sellers = val / qty, qty / max(1, deals.values("day").distinct().count()) / 0.75, 4
+        val = sum(p * q for _, _, p, q in rows)
+        level, volume, sellers = val / qty, qty / max(1, len({r[0] for r in rows})) / 0.75, 4
     return core.MarketProfile(
         market.code, market.title, market.unit or "тонна", level, volume, max(1, sellers), rf, market.fx_beta
     )

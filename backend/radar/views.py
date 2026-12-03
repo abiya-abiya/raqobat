@@ -93,7 +93,9 @@ def market_row(market: m.Market, open_scores: list[float] | None = None) -> dict
         whole, whole_days, _ = panel_for(market, OVERVIEW_DAYS, "all")
         spark_idx, lo = series.index(whole), whole_days[0]
     lots = market.lots.filter(day__gte=lo) if lo else market.lots.none()
-    total = lots.count()
+    deals = market.deals.filter(day__gte=lo) if lo else market.deals.none()
+    total = lots.count() + deals.count()
+    synthetic_rows = lots.filter(synthetic=True).count() + deals.filter(synthetic=True).count()
     if open_scores is None:
         open_scores = list(market.signals.filter(decision="pending").values_list("score", flat=True))
     return {
@@ -102,7 +104,7 @@ def market_row(market: m.Market, open_scores: list[float] | None = None) -> dict
         "group": market.group,
         "unit": market.unit,
         "auto": market.auto,
-        "synthetic_share": round(lots.filter(synthetic=True).count() / total, 3) if total else 0.0,
+        "synthetic_share": round(synthetic_rows / total, 3) if total else 0.0,  # lots and deals together
         "last_price": next((round(v, 2) for v in reversed(idx) if v is not None), None),
         "change_7d": _change(idx, days, 7),
         "change_30d": _change(idx, days, 30),
@@ -171,7 +173,8 @@ class OverviewView(APIView):
                 },
                 "totals": {
                     "markets": len(rows),
-                    "sellers": m.Seller.objects.count(),
+                    # the market as it is: invented history sellers ("Namuna") and simulated ones are not counted
+                    "sellers": m.Seller.objects.filter(simulated=False).exclude(lots__lot_id__startswith=history.LOT_PREFIX).count(),
                     "lots_today": lots_today,
                     "signals_open": m.Signal.objects.filter(decision="pending").count(),
                     "reviewed": m.Signal.objects.exclude(decision="pending").count(),
@@ -211,9 +214,10 @@ class BackfillView(APIView):
                 "finished_at": b.finished_at,
                 "error": b.error or ("interrupted" if state != b.state else ""),
                 "max_pages": BACKFILL_MAX_PAGES,
+                # what was collected: the invented history before the real data is not counted
                 "data": {
-                    "lots": _range(m.LotObs.objects.filter(simulated=False)),
-                    "deals": _range(m.DealRow.objects.filter(simulated=False)),
+                    "lots": _range(m.LotObs.objects.filter(simulated=False).exclude(lot_id__startswith=history.LOT_PREFIX)),
+                    "deals": _range(m.DealRow.objects.filter(simulated=False).exclude(row_key__startswith=history.DEAL_PREFIX)),
                 },
             }
         )

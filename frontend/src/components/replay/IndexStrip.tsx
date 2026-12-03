@@ -16,7 +16,7 @@ export function IndexStrip({ frames, pos, onSeek }: { frames: readonly ReplayFra
   const n = frames.length;
   if (n < 2) return null;
 
-  const padL = 52;
+  const padL = 68; // room for "11,65 mln" right-aligned at padL - 8
   const padR = 14;
   const x = linear([0, n - 1], [padL, width - padR]);
   const idx = frames.map((f) => f.index);

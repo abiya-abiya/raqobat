@@ -15,16 +15,11 @@ import { DataDialog, DataIcon } from "../components/radar/DataDialog";
 import { RadarHeader } from "../components/radar/RadarHeader";
 import { Button, EmptyState, ErrorNote, Field, Input, Select, Spinner } from "../components/ui";
 import { api } from "../lib/api";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, formatTime as hhmm, searchKey } from "../lib/format";
 import type { RadarLive, RadarMarketRow, RadarOverview } from "../lib/types";
 
 const PAGE = 40;
 const FRESH_MS = 15 * 60_000;
-
-const hhmm = (iso: string) => {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
 
 /** The collector's raw error (English, with a URL) as a short reason; the full text stays in the tooltip. */
 function errorHint(raw: string): string {
@@ -291,9 +286,9 @@ export function RadarPage() {
   const markets = useMemo(() => data?.markets ?? [], [data]);
   const presentGroups = useMemo(() => [...new Set(markets.map((m) => m.group))].sort((a, b) => (groups[a] ?? a).localeCompare(groups[b] ?? b)), [markets, groups]);
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = searchKey(query.trim());
     return markets
-      .filter((m) => (!q || m.title.toLowerCase().includes(q) || m.code.includes(q)) && (!group || m.group === group))
+      .filter((m) => (!q || searchKey(m.title).includes(q) || m.code.includes(q)) && (!group || m.group === group))
       .sort((a, b) => b.signals_open - a.signals_open || b.risk - a.risk || a.title.localeCompare(b.title));
   }, [markets, query, group]);
   const t = data?.totals;
