@@ -124,8 +124,8 @@ function SmallMultiple({ res, name, hover }: { res: RadarImhof; name: ImhofScree
   const known = col.value.some((v) => v !== null);
   return (
     <div className="min-w-0 rounded-[var(--radius-ctl)] border border-rule/70 bg-porcelain/40 p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h4 className="truncate text-[12.5px] font-semibold text-ink" title={SCREEN_HINT[name]}>
+      <div className="flex min-h-[2.6em] items-start justify-between gap-2">
+        <h4 className="line-clamp-2 text-[12.5px] font-semibold leading-tight text-ink" title={SCREEN_HINT[name]}>
           {col.label}
         </h4>
         <span className="tnum shrink-0 text-[14px] font-semibold text-ink">{fmtScreen(name, value)}</span>
@@ -162,36 +162,44 @@ function ProbabilityChart({ res, hover }: { res: RadarImhof; hover: Hover }) {
   const ranges = useMemo(() => alarmRanges(res.days, res.alarms), [res]);
   const thr = res.threshold;
   return (
-    <div className="relative">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`Kelişuv ehtimoli. Chegara ${fmtProb(thr)}; ${ranges.length} ta signal oraliği. Strelkalar kunlar böyiça yuradi.`}
-        tabIndex={0}
-        className="block h-28 w-full touch-pan-y rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50"
-        {...handlers}
-      >
-        {[0, 0.5, 1].map((t) => (
-          <line key={t} x1={0} x2={W} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+    <div className="flex gap-1.5">
+      {/* the axis sits in its own gutter, so its labels never cover the threshold line */}
+      <div className="relative w-9 shrink-0" aria-hidden>
+        {[1, 0.5, 0].map((t) => (
+          <span key={t} className="tnum absolute right-0 -translate-y-1/2 text-[11px] text-ink-faint" style={{ top: `${(y(t) / H) * 100}%` }}>
+            {Math.round(t * 100)}%
+          </span>
         ))}
-        {ranges.map(([a, z]) => (
-          <rect key={a} x={x(a) - W / n / 2} width={x(z) - x(a) + W / n} y={0} height={H} fill={BAND.high} opacity={0.1} />
-        ))}
-        {thr !== null && <line x1={0} x2={W} y1={y(thr)} y2={y(thr)} stroke={BAND.high} strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />}
-        <path d={linePath(res.probability, x, y)} fill="none" stroke={EMPHASIS} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        {hover.index !== null && <line x1={x(hover.index)} x2={x(hover.index)} y1={0} y2={H} stroke={EMPHASIS} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-      </svg>
-      <span className="tnum pointer-events-none absolute left-1 top-0 text-[11px] text-ink-faint">100%</span>
-      <span className="tnum pointer-events-none absolute bottom-0 left-1 text-[11px] text-ink-faint">0%</span>
-      {thr !== null && (
-        <span
-          className="tnum pointer-events-none absolute right-1 -translate-y-full text-[11px] font-semibold"
-          style={{ top: `${(1 - thr) * 100 * ((H - 8) / H) + (4 / H) * 100}%`, color: BAND.high }}
+      </div>
+      <div className="relative min-w-0 flex-1">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`Kelişuv ehtimoli. Chegara ${fmtProb(thr)}; ${ranges.length} ta signal oraliği. Strelkalar kunlar böyiça yuradi.`}
+          tabIndex={0}
+          className="block h-28 w-full touch-pan-y rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50"
+          {...handlers}
         >
-          chegara {fmtProb(thr)}
-        </span>
-      )}
+          {[0, 0.5, 1].map((t) => (
+            <line key={t} x1={0} x2={W} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          ))}
+          {ranges.map(([a, z]) => (
+            <rect key={a} x={x(a) - W / n / 2} width={x(z) - x(a) + W / n} y={0} height={H} fill={BAND.high} opacity={0.1} />
+          ))}
+          {thr !== null && <line x1={0} x2={W} y1={y(thr)} y2={y(thr)} stroke={BAND.high} strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />}
+          <path d={linePath(res.probability, x, y)} fill="none" stroke={EMPHASIS} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {hover.index !== null && <line x1={x(hover.index)} x2={x(hover.index)} y1={0} y2={H} stroke={EMPHASIS} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {thr !== null && (
+          <span
+            className="tnum pointer-events-none absolute right-1 -translate-y-full text-[11px] font-semibold"
+            style={{ top: `${(1 - thr) * 100 * ((H - 8) / H) + (4 / H) * 100}%`, color: BAND.high }}
+          >
+            chegara {fmtProb(thr)}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

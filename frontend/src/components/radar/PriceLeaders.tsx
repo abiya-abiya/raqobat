@@ -16,12 +16,14 @@ import { headPoints } from "../tergov/arrow";
 const W = 640;
 const H = 300;
 const R = 15;
+const LABEL_PAD = 100;
 
 const short = (name: string) => (name.length > 22 ? `${name.slice(0, 21)}…` : name);
 const key = (e: LeaderEdge) => `${e.leader}>${e.follower}`;
 
 function Graph({ edges, picked, onPick, leader }: { edges: LeaderEdge[]; picked: string | null; onPick: (k: string) => void; leader: string | null }) {
-  const nodes = useMemo(() => layout(edges, W, H), [edges]);
+  // room for a centred 22-character name under the outer columns
+  const nodes = useMemo(() => layout(edges, W, H, LABEL_PAD), [edges]);
   const at = new Map(nodes.map((n) => [n.name, n]));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Narx yetakçiligi grafi: öq yetakçidan ergaşuvçiga qarab yönalgan" className="h-auto w-full">
@@ -45,7 +47,7 @@ function Graph({ edges, picked, onPick, leader }: { edges: LeaderEdge[]; picked:
         return (
           <g key={n.name}>
             <circle cx={n.x} cy={n.y} r={R} fill={isLeader ? "#ffd86b" : "#e8eefa"} stroke={isLeader ? "#a8620b" : "#1f3f8f"} strokeWidth={isLeader ? 3 : 1.5} />
-            <text x={n.x} y={n.y + R + 13} textAnchor="middle" fontSize={11} fill="#16213b" fontWeight={isLeader ? 700 : 400}>
+            <text x={n.x} y={n.y + R + 15} textAnchor="middle" fontSize={13} fill="#16213b" fontWeight={isLeader ? 700 : 400}>
               {short(n.name)}
             </text>
           </g>
