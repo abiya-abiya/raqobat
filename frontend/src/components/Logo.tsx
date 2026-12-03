@@ -1,5 +1,5 @@
 /* Market Pulse mark: an eight-point Samarkand star (khatam) whose tips are graph
-   nodes joined by a thin ring, a white Z, and the reviewer's saffron brush stroke. */
+   nodes joined by a thin ring, and a white price pulse that ends in a saffron live dot. */
 import { useId } from "react";
 
 function star(cx: number, cy: number, R: number, r: number): string {
@@ -44,8 +44,8 @@ export function Logo({ className, title = "Market Pulse" }: { className?: string
       {NODES.map((n, i) => (
         <circle key={i} cx={n.x} cy={n.y} r={i % 2 === 0 ? 1.7 : 1.25} fill={i === 1 ? "#ffd86b" : "#ffffff"} fillOpacity={i % 2 === 0 ? 0.95 : 0.7} />
       ))}
-      <path d="M15.8 34.2 C 20.5 32.6, 26.8 35.2, 32.4 33.4" fill="none" stroke="#ffd86b" strokeWidth="3" strokeLinecap="round" />
-      <path d="M17.6 16.6 H30.4 L17.6 30.6 H30.4" fill="none" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12.4 25 H17.4 L20.4 17.4 L24.8 32 L28.2 20.4 L30.6 25 H33" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="35.9" cy="25" r="2.3" fill="#ffd86b" />
     </svg>
   );
 }
