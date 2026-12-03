@@ -42,6 +42,14 @@ def main() -> None:
             kinds.setdefault(k, {"planted": 0, "found": 0, "law_right": 0})
             for f in ("planted", "found", "law_right"):
                 kinds[k][f] += v.get(f, 0)
+    var: dict = {}
+    for r in runs:
+        for k, v in r["variance"].items():
+            if isinstance(v, list):
+                var.setdefault(k, []).extend(v)
+            else:
+                var[k] = var.get(k, 0) + v
+    var["precision_all_mean"] = round(mean(r["precision_all"] for r in runs), 3)
     delays = [r["median_delay_days"] for r in runs if r["median_delay_days"] is not None]
     summary = {
         "date": date.today().isoformat(),
@@ -54,6 +62,7 @@ def main() -> None:
         "fp_innocent_total": sum(r["fp_innocent"] for r in runs),
         "median_delay_days": median(delays) if delays else None,
         "by_kind": kinds,
+        "variance": var,
     }
     csv_path = ROOT / "data" / "radar_history" / "lpg_weekly.csv"
     lpg = bench.backtest_weekly(csv_path)
@@ -66,6 +75,55 @@ def main() -> None:
 def _law(kind: str) -> str:
     want = bench.EXPECTED_LAW.get(kind)
     return f"{want.split(':')[1]}-modda" if want else "yöq"
+
+
+def _imhof(s: dict) -> str:
+    v = s["variance"]
+    model = json.loads((ROOT / "data" / "radar" / "imhof_model.json").read_text(encoding="utf-8"))
+    t = model["training"]
+    med = lambda xs: median(xs) if xs else "yöq"  # noqa: E731
+    pct = lambda a, b: f"{a / b:.0%}" if b else "yöq"  # noqa: E731
+    w = model["windows"]
+    codes = sorted(k.split(":")[1] for k in v if k.startswith("planted:"))
+    per_market = ", ".join(f"{c} {v['caught:' + c]}/{v['planted:' + c]}" for c in codes)
+    weights = ", ".join(f"`{f}` {x:+.2f}" for f, x in sorted(zip(model["features"], model["weights"]), key=lambda p: -abs(p[1])))
+    return f"""## 3. Statistik ekranlar (Imhof) va kiçik model
+
+Usul: Imhof (SES Working Paper 484, 2017) va Huber & Imhof (2019, Int. J. Industrial Organization). Har bir bozor va savdo kuni
+sotuvçilarning kursga tuzatilgan narxlari böyiça variatsiya koeffitsiyenti (CV), tarqoqlik, eksess (kurtosis), assimetriya va
+nisbiy masofa hisoblanadi (`ziyrak/market/imhof.py`). Ularning oxirgi {w['recent']} kunlik medianasi oldingi {w['baseline']} kunlik bazadan
+qanday özgargani logistik regressiyaga beriladi (vaznlar: {weights}).
+Model faqat sintetik dunyolarda öqitilgan: vaznlar {t['fit_seeds'][0]}–{t['fit_seeds'][1]} seedlarda, chegara
+(ehtimol ≥ {model['threshold']} ketma-ket {model['streak_days']} kun) {t['threshold_seeds'][0]}–{t['threshold_seeds'][1]} seedlarda tanlangan.
+Baholaş seedlari ({s['seeds'][0]}–{s['seeds'][1]}) ular bilan kesişmaydi.
+
+Yangi signal turi `variance_screen` ("Statistik ekran (Imhof)"). 1-bölimdagi jadval faqat qoida ekranlari uçun va özgarmagan; quyida yangi turning özi.
+
+| Körsatkiç | Qiymat |
+|---|---|
+| Ekilgan kelişuv bozorlari (parallel narx, narx qotişi, hajm qisqartiriş) | {v['planted']} |
+| Imhof signali topdi ({bench.DETECT_WITHIN} savdo kuni içida) | {v['caught']} ({pct(v['caught'], v['planted'])}) |
+| Bozorlar böyiça (topdi/ekilgan) | {per_market} |
+| Qoida ekranlari topdi | {v['rules_caught']} ({pct(v['rules_caught'], v['planted'])}) |
+| Faqat Imhof topdi (qoidalar topmagan) | {v['only_variance']} |
+| Faqat qoidalar topdi | {v['only_rules']} |
+| Imhof qoidadan oldin / keyin topdi | {v['earlier']} / {v['later']} |
+| Aniqlaş keçikişi, mediana: Imhof / qoidalar | {med(v['delays'])} / {med(v['rule_delays'])} savdo kuni |
+| Imhof signallari jami | {v['signals']} |
+| Ulardan ekilgan kelişuv bozorida (töğri) | {v['true']} |
+| Begunoh hodisalarda soxta signal | {v['innocent']} |
+| Boşqa ekilgan hodisa (ustun mavqe, çakana narx) bozorida | {v['off_target']} |
+| Hec narsa ekilmagan bozorda soxta signal | {v['other']} |
+| Barça ekranlar birga, precision (örtaça) | {v['precision_all_mean']:.3f} |
+
+**Halol xulosa.** Model qoida ekranlarini almaştirmaydi. U ekilgan kelişuvlarning bir qismini topadi, hammasini emas,
+va deyarli har safar qoidalardan keyin: özgariş belgisi {w['recent']} kunlik oynada yiğiladi va signal ehtimolning {model['streak_days']} kun ketma-ket yuqori bölişini talab qiladi.
+Qoidalar topmagan birorta kelişuvni u topmadi. Soxta signallar: begunoh hodisalarda {v['innocent']} ta (kurs sakraşi, mavsumiy ösiş),
+hec narsa ekilmagan bozorlarda {v['other']} ta. Chegara öqitiş dunyolarida "soxta signal yöq" şartida tanlangan, şuning uçun u qattiq: precision yuqori, recall past.
+Narxning bir nuqtaga qotişi (sement) eng yaxşi körinadi; propan va armatura tipidagi parallel narx ösişini model kam topadi,
+çunki unda sotuvçilar narxining tarqoqligi kam özgaradi. Dunyo bizniki bölgani uçun haqiqiy bozorda aniqlik bu sonlardan past bölişi mumkin.
+Uning qiymati boşqada: usul xalqaro tan olingan, har bir kun uçun qaysi belgi ehtimolni oşirgani körsatiladi va qoidalarga bağliq bölmagan ikkinçi fikr beradi.
+"""
 
 
 def _markdown(s: dict, lpg: dict) -> str:
@@ -132,7 +190,8 @@ Qoida: çiqarilgan hajm oldingi 4 hafta örtaçasining 80% idan kam va narx bir 
 Bu bozor darajasidagi va haftalik tekşiruv. U kelişganlarni nomma-nom körsata olmaydi.
 
 {backtest}
-"""
+
+{_imhof(s)}"""
 
 
 if __name__ == "__main__":
