@@ -8,6 +8,13 @@
 - Recalibrate the replay accuracy figures on confirmed real cases, and strengthen the weakest event ("volume fell, price rose", 11–17% in testing).
 - Inspector accounts on the replay history and the cases, with an audit trail of every decision.
 
+## Options (not built yet)
+
+Two features kept as options; each can be added without changing the screens.
+
+- **Telegram alerts.** When a replay alert or a new strong signal appears, a bot sends the inspector the market, the sellers, the articles with reasons, the estimated harm and a link to the market page and the memo. The bot token lives only in `.env`; the chat list is set by an administrator. In the demo, "Simulyatsiya" triggers a message on a phone.
+- **Inspector assistant.** The inspector asks in Uzbek ("which markets saw prices rise together last month?") and an LLM answers by calling the radar API as tools (overview, market, signals, cartels, cases), citing the lots and signals it used. It never decides; every answer links to the facts. Risk for a live demo: a slow or busy LLM, so recorded answers are replayed offline.
+
 ## 1. Pilot inside the Competition Committee (months 0–3)
 
 - Run Ziyrak AI as an internal service for one inspector team, on Committee infrastructure.
