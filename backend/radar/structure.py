@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from . import history
 from . import models as m
 from .scan import _days
 
@@ -28,11 +29,12 @@ def _wavg(rows) -> float | None:
 
 
 def market_structure(market: m.Market, days: int = WINDOW_DAYS) -> dict:
-    dlist = sorted(set(market.lots.values_list("day", flat=True)))[-days:]
+    lots_qs = history.current_lots(market)
+    dlist = sorted(set(lots_qs.values_list("day", flat=True)))[-days:]
     if not dlist:
         return {"days": [], "index": None, "hhi": 0, "level": "low", "sellers": [], "dominant": []}
     lots = list(
-        market.lots.filter(day__gte=dlist[0])
+        lots_qs.filter(day__gte=dlist[0])
         .select_related("seller")
         .order_by("-day", "-last_seen", "-id")
     )

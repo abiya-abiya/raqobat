@@ -10,7 +10,7 @@ from ziyrak.market import factors, harm
 
 from . import models as m
 from . import replay
-from .scan import _no_fetch, fx_dir, panel_for
+from .scan import _no_fetch, fx_dir, segment_rates, segments
 
 TOTAL_KINDS = ("parallel_price", "price_rigidity", "supply_withholding", "dominant_spike", "variance_screen")
 
@@ -31,12 +31,20 @@ def market_total(panel, rates: list[float], market: m.Market, signals) -> dict |
     return harm.estimate(panel, rates, market.fx_beta, windows, None, market.unit).to_dict()
 
 
-def market_harm(market: m.Market) -> dict | None:
-    """`market_total` for a stored market over its last 120 trading days."""
-    panel, days, synthetic = panel_for(market, 120)
-    if panel is None:
-        return None
-    return market_total(panel, rates_for(days, synthetic), market, list(market.signals.all()))
+def market_harm(market: m.Market, days: int = 120, signals=None) -> dict | None:
+    """`market_total` for a stored market over its last trading days. A mixed market is estimated on its real part
+    and, when that part has no price signal, on its synthetic history; never on both together. The answer says
+    which: "part" and "synthetic"."""
+    segs = segments(market, days)
+    signals = list(market.signals.all()) if signals is None else list(signals)
+    for seg in reversed(segs):  # the real part first
+        rates, _ = segment_rates(seg)
+        lo, hi = seg.days[0], seg.days[-1]
+        own = [s for s in signals if not seg.mixed or (s.start >= lo and s.end <= hi)]
+        res = market_total(seg.panel, rates, market, own)
+        if res:
+            return {**res, "part": seg.part, "synthetic": seg.synthetic}
+    return None
 
 
 def rates_for(days: list, synthetic: bool) -> list[float]:
@@ -50,10 +58,26 @@ def alert_days(frames: list[dict], events: list[dict], table: dict | None) -> se
     return {pos[e["day"]] for e in events if e["day"] in pos and replay.is_alert(table, e["kind"], e["strength"])}
 
 
-def track(code: str, frames: list[dict], events: list[dict], table: dict | None, rates: list[float], beta: float, unit: str) -> dict:
-    """The running harm of one market's replay: cumulative low / central / high per frame."""
-    panel = harm.frames_panel(code, frames)
-    return harm.replay_track(panel, rates, beta, alert_days(frames, events, table), unit)
+SYNTHETIC_PART_NOTE = "Sintetik tarix kunlariga zarar hisoblanmaydi: sanagich faqat haqiqiy maʼlumot kunlaridan boshlanadi."
+
+
+def track(
+    code: str, frames: list[dict], events: list[dict], table: dict | None, rates: list[float], beta: float, unit: str,
+    cut: int | None = None,
+) -> dict:
+    """The running harm of one market's replay: cumulative low / central / high per frame.
+
+    `cut`: the frame index where the real data of a mixed market starts. Harm is counted on the real part only;
+    the synthetic history before it stays at zero, so no run, baseline or total spans the boundary and no invented
+    money is added to a real figure."""
+    if not cut or not 0 < cut < len(frames):
+        panel = harm.frames_panel(code, frames)
+        return harm.replay_track(panel, rates, beta, alert_days(frames, events, table), unit)
+    real = frames[cut:]
+    out = harm.replay_track(harm.frames_panel(code, real), rates[cut:], beta, alert_days(real, events, table), unit)
+    for k in ("cumulative", "low", "high"):
+        out[k] = [0] * cut + out[k]
+    return {**out, "boundary": cut, "assumptions": [SYNTHETIC_PART_NOTE, *out["assumptions"]]}
 
 
 def wall_total(tracks: list[dict], n: int) -> dict:

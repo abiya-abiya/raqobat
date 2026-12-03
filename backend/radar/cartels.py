@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
+from . import history
 from . import models as m
 from .structure import WINDOW_DAYS, market_structure
 
@@ -40,10 +41,11 @@ def price_clusters(rows: list[tuple[float, int]], tol: float = TOLERANCE, min_si
 
 def day_prices(market: m.Market, days: int = WINDOW_DAYS):
     """Trading days in the window and, per day, each seller's volume-weighted price and that day's lots."""
-    dlist = sorted(set(market.lots.values_list("day", flat=True)))[-days:]
+    lots_qs = history.current_lots(market)
+    dlist = sorted(set(lots_qs.values_list("day", flat=True)))[-days:]
     per_day: dict = defaultdict(lambda: defaultdict(list))
     if dlist:
-        for lot in market.lots.filter(day__gte=dlist[0]).order_by("-last_seen", "-id"):
+        for lot in lots_qs.filter(day__gte=dlist[0]).order_by("-last_seen", "-id"):
             per_day[lot.day][lot.seller_id].append(lot)
     prices = {}
     for d in dlist:
