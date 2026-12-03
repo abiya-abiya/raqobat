@@ -14,7 +14,7 @@ Status: **waiting for answers.** Task 0 of the plan gates Phase 1 (Tasks 1–12)
 
 ## Message draft (Uzbek, 2026 alphabet)
 
-> Assalomu alaykum! Biz 5-trek (AI for Digital Markets) böyiça ishtirok etmoqçimiz. Ikki savolimiz bor:
+> Assalomu alaykum! Biz 3-trek (AI for Market Monitoring) böyiça ishtirok etmoqçimiz. Ikki savolimiz bor:
 > 1. Xakatondan oldin (2-dekabrgaça) yozilgan kodni işlatiş mumkinmi, yoki barça kod joyida yozilişi kerakmi?
 > 2. Mentorlar datasetlar (ofertalar, şartnomalar, oldingi işlar materiallari) beradimi? Bersa, qaysi formatda va qanday şartlar bilan?
 >

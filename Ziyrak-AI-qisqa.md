@@ -1,6 +1,6 @@
 # Market Pulse — qisqaça
 
-**Xakaton:** Raqobat qömitasining AI Competition & Consumer Protection Challenge 2026, **5-trek (AI for Digital Markets)**.
+**Xakaton:** Raqobat qömitasining AI Competition & Consumer Protection Challenge 2026, **3-trek (AI for Market Monitoring)**: bozorlar va narxlar monitoringi, kartel kelişuvlari alomatlarini aniqlaş.
 
 **Ğoya:** Market Pulse butun tovar birjasini (UZEX) kuzatadi va kartel kelişuvi hamda ustun mavqeni suiisteʼmol qiliş belgilarini erta topadi. Har bir belgi Raqobat töğrisidagi qonunning qaysi moddasiga tegişli ekani sababi bilan körsatiladi. Qarorni inspektor qabul qiladi.
 

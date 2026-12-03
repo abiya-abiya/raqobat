@@ -231,7 +231,7 @@ function Hero() {
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[13px] text-white/75"
           >
             <span className="size-1.5 rounded-full bg-glow-turquoise shadow-[0_0_12px_2px_rgb(34_184_173/0.8)]" aria-hidden />
-            Raqobat qömitasi xakatoni, 5-trek: raqamli bozorlar
+            Raqobat qömitasi xakatoni, 3-trek: bozorlar va narxlar monitoringi
           </motion.p>
           <h1 className="mt-7 font-serif text-[clamp(36px,4.3vw,62px)] font-semibold leading-[1.06] tracking-[-0.02em] [font-variation-settings:'opsz'_72]">
             <motion.span
@@ -805,7 +805,7 @@ function Footer() {
           <span className="font-semibold">{BRAND}</span>
           <span className="text-white/45">· New-Era jamoasi</span>
         </div>
-        <p>Raqobat qömitasi xakatoni 2026, 5-trek</p>
+        <p>Raqobat qömitasi xakatoni 2026, 3-trek</p>
       </div>
     </footer>
   );

@@ -1,6 +1,6 @@
 # Ziyrak AI — raqamli platformalar şartnomalarini AI bilan tekşiriş
 
-> **Holat (2026-12-03):** bu hujjat loyihaning birinçi ğoyasini (ofertalarni tekşiriş) tasvirlaydi. Loyiha keyin **Bozor radari**ga ötdi: birjada kartel va ustun mavqe belgilarini topiş, kuzatuv (replay), tergov stoli. Hozirgi holat `README.md` va `Ziyrak-AI-qisqa.md` da, radar taklifi `docs/radar-taklif.md` da. Oferta tahlilining API qismi saqlanib qolgan.
+> **Holat (2026-12-03):** bu hujjat loyihaning birinçi ğoyasini (ofertalarni tekşiriş) tasvirlaydi. Loyiha keyin **Bozor radari**ga ötdi: birjada kartel va ustun mavqe belgilarini topiş, kuzatuv (replay), tergov stoli. Hozirgi holat `README.md` va `Ziyrak-AI-qisqa.md` da, radar taklifi `docs/radar-taklif.md` da. Oferta tahlilining API qismi saqlanib qolgan. Radar **3-trek (AI for Market Monitoring)** ga mos; quyidagi 5-trek birinçi ğoya uçun yozilgan.
 
 > Xakaton: **AI Competition & Consumer Protection Challenge 2026** (https://hackaton.fairtech.uz/)
 > Taşkilotçi: Özbekiston Raqobat qömitasi

@@ -1,6 +1,6 @@
 # Market Pulse
 
-An early-warning radar for cartels and abuse of dominance on the Uzbek commodity exchange (UZEX), built for the Competition Committee hackathon (AI Competition & Consumer Protection Challenge 2026, Track 5, AI for Digital Markets).
+An early-warning radar for cartels and abuse of dominance on the Uzbek commodity exchange (UZEX), built for the Competition Committee hackathon (AI Competition & Consumer Protection Challenge 2026, Track 3, AI for Market Monitoring).
 
 Market Pulse watches every market on the exchange, not a fixed list of goods. It collects lots, deals, the USD rate and retail prices, removes the exchange-rate effect, and runs explainable screens for parallel price rises, price rigidity, supply withholding, a dominant seller's price jump and retail prices that do not follow wholesale. Each signal names the article of the Law "On Competition" that its facts point to (19 and 29 for sellers acting together, 13 and 18 for a seller with a 40% share), with the reason in plain words. The inspector replays a market day by day like a camera recording, opens a case on the investigation board, ties sellers, signals and articles with red strings, and downloads the conclusion as DOCX. The system only proposes; the inspector decides.
 
