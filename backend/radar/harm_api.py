@@ -62,4 +62,6 @@ def wall_total(tracks: list[dict], n: int) -> dict:
     for t in tracks:
         for k in out:
             out[k] = [a + b for a, b in zip(out[k], t[k])]
-    return {**out, "total": out["cumulative"][-1] if n else 0, "method_label": harm.METHOD_LABEL}
+    notes = ["Har bozorning sanagichi alohida hisoblanadi (har birining ogohlantirish kunidan boshlab), jami ularning yiğindisi."]
+    first = tracks[0]["assumptions"] if tracks else []
+    return {**out, "total": out["cumulative"][-1] if n else 0, "method_label": harm.METHOD_LABEL, "assumptions": notes + first}

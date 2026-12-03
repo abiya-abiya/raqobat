@@ -17,6 +17,7 @@ import { usePlayback } from "../components/replay/playback";
 import { ResumePrompt } from "../components/replay/ResumePrompt";
 import { SessionBadge } from "../components/replay/SessionBadge";
 import { periodParam, speedParam, useWatchSession } from "../components/replay/session";
+import { HarmCounter } from "../components/harm/HarmCounter";
 import { EmptyState, ErrorNote, Spinner } from "../components/ui";
 import { signedPct } from "../components/charts/scale";
 import { api } from "../lib/api";
@@ -224,6 +225,17 @@ function Wall({
         <SessionBadge id={watch.id} status={watch.status} />
       </div>
       <Timeline days={data.days} markers={markers} state={state} dispatch={dispatch} />
+      {data.harm && data.harm.total > 0 && (
+        <HarmCounter
+          size="lg"
+          label="Taxminiy zarar, barça bozorlar"
+          value={data.harm.cumulative[day] ?? 0}
+          low={data.harm.low[day]}
+          high={data.harm.high[day]}
+          method={data.harm.method_label}
+          assumptions={data.harm.assumptions}
+        />
+      )}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <ul className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3" aria-label="Bozorlar">
           {data.markets.map((m) => (

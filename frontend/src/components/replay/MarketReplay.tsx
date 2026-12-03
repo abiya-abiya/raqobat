@@ -9,6 +9,7 @@ import { formatDate } from "../../lib/format";
 import type { ReplayMarket } from "../../lib/types";
 import { PeriodPicker } from "../radar/PeriodPicker";
 import { EmptyState, ErrorNote, Spinner } from "../ui";
+import { HarmCounter } from "../harm/HarmCounter";
 import { AlertBanner } from "./AlertBanner";
 import { IndexStrip } from "./IndexStrip";
 import { KIND_LABEL, shortDay } from "./kinds";
@@ -189,6 +190,15 @@ function Player({
         <SessionBadge id={watch.id} status={watch.status} />
       </div>
       <AlertBanner events={today} names={names} code={data.market.code} playing={state.playing} demo={demo} />
+      {data.harm && data.harm.total > 0 && (
+        <HarmCounter
+          value={data.harm.cumulative[day] ?? 0}
+          low={data.harm.low[day]}
+          high={data.harm.high[day]}
+          method={data.harm.method_label}
+          assumptions={data.harm.assumptions}
+        />
+      )}
       <div className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-4">
         <ReplayLane data={data} pos={state.pos} events={events} />
         <div className="mt-3 border-t border-rule pt-3">
