@@ -81,6 +81,11 @@ export function SignalList({
                 <div className="flex flex-wrap items-center gap-2">
                   <SeverityBadge severity={s.severity} />
                   <span className="text-[14.5px] font-semibold text-ink">{s.kind_label}</span>
+                  {s.synthetic && (
+                    <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber" title="Sintetik maʼlumotdan çiqqan signal: sotuvçilar va söm taxmini haqiqiy emas">
+                      sintetik
+                    </span>
+                  )}
                   {s.decision !== "pending" && (
                     <span className={clsx("ml-auto text-[12px] font-semibold", s.decision === "confirmed" ? "text-turquoise" : "text-slate")}>
                       {DECISION_LABEL[s.decision]}
