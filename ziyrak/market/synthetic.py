@@ -70,6 +70,9 @@ class World:
     innocent: list[Scenario]
     days: list[date]
     usd: dict[date, float]
+    # market code -> per trading day, what buyers paid above the price without the planted collusion,
+    # in UZS per unit, averaged over the day's lots (0 where nothing was planted). The harm benchmark's truth.
+    overcharge: dict[str, list[float]] = field(default_factory=dict)
 
 
 def trading_days(n: int, end: date) -> list[date]:
@@ -112,6 +115,7 @@ def generate(seed: int = 7, days: int = 120, end: date | None = None, markets: i
     registry: list[RegistryRow] = []
     scenarios: list[Scenario] = []
     innocent: list[Scenario] = []
+    overcharge: dict[str, list[float]] = {}
     used_names: set[str] = set()
     deal_no = 0
 
@@ -189,9 +193,10 @@ def generate(seed: int = 7, days: int = 120, end: date | None = None, markets: i
             walk.append(level)
 
         index = [0.0] * n
+        true_over = [0.0] * n
         level_ref = [0.0] * n
         for i, d in enumerate(dlist):
-            day_value = day_qty = 0.0
+            day_value = day_qty = day_over = 0.0
             for s in sellers:
                 if rng.random() > 0.9:
                     continue  # a seller skips some days
@@ -200,6 +205,13 @@ def generate(seed: int = 7, days: int = 120, end: date | None = None, markets: i
                 else:
                     p = base * walk[i] * premium[s] * price_mult[s][i] * (1 + rng.gauss(0, 0.004))
                 p *= fx[i] ** beta
+                # the same lot without the planted collusion (a seasonal rise is innocent: it stays in the price)
+                if converge and i >= converge[0]:
+                    cf = p * premium[s] / converge[1]
+                elif code == "wheat":
+                    cf = p
+                else:
+                    cf = p / price_mult[s][i]
                 contracts = max(1, int(capacity[s] * vol_mult[s][i] * rng.uniform(0.9, 1.1)))
                 lots.append(
                     Lot(
@@ -211,6 +223,8 @@ def generate(seed: int = 7, days: int = 120, end: date | None = None, markets: i
                 )
                 day_value += p * contracts
                 day_qty += contracts
+                day_over += (p - cf) * contracts
+            true_over[i] = day_over / day_qty if day_qty else 0.0
             index[i] = day_value / day_qty if day_qty else (index[i - 1] if i else base)
             # the cost a shop sees: the market's level, not who happened to trade that day
             mults = [converge[1] if converge and i >= converge[0] else premium[s] * price_mult[s][i] for s in sellers]
@@ -226,6 +240,7 @@ def generate(seed: int = 7, days: int = 120, end: date | None = None, markets: i
                          "внутренний", "", d, synthetic=True)
                 )
 
+        overcharge[code] = true_over
         if code in RETAIL_MARKETS:
             for region in REGIONS:
                 lag = rng.randint(3, 6)
@@ -259,7 +274,7 @@ def generate(seed: int = 7, days: int = 120, end: date | None = None, markets: i
         registry = [r for r in registry if r.name not in (a.name, b.name)]
         registry += [RegistryRow(a.tin, a.name, a.director_id, a.founder_ids, "A-decoy"), RegistryRow(b.tin, b.name, b.director_id, b.founder_ids, "A-decoy")]
 
-    return World(lots, deals, retail, registry, scenarios, innocent, dlist, usd)
+    return World(lots, deals, retail, registry, scenarios, innocent, dlist, usd, overcharge)
 
 
 def inject_collusion(
