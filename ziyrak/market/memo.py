@@ -15,6 +15,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt, RGBColor
 
 from ..directive import ACCENT, ORG_LINE, law_ref_label, shade
+from . import harm as harm_mod
 
 TITLE = "Bozor böyiça dalillar maʼlumotnomasi"
 SECTIONS = ["Bozor", "Belgilar", "Aloqadorlik", "Xulosa", "Keyingi qadamlar"]
@@ -78,6 +79,23 @@ def numbers(evidence: dict) -> str:
     if evidence.get("region"):
         parts.append(f"hudud: {evidence['region']}")
     return "; ".join(parts) or "—"
+
+
+def harm_block(d, h: dict) -> None:
+    """The market's estimated harm: the figure and range, then the method and its assumptions, labelled an estimate."""
+    p = d.add_paragraph()
+    p.add_run("Taxminiy zarar (bozor böyiça): ").bold = True
+    p.add_run(harm_mod.line(h))
+    if h.get("status") != "ok":
+        return
+    m = d.add_paragraph()
+    m.add_run(f"Usul: {h.get('method_label')}. ").italic = True
+    m.add_run(
+        f"Bozor {h.get('days')} savdo kuni va {h.get('volume', 0):,.0f} {h.get('unit') or 'birlik'} sotilgan hajm böyiça."
+        .replace(",", " ")
+    ).italic = True
+    for a in h.get("assumptions", []):
+        d.add_paragraph(a, style="List Bullet").runs[0].font.size = Pt(10)
 
 
 def _banner(d, text: str, color: RGBColor) -> None:
@@ -166,6 +184,8 @@ def build_memo(
             row[2].text = f"{_fmt_day(s.get('start'))} – {_fmt_day(s.get('end'))}"
             row[3].text = "\n".join(seller_label(by_id.get(x["id"], x)) for x in s.get("sellers", [])) or "bozor darajasida"
             row[4].text = numbers(s.get("evidence") or {})
+            if s.get("harm"):
+                row[4].text += "\n" + harm_mod.line(s["harm"])
             row[5].text = "\n".join(law_ref_label(r) for r in s.get("law_refs", [])) or "—"
             row[6].text = DECISIONS.get(s.get("decision", "pending"), "—") + (f"\n{s['note']}" if s.get("note") else "")
         _small(table, [Cm(0.8), Cm(2.8), Cm(2.6), Cm(3.4), Cm(3.4), Cm(3.2), Cm(2.2)])
@@ -193,6 +213,8 @@ def build_memo(
 
     d.add_heading(f"4. {SECTIONS[3]}", level=1)
     d.add_paragraph(summary or "—")
+    if market.get("harm"):
+        harm_block(d, market["harm"])
 
     d.add_heading(f"5. {SECTIONS[4]}", level=1)
     for step in NEXT_STEPS:

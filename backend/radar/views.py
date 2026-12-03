@@ -27,7 +27,7 @@ from ziyrak.market import catalog, factors, risk, screens, series, synthetic
 from ziyrak.market.memo import build_memo, select_signals
 
 from . import models as m
-from . import replay
+from . import harm_api, replay
 from .collector import BACKFILL_MAX_PAGES, backfill_running, start_backfill
 from .scan import _days, _groups, _no_fetch, fx_dir, panel_for, scan_market, start_scan
 from .serializers import RadarLawRefsSerializer, RadarReviewSerializer, RadarSimulateSerializer
@@ -55,6 +55,7 @@ def signal_json(s: m.Signal, titles: dict[str, str] | None = None) -> dict:
         "severity": s.severity,
         "sellers": [{"id": x.id, "name": x.name, "synthetic": x.synthetic} for x in s.sellers.all()],
         "evidence": s.evidence,
+        "harm": (s.evidence or {}).get("harm"),
         "law_refs": s.law_refs,
         "laws": [_law_json(r, titles) for r in s.law_refs],
         "explanation": s.explanation,
@@ -275,6 +276,7 @@ class MarketView(APIView):
                 "retail": {r: [None if v is None else round(v, 2) for v in vals] for r, vals in panel.retail.items()},
                 "usd": [round(rates_by_day[d], 2) for d in days],
                 "factor_ok": ok,
+                "harm": harm_api.market_total(panel, [rates_by_day[d] for d in days], market, signals),
                 "signals": [signal_json(s, titles) for s in signals],
             }
         )
@@ -415,7 +417,12 @@ class MarketSummaryView(APIView):
         market = _market(code)
         signals = [signal_json(s) for s in market.signals.prefetch_related("sellers")]
         chosen, draft = select_signals(signals)
-        return Response({"summary": services.get_llm().report_summary(market.title, chosen), "draft": draft, "signals": [s["id"] for s in chosen]})
+        return Response(
+            {
+                "summary": services.get_llm().report_summary(market.title, chosen), "draft": draft,
+                "signals": [s["id"] for s in chosen], "harm": harm_api.market_harm(market),
+            }
+        )
 
 
 class MemoView(APIView):
@@ -442,7 +449,7 @@ class MemoView(APIView):
         summary = services.get_llm().report_summary(market.title, chosen)
         out = Path(tempfile.mkdtemp(prefix="memo-")) / "memo.docx"
         build_memo(
-            market_row(market), signals, sellers, affiliations, summary, out,
+            {**market_row(market), "harm": harm_api.market_harm(market)}, signals, sellers, affiliations, summary, out,
             period=(days[0].isoformat(), days[-1].isoformat()), factor_ok=ok,
         )
         name = f"dalillar-{market.code.replace(':', '-')}.docx"
@@ -486,7 +493,8 @@ class MarketReplayView(APIView):
         seen = {s["id"] for f in frames for s in f["sellers"]}
         sellers = m.Seller.objects.filter(id__in=seen).order_by("name")
         groups = _id_groups(sellers)
-        events = [replay.event_json(e, table, groups) for e in replay.day_events(frames, market.regulated)]
+        raw = replay.day_events(frames, market.regulated)
+        events = [replay.event_json(e, table, groups) for e in raw]
         marked = bool(days) and (
             market.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
             or market.deals.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
@@ -500,6 +508,7 @@ class MarketReplayView(APIView):
                 "sellers": [{"id": s.id, "name": s.name, "synthetic": s.synthetic, "simulated": s.simulated} for s in sellers],
                 "frames": [{**f, "day": f["day"].isoformat()} for f in frames],
                 "events": events,
+                "harm": harm_api.track(market.code, frames, raw, table, harm_api.rates_for(days, marked), market.fx_beta, market.unit) if days else None,
                 "signals": _replay_signals(market, days[0], days[-1]) if days else [],
             }
         )
@@ -516,7 +525,7 @@ class ReplayWallView(APIView):
         open_scores: dict[str, list[float]] = {}
         for code, score in m.Signal.objects.filter(decision="pending").values_list("market_id", "score"):
             open_scores.setdefault(code, []).append(score)
-        tiles, feed = [], []
+        tiles, feed, tracks, rates = [], [], [], {}
         groups = _id_groups()
         markets = m.Market.objects.filter(lots__day__gte=days[0], lots__day__lte=days[-1]).distinct() if days else []
         for mk in markets:
@@ -526,12 +535,16 @@ class ReplayWallView(APIView):
             heat: dict = {}
             for e in events:
                 heat[e["day"]] = max(heat.get(e["day"], 0.0), replay.tile_heat(e, table))
+            marked = mk.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists()
+            rates.setdefault(marked, harm_api.rates_for(days, marked))
+            tracks.append(harm_api.track(mk.code, frames, events, table, rates[marked], mk.fx_beta, mk.unit))
             tiles.append(
                 {
                     "code": mk.code,
                     "title": mk.title,
                     "risk": round(risk.market_risk(open_scores.get(mk.code, [])), 3),
-                    "synthetic": mk.lots.filter(MARKED, day__gte=days[0], day__lte=days[-1]).exists(),
+                    "synthetic": marked,
+                    "harm": tracks[-1]["cumulative"],
                     "change": [None if f["index"] is None or first is None else round(f["index"] / first - 1, 4) for f in frames],
                     "heat": [round(heat.get(f["day"], 0.0), 3) for f in frames],
                 }
@@ -541,7 +554,12 @@ class ReplayWallView(APIView):
                     feed.append({**replay.event_json(e, table, groups), "market": {"code": mk.code, "title": mk.title}})
         tiles.sort(key=lambda t: (-t["risk"], t["title"]))
         feed.sort(key=lambda e: (e["day"], e["strength"]), reverse=True)
-        return Response({"period_days": n, "days": [d.isoformat() for d in days], "markets": tiles, "events": feed[:WALL_EVENTS]})
+        return Response(
+            {
+                "period_days": n, "days": [d.isoformat() for d in days], "markets": tiles, "events": feed[:WALL_EVENTS],
+                "harm": harm_api.wall_total(tracks, len(days)),
+            }
+        )
 
 
 class DemoReplayWallView(APIView):

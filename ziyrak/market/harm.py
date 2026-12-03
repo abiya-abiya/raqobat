@@ -227,3 +227,111 @@ def for_signal(
     if kind in NO_VOLUME_KINDS:
         return _none("Çakana savdo hajmi maʼlum emas, şuning uçun söm hisobidagi zarar hisoblanmadi.", unit)
     return estimate(panel, rates, beta, [span], sellers if kind in SELLER_KINDS else None, unit)
+
+
+# ------------------------------------------------------------ text helpers
+
+
+def som(x: float) -> str:
+    """A so'm amount the Uzbek way: "2,3 mlrd söm", "850 mln söm", "12 mln söm", "40 ming söm"."""
+    x = float(x)
+    for size, name in ((1e9, "mlrd"), (1e6, "mln"), (1e3, "ming")):
+        if abs(x) >= size:
+            v = x / size
+            text = f"{v:.0f}" if abs(v) >= 100 or (size == 1e6 and abs(v) >= 10) else f"{v:.1f}"
+            if text.endswith(".0"):
+                text = text[:-2]
+            return f"{text.replace('.', ',')} {name} söm"
+    return f"{x:.0f} söm"
+
+
+def line(h: dict) -> str:
+    """One plain sentence for a memo: the figure, its range, and what it is."""
+    if h.get("status") != "ok":
+        return f"Taxminiy zarar hisoblanmadi: {h.get('reason') or 'maʼlumot yetarli emas'}"
+    pct = str(round(h["overcharge_pct"] * 100, 1)).replace(".", ",")
+    return (
+        f"Taxminiy zarar: {som(h['central'])} ({som(h['low'])} – {som(h['high'])}); narx kartelsiz narxdan "
+        f"{pct}% yuqori. Bu taxmin, isbot emas."
+    )
+
+
+# ------------------------------------------------------------ replay: a running total, day by day
+
+REPLAY_BASELINES = (5, 10, 15)  # a replay holds about 30 days
+REPLAY_MIN_BASELINE = 3
+RUN_END_RISE = 0.02  # an alert run goes on while the adjusted index stays this far above its baseline
+
+
+def frames_panel(code: str, frames: list[dict]) -> Panel:
+    """A Panel out of replay frames (see backend/radar/replay.py), so the same estimate code runs on them."""
+    ids = sorted({str(s["id"]) for f in frames for s in f["sellers"]})
+    n = len(frames)
+    panel = Panel(code, [f["day"] for f in frames], ids)
+    panel.price = {s: [None] * n for s in ids}
+    panel.offered = {s: [0.0] * n for s in ids}
+    panel.sold = [0.0] * n
+    for i, f in enumerate(frames):
+        for r in f["sellers"]:
+            panel.price[str(r["id"])][i] = r["price"]
+            panel.offered[str(r["id"])][i] = r["offered"]
+            panel.sold[i] += r.get("sold") or 0.0
+    panel.deal_price = [f.get("deal_price") for f in frames]
+    return panel
+
+
+def replay_track(panel: Panel, rates: list[float], beta: float, alert_days: set[int], unit: str = "") -> dict:
+    """Harm so far, for every day of a replay. An alert starts a run: the baseline is the days before it, the run
+    lasts while the adjusted price stays above that baseline, and each day of the run adds its overcharge. Only
+    the past is used, so the number on a day is what a viewer could have computed on that day. A day adds zero or
+    more (the counter never falls). Same low / central / high idea as `estimate`, with baselines of 5, 10, 15 days."""
+    n = len(panel.days)
+    adj = {s: adjust(panel.price[s], rates, beta) for s in panel.sellers}
+    idx = _index(adj, panel.offered, n)
+    level = [_level(panel, panel.sellers, i) for i in range(n)]
+    tracks: dict[int, tuple[list[float], list[float], list[float]]] = {}
+    for length in REPLAY_BASELINES:
+        base = sigma = None
+        start = 0
+        total = lo = hi = 0.0
+        cen_t, lo_t, hi_t = [0.0] * n, [0.0] * n, [0.0] * n
+        tracks[length] = (cen_t, lo_t, hi_t)
+        for i in range(n):
+            if base is not None and i not in alert_days and (idx[i] is None or idx[i] / base - 1 < RUN_END_RISE):
+                base = None  # the price is back: the run is over
+            if base is None and i in alert_days:
+                known = [v for v in idx[max(0, i - length) : i] if v is not None]
+                if len(known) >= REPLAY_MIN_BASELINE:
+                    base, sigma, start = mean(known), _daily_sd(known), i
+            x, p, q = idx[i], level[i], panel.sold[i] if panel.sold else 0.0
+            if base is not None and x and p and q and q > 0:
+                but_for = p * base / x
+                drift = exp(sigma * sqrt(i - start + 1))
+                total += max(0.0, p - but_for) * q
+                lo += max(0.0, p - but_for * drift) * q
+                hi += max(0.0, p - but_for / drift) * q
+            cen_t[i], lo_t[i], hi_t[i] = total, lo, hi
+    central = tracks[REPLAY_BASELINES[len(REPLAY_BASELINES) // 2]][0]
+    out = {
+        "central": central,
+        "low": [min([t[1][i] for t in tracks.values()] + [central[i]]) for i in range(n)],
+        "high": [max([t[2][i] for t in tracks.values()] + [central[i]]) for i in range(n)],
+    }
+    return {
+        "unit": unit,
+        "method": METHOD,
+        "method_label": METHOD_LABEL,
+        "cumulative": [round(v) for v in out["central"]],
+        "low": [round(v) for v in out["low"]],
+        "high": [round(v) for v in out["high"]],
+        "total": round(out["central"][-1]) if n else 0,
+        "assumptions": [
+            "Ogohlantirish kuni signal boşlanadi: kartelsiz narx — şu kundan oldingi 10 savdo kunining bozor narxi, "
+            "dollar kursi bilan birga özgargan holda davom ettirilgan.",
+            "Narx kartelsiz narxdan kamida 2% yuqori turgan har bir kun uçun: (haqiqiy narx − kartelsiz narx) × şu kuni sotilgan hajm; "
+            "sanagiç faqat ösadi.",
+            "Birja bitimlarida sotuvçi körsatilmaydi, şuning uçun hajm butun bozor böyiça olingan.",
+            "Past va yuqori qiymat: taqqoslash davri 5 va 15 kun, hamda baza davridagi kunlik narx tebranişi.",
+            LIMITS,
+        ],
+    }

@@ -15,7 +15,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 from ..directive import ACCENT, ORG_LINE
-from .memo import FOOTER, NEXT_STEPS, RED, _banner, _fmt_day, _header, _small
+from . import harm as harm_mod
+from .memo import FOOTER, NEXT_STEPS, RED, _banner, _fmt_day, _header, _small, harm_block
 
 TITLE = "Tergov işi böyiça xulosa"
 SECTIONS = ["Iş", "Taxtadagi dalillar", "Boğlanişlar", "Inspektor kuzatuvlari", "Xulosa", "Keyingi qadamlar"]
@@ -80,10 +81,15 @@ def build_case_memo(
                 if f.get("source"):
                     line += f"\nManba: {f['source']}"
                 facts.append(line)
+            if c.get("harm"):
+                facts.append(harm_mod.line(c["harm"]) + "\nManba: Ziyrak AI hisobi")
             row[2].text = "\n".join(facts) or "—"
             row[3].text = "\n".join(f"{fl['label']} ({fl['law']})" for fl in c.get("flags", [])) or "—"
         _small(table, [Cm(0.8), Cm(4.2), Cm(8.0), Cm(4.6)])
         d.add_paragraph("Belgi buzilişni isbotlamaydi: bu tekşiriş uçun sabab.").runs[0].italic = True
+        shown = next((c["harm"] for c in cards if (c.get("harm") or {}).get("status") == "ok"), None)
+        if shown:
+            harm_block(d, shown)
     else:
         d.add_paragraph("Taxtada maʼlumot kartasi yöq.")
 
