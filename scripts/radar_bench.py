@@ -32,10 +32,11 @@ def main() -> None:
     args = ap.parse_args()
     seeds = _seeds(args.seeds)
 
-    runs = []
+    runs, lead_runs = [], []
     for s in seeds:
-        r = bench.evaluate(synthetic.generate(seed=s, days=120, end=END))
-        runs.append({"seed": s, **r})
+        world = synthetic.generate(seed=s, days=120, end=END)
+        runs.append({"seed": s, **bench.evaluate(world)})
+        lead_runs.append({"seed": s, **bench.evaluate_leadership(synthetic.plant_leadership(world, s))})
     kinds: dict[str, dict] = {}
     for r in runs:
         for k, v in r["by_kind"].items():
@@ -54,6 +55,7 @@ def main() -> None:
         "fp_innocent_total": sum(r["fp_innocent"] for r in runs),
         "median_delay_days": median(delays) if delays else None,
         "by_kind": kinds,
+        "leadership": _leadership(lead_runs),
     }
     csv_path = ROOT / "data" / "radar_history" / "lpg_weekly.csv"
     lpg = bench.backtest_weekly(csv_path)
@@ -61,6 +63,18 @@ def main() -> None:
     (ROOT / "docs" / "radar-benchmark.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     (ROOT / "docs" / "radar-benchmark.md").write_text(_markdown(summary, lpg), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
+
+
+def _leadership(runs: list[dict]) -> dict:
+    lags = [x for r in runs for x in r["lags"]]
+    keys = ("planted", "leader_found", "followers_planted", "followers_found", "extra_in_planted", "markets",
+            "false_innocent", "false_cartel", "false_quiet")
+    return {**{k: sum(r[k] for r in runs) for k in keys}, "worlds": len(runs), "median_lag": median(lags) if lags else None}
+
+
+def _ld(s: dict, got: str, of: str) -> str:
+    x = s["leadership"]
+    return f"{x[got]} / {x[of]}"
 
 
 def _law(kind: str) -> str:
@@ -132,6 +146,33 @@ Qoida: çiqarilgan hajm oldingi 4 hafta örtaçasining 80% idan kam va narx bir 
 Bu bozor darajasidagi va haftalik tekşiruv. U kelişganlarni nomma-nom körsata olmaydi.
 
 {backtest}
+
+## 3. Narx yetakçiligi (kim kimga ergaşadi)
+
+Har bir dunyoga (yuqoridagi seedlar) bitta bozorda yetakçi ekilgan: bir sotuvçi narxni 4–8% li qadamlar bilan özgartiradi,
+uç boşqa sotuvçi har qadamni 1–2 kundan keyin takrorlaydi. Ekilgan dunyo asosiy dunyodan alohida yasaladi
+(`synthetic.plant_leadership`), şuning uçun 1-bölimdagi sonlar özgarmaydi. Dollar kursi sakraşi, mavsumiy ösiş va
+kartel stsenariylari yetakçilik ekilmagan bozorlarda qoladi: ularda topilgan har bir qirra soxta hisoblanadi.
+
+| Körsatkiç | Natija |
+|---|---|
+| Yetakçi topildi (bozorning birinçi yetakçisi ekilgan sotuvçi) | {_ld(s, 'leader_found', 'planted')} dunyoda |
+| Ergaşuvçilar topildi | {_ld(s, 'followers_found', 'followers_planted')} |
+| Örtaça keçikiş (topilgan qirralar medianasi) | {s['leadership']['median_lag']} kun |
+| Ekilgan bozorda ortiqça qirralar | {s['leadership']['extra_in_planted']} |
+| Soxta qirralar: kurs sakraşi yoki mavsumiy ösişli bozorlarda (propan kabi kartelli bozor ham şu yerda sanaladi) | {s['leadership']['false_innocent']} |
+| Soxta qirralar: kartel stsenariyli, kurs sakraşisiz bozorlarda | {s['leadership']['false_cartel']} |
+| Soxta qirralar: boşqa bozorlarda | {s['leadership']['false_quiet']} |
+
+Tekşirilgan bozorlar: ekilmagan {s['leadership']['markets']} ta ({s['leadership']['worlds']} dunyoda). Qoida: sotuvçining silliqlangan narxi 3% va undan
+köp özgarsa hodisa; B ning hodisasi A nikidan 1–3 savdo kuni keyin xuddi şu tomonga bölsa ergaşiş (bir kunda bölsa hisoblanmaydi);
+kamida 5 marta, 60% va undan köpida, tasodifdan kamida 2 baravar köp (B hodisalarini taqvim böyiça aylantirib sanalgan),
+va A→B tartibi B→A dan kamida 3 baravar köp bölişi kerak.
+
+**Halol izoh.** Bu belgi isbot emas: oligopoliyada raqobatçining narxiga ergaşiş qonuniy bölişi mumkin. Soxta qirralarning köpi
+umumiy ösiş qadamlari (kartelning parallel ösişi, mavsumiy ösiş) bir necha kun farq bilan kelgan bozorlarda paydo bölgan:
+bu holda qoida umumiy sababni ergaşiş deb adaştirişi mumkin.
+Ekilgan dunyoda yetakçi barqaror, ammo bu dunyoni biz yasaganmiz: haqiqiy bozorda sotuv kunlari kam va narx qadamlari noaniq bölişi mumkin.
 """
 
 

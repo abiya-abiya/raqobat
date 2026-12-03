@@ -49,3 +49,30 @@ Qidirilgan manbalar va natija:
 - Bitimlar reyestrida (`/Trade/List`) mahsulot böyiça qidirilganda server 500 xato qaytaradi.
 
 Qoida: sonni taxmin qilgandan körä haftani tuşirib qoldiramiz. Data kelgaç, `python scripts/radar_bench.py` qayta işga tuşiriladi.
+
+## 3. Narx yetakçiligi (kim kimga ergaşadi)
+
+Har bir dunyoga (yuqoridagi seedlar) bitta bozorda yetakçi ekilgan: bir sotuvçi narxni 4–8% li qadamlar bilan özgartiradi,
+uç boşqa sotuvçi har qadamni 1–2 kundan keyin takrorlaydi. Ekilgan dunyo asosiy dunyodan alohida yasaladi
+(`synthetic.plant_leadership`), şuning uçun 1-bölimdagi sonlar özgarmaydi. Dollar kursi sakraşi, mavsumiy ösiş va
+kartel stsenariylari yetakçilik ekilmagan bozorlarda qoladi: ularda topilgan har bir qirra soxta hisoblanadi.
+
+| Körsatkiç | Natija |
+|---|---|
+| Yetakçi topildi (bozorning birinçi yetakçisi ekilgan sotuvçi) | 30 / 30 dunyoda |
+| Ergaşuvçilar topildi | 81 / 90 |
+| Örtaça keçikiş (topilgan qirralar medianasi) | 2.0 kun |
+| Ekilgan bozorda ortiqça qirralar | 5 |
+| Soxta qirralar: kurs sakraşi yoki mavsumiy ösişli bozorlarda (propan kabi kartelli bozor ham şu yerda sanaladi) | 9 |
+| Soxta qirralar: kartel stsenariyli, kurs sakraşisiz bozorlarda | 0 |
+| Soxta qirralar: boşqa bozorlarda | 1 |
+
+Tekşirilgan bozorlar: ekilmagan 690 ta (30 dunyoda). Qoida: sotuvçining silliqlangan narxi 3% va undan
+köp özgarsa hodisa; B ning hodisasi A nikidan 1–3 savdo kuni keyin xuddi şu tomonga bölsa ergaşiş (bir kunda bölsa hisoblanmaydi);
+kamida 5 marta, 60% va undan köpida, tasodifdan kamida 2 baravar köp (B hodisalarini taqvim böyiça aylantirib sanalgan),
+va A→B tartibi B→A dan kamida 3 baravar köp bölişi kerak.
+
+**Halol izoh.** Bu belgi isbot emas: oligopoliyada raqobatçining narxiga ergaşiş qonuniy bölişi mumkin. Soxta qirralarning köpi
+umumiy ösiş qadamlari (kartelning parallel ösişi, mavsumiy ösiş) bir necha kun farq bilan kelgan bozorlarda paydo bölgan:
+bu holda qoida umumiy sababni ergaşiş deb adaştirişi mumkin.
+Ekilgan dunyoda yetakçi barqaror, ammo bu dunyoni biz yasaganmiz: haqiqiy bozorda sotuv kunlari kam va narx qadamlari noaniq bölişi mumkin.
