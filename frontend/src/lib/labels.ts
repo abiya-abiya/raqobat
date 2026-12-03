@@ -52,4 +52,5 @@ export const SIGNAL_KIND_LABEL: Record<string, string> = {
   supply_withholding: "Hajmni uşlab qoliş",
   dominant_spike: "Ustun mavqe narxi",
   pass_through: "Çakana narx asimmetriyasi",
+  variance_screen: "Statistik ekran (Imhof)",
 };

@@ -20,6 +20,7 @@ import type {
   Meta,
   Profile,
   RadarAffiliation,
+  RadarImhof,
   RadarMarketDetail,
   RadarOverview,
   RadarSellerDetail,
@@ -61,6 +62,7 @@ export const urls = {
     simulate: () => "/api/radar/simulate",
     market: (code: string, days?: number) => `/api/radar/markets/${encodeURIComponent(code)}${days ? `?days=${days}` : ""}`,
     affiliations: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/affiliations`,
+    imhof: (code: string, days?: number) => `/api/radar/markets/${encodeURIComponent(code)}/imhof${days ? `?days=${days}` : ""}`,
     memo: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/memo.docx`,
     summary: (code: string) => `/api/radar/markets/${encodeURIComponent(code)}/summary`,
     seller: (id: number) => `/api/radar/sellers/${id}`,
@@ -169,6 +171,8 @@ export const api = {
     /** `days`: the window in trading days, read from the local database (default 120) */
     market: (code: string, days?: number) => request<RadarMarketDetail>(urls.radar.market(code, days)),
     affiliations: (code: string) => request<RadarAffiliation[]>(urls.radar.affiliations(code)),
+    /** the Imhof screens and the classifier's probability for the market's period */
+    imhof: (code: string, days?: number) => request<RadarImhof>(urls.radar.imhof(code, days)),
     summary: (code: string) => request<{ summary: string; draft: boolean; signals: number[] }>(urls.radar.summary(code)),
     seller: (id: number) => request<RadarSellerDetail>(urls.radar.seller(id)),
     review: (id: number, decision: Decision, note = "") =>

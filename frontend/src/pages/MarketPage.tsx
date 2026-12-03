@@ -14,6 +14,7 @@ import { TodayPrices } from "../components/radar/TodayPrices";
 import { MarketReport } from "../components/radar/MarketReport";
 import { MarketReplay } from "../components/replay/MarketReplay";
 import { PriceChart, RetailChart, VolumeChart } from "../components/radar/MarketCharts";
+import { ImhofPanel } from "../components/radar/ImhofPanel";
 import { SignalList, sortSignals } from "../components/radar/SignalList";
 import { MARKET_PERIODS, PeriodPicker } from "../components/radar/PeriodPicker";
 import { RegulatedButton } from "../components/radar/RegulatedDialog";
@@ -236,6 +237,9 @@ export function MarketPage() {
                         <RetailChart detail={detail} selected={selected} />
                       </section>
                     )}
+                    <section className="rounded-[var(--radius-panel)] border border-rule bg-sheet p-5">
+                      <ImhofPanel code={code} days={span} />
+                    </section>
                   </>
                 )}
                 {!detail.factor_ok && (
