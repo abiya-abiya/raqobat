@@ -187,6 +187,12 @@ export interface RadarLive {
   demo: boolean;
 }
 
+/** the boundary of a market with synthetic history: the last synthetic day and the first real one */
+export interface RadarHistory {
+  synthetic_until: string;
+  real_from: string;
+}
+
 export interface RadarMarketRow {
   code: string;
   title: string;
@@ -194,6 +200,8 @@ export interface RadarMarketRow {
   unit: string;
   auto: boolean;
   synthetic_share: number;
+  /** synthetic history before the first real day (null for an ordinary market) */
+  history?: RadarHistory | null;
   last_price: number | null;
   change_7d: number | null;
   change_30d: number | null;
@@ -264,6 +272,7 @@ export interface RadarMarketDetail {
   signals: RadarSignal[];
   /** the market's harm over the union of its signal windows; null without a price signal */
   harm?: Harm | null;
+  history?: RadarHistory | null;
 }
 
 export type AffiliationKind = "director" | "founder" | "address";
@@ -510,6 +519,7 @@ export interface ReplayMarket {
   period_days: number;
   days: string[];
   synthetic: boolean;
+  history?: RadarHistory | null;
   sellers: ReplaySeller[];
   frames: ReplayFrame[];
   events: ReplayEvent[];
@@ -522,6 +532,7 @@ export interface ReplayWallMarket {
   title: string;
   risk: number;
   synthetic: boolean;
+  history?: RadarHistory | null;
   change: (number | null)[];
   heat: number[];
   /** running estimated harm in so'm per day */

@@ -66,6 +66,7 @@ export function PriceChart({
         selected ? `Rangli: «${selected.kind_label}» signalidagi sotuvçilar.` : "Signalni tanlang: uning sotuvçilari rangda körinadi."
       } ${n} savdo kuni; uzilgan çiziq: sotuvçi u kuni lot çiqarmagan.`}
       days={detail.days}
+      boundary={detail.history?.real_from}
       series={series}
       bands={signalBands(detail.signals, selected?.id ?? null, onSelect)}
       yFormat={compact}
@@ -87,6 +88,7 @@ export function VolumeChart({ detail, selected, height = 220 }: { detail: RadarM
       title="Taklif va sotuv hajmi"
       subtitle={`Kunlik, ${unit}. Taklif tuşib, sotilgan uluşi yuqori qolsa, hajm uşlab qolingan bölişi mumkin.`}
       days={detail.days}
+      boundary={detail.history?.real_from}
       series={[
         { id: "offered", label: "Taklif qilingan", values: offered, kind: "bar", color: SERIES[0] },
         { id: "sold", label: "Sotilgan", values: detail.sold.map((v) => v || null), kind: "bar", color: SERIES[1] },
@@ -123,6 +125,7 @@ export function RetailChart({ detail, selected, height = 240 }: { detail: RadarM
       title="Ulgurji narx va çakana narx"
       subtitle="Ikkalasi ham davr boşida 100 ga keltirilgan. Ulgurji narx tuşganda çakana tuşmasa, viloyat rangda körsatiladi."
       days={detail.days}
+      boundary={detail.history?.real_from}
       series={series}
       bands={signalBands(
         detail.signals.filter((s) => s.kind === "pass_through" || s.id === selected?.id),
