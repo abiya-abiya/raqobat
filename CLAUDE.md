@@ -9,7 +9,7 @@ The user's privacy comes first. Share only the minimum information the task need
   - email, phone, address, workplace, company name, other projects and clients;
   - local machine paths (for example `C:\Users\...`), computer name, hardware details;
   - tokens, API keys, passwords, session details.
-- **No author or personal attribution.** Never add an AI co-author line to commits. Do not set or change `git config user.name/email` without asking. If an author must appear in a document, use the team name only (for example "Ziyrak AI team").
+- **No author or personal attribution.** Never add an AI co-author line to commits. Do not set or change `git config user.name/email` without asking. If an author must appear in a document, use the team name only (for example "New-Era team").
 - **Do not move information outward.** Do not copy facts about the user from global memory, other projects or `~/.claude` files into this project.
 - **External services:** never send the user's personal data in web searches, API requests, headers, URLs or forms. Before sending a project file or document to an external service (an AI API, an artifact, a publish), ask the user first.
 - **Ask before going public.** Ask first before creating a GitHub repo, making a repo public, pushing to a remote, publishing an artifact or sending anything to a hackathon form.

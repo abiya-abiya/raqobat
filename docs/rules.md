@@ -18,4 +18,4 @@ Status: **waiting for answers.** Task 0 of the plan gates Phase 1 (Tasks 1–12)
 > 1. Xakatondan oldin (2-dekabrgaça) yozilgan kodni işlatiş mumkinmi, yoki barça kod joyida yozilişi kerakmi?
 > 2. Mentorlar datasetlar (ofertalar, şartnomalar, oldingi işlar materiallari) beradimi? Bersa, qaysi formatda va qanday şartlar bilan?
 >
-> Hurmat bilan, Ziyrak AI jamoasi
+> Hurmat bilan, New-Era jamoasi

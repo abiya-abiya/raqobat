@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "ziyrak"
 version = "0.1.0"
 description = "Early-warning radar for cartels and abuse of dominance on the Uzbek commodity exchange"
-authors = [{ name = "Ziyrak AI team" }]
+authors = [{ name = "New-Era team" }]
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.7",

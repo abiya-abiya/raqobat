@@ -318,4 +318,4 @@ See `docs/roadmap.md` for the deployment plan.
 
 Işga tuşiriş: yuqoridagi "Quick start" bölimidagi buyruqlar. API kaliti bölmasa, tizim bepul kalit söz rejimida işlaydi.
 
-Ziyrak AI team
+New-Era team

@@ -19,4 +19,4 @@
 
 **Texnologiyalar:** Python, Django REST Framework, SQLite, React + Vite + Tailwind, Claude yoki Gemini API (kalit bölmasa bepul qoidaga asoslangan rejim).
 
-**Jamoa:** Ziyrak AI team.
+**Jamoa:** New-Era team.

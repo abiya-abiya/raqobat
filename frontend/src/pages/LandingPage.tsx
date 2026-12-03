@@ -803,7 +803,7 @@ function Footer() {
         <div className="flex items-center gap-2.5 text-white/80">
           <Logo className="size-7" title={BRAND} />
           <span className="font-semibold">{BRAND}</span>
-          <span className="text-white/45">· Ziyrak AI jamoasi</span>
+          <span className="text-white/45">· New-Era jamoasi</span>
         </div>
         <p>Raqobat qömitasi xakatoni 2026, 5-trek</p>
       </div>

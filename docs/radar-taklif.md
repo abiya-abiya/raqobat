@@ -1,6 +1,6 @@
 # Taklif: Market Pulse — birjada kartel kelişuvlarini erta aniqlaş
 
-Holat: **taklif, jamoada muhokama uçun.** Sana: 2026-12-02. Muallif: Ziyrak AI jamoasi.
+Holat: **taklif, jamoada muhokama uçun.** Sana: 2026-12-02. Muallif: New-Era jamoasi.
 
 ## 0. Bu hujjatni qanday öqiş kerak
 
@@ -170,7 +170,7 @@ Hozirgi oferta tekşiriş moduli taqdimotda "2-modul: platforma şartlari" sifat
 Xabar loyihasi:
 
 > Assalomu alaykum! Biz birja savdolarida raqobatga qarşi muvofiqlaştirilgan harakatlarni erta aniqlaydigan AI vosita ustida işlayapmiz (Raqobat töğrisidagi qonun, 19 va 29-moddalar). Savolimiz: UZEX savdolari böyiça anonimlaştirilgan bitimlar datasini (tovar, sana, sotuvçi ID, boşlanğiç narx, hajm, sotilgan narx) olişning imkoni bormi? Masalan, 2025–2026-yillar uçun suyultirilgan gaz böyiça.
-> Hurmat bilan, Ziyrak AI jamoasi
+> Hurmat bilan, New-Era jamoasi
 
 ## 12. Iş rejasi (taxminiy tartib)
 
