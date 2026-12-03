@@ -82,7 +82,7 @@ def build_case_memo(
                     line += f"\nManba: {f['source']}"
                 facts.append(line)
             if c.get("harm"):
-                facts.append(harm_mod.line(c["harm"]) + "\nManba: Ziyrak AI hisobi")
+                facts.append(harm_mod.line(c["harm"]) + "\nManba: Ziyrak Radar hisobi")
             row[2].text = "\n".join(facts) or "—"
             row[3].text = "\n".join(f"{fl['label']} ({fl['law']})" for fl in c.get("flags", [])) or "—"
         _small(table, [Cm(0.8), Cm(4.2), Cm(8.0), Cm(4.6)])

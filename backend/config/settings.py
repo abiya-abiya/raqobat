@@ -1,4 +1,4 @@
-"""Django settings for the Ziyrak AI backend."""
+"""Django settings for the Ziyrak Radar backend."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Ziyrak AI API",
+    "TITLE": "Ziyrak Radar API",
     "DESCRIPTION": "Offer and contract analysis against Uzbek law, for the Fair Tech system.",
     "VERSION": "0.1.0",
 }

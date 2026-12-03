@@ -598,6 +598,9 @@ export interface Harm {
   baseline_days: number;
   reason: string;
   assumptions: string[];
+  /** which part of a mixed market the estimate comes from */
+  part?: "synthetic" | "real";
+  synthetic?: boolean;
 }
 
 /** The running harm of one market's replay: cumulative per day, with the band. */

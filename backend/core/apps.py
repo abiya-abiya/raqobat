@@ -13,7 +13,7 @@ def _sqlite_pragmas(sender, connection, **kwargs):
 class CoreConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "core"
-    verbose_name = "Ziyrak AI"
+    verbose_name = "Ziyrak Radar"
 
     def ready(self):
         connection_created.connect(_sqlite_pragmas)

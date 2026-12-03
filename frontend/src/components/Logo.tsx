@@ -1,4 +1,4 @@
-/* Ziyrak AI mark: an eight-point Samarkand star (khatam) whose tips are graph
+/* Ziyrak Radar mark: an eight-point Samarkand star (khatam) whose tips are graph
    nodes joined by a thin ring, a white Z, and the reviewer's saffron brush stroke. */
 import { useId } from "react";
 
@@ -17,7 +17,7 @@ const NODES = Array.from({ length: 8 }, (_, i) => {
   return { x: 24 + 17.2 * Math.cos(rad), y: 24 + 17.2 * Math.sin(rad) };
 });
 
-export function Logo({ className, title = "Ziyrak AI" }: { className?: string; title?: string }) {
+export function Logo({ className, title = "Ziyrak Radar" }: { className?: string; title?: string }) {
   const id = useId();
   return (
     <svg viewBox="0 0 48 48" className={className} role="img" aria-label={title}>

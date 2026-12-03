@@ -1,8 +1,8 @@
-# Ziyrak AI — qisqaça
+# Ziyrak Radar — qisqaça
 
 **Xakaton:** Raqobat qömitasining AI Competition & Consumer Protection Challenge 2026, **5-trek (AI for Digital Markets)**.
 
-**Ğoya:** Ziyrak AI butun tovar birjasini (UZEX) kuzatadi va kartel kelişuvi hamda ustun mavqeni suiisteʼmol qiliş belgilarini erta topadi. Har bir belgi Raqobat töğrisidagi qonunning qaysi moddasiga tegişli ekani sababi bilan körsatiladi. Qarorni inspektor qabul qiladi.
+**Ğoya:** Ziyrak Radar butun tovar birjasini (UZEX) kuzatadi va kartel kelişuvi hamda ustun mavqeni suiisteʼmol qiliş belgilarini erta topadi. Har bir belgi Raqobat töğrisidagi qonunning qaysi moddasiga tegişli ekani sababi bilan körsatiladi. Qarorni inspektor qabul qiladi.
 
 **Nega kerak:**
 - Qömita narxni sunʼiy oşiriş işlarini hozir keç, narx allaqaçon ösganda oçadi. Masalan, 2025-yil noyabr – 2026-yil yanvarda propan bozorida 31 ta importyorga jarima solingan.

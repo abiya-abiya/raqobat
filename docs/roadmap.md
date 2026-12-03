@@ -17,14 +17,14 @@ Two features kept as options; each can be added without changing the screens.
 
 ## 1. Pilot inside the Competition Committee (months 0–3)
 
-- Run Ziyrak AI as an internal service for one inspector team, on Committee infrastructure.
+- Run Ziyrak Radar as an internal service for one inspector team, on Committee infrastructure.
 - Load the offers of the platforms recognised as dominant under the 2024 digital-platform criteria into the watchlist; the daily watcher stores every new edition and flags changes published less than 15 days before they take effect.
 - The team lawyer confirms the draft benchmark labels (`data/gold/`), and the benchmark is rerun on the confirmed set.
 - Measure time per review against the current manual process (March 2026: 45 shortcomings found in marketplace offers by hand).
 
 ## 2. Integration with Fair Tech (months 3–6)
 
-- Ziyrak AI is a module, not a replacement: Fair Tech calls the REST API documented at `/api/schema/` (OpenAPI 3).
+- Ziyrak Radar is a module, not a replacement: Fair Tech calls the REST API documented at `/api/schema/` (OpenAPI 3).
 - Single sign-on and inspector roles come from Fair Tech; every decision (confirm / reject, note, time) is stored for audit.
 - Directive drafts are exported to the Committee's document flow as DOCX, then as structured data.
 

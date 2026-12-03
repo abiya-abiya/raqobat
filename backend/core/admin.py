@@ -2,8 +2,8 @@ from django.contrib import admin
 
 from . import models as m
 
-admin.site.site_header = "Ziyrak AI"
-admin.site.site_title = "Ziyrak AI"
+admin.site.site_header = "Ziyrak Radar"
+admin.site.site_title = "Ziyrak Radar"
 
 
 class VersionInline(admin.TabularInline):

@@ -23,7 +23,7 @@ HEADERS = ["№", "Belgi", "Davr", "Sotuvçilar", "Sonlar", "Moddalar", "Inspekt
 DECISIONS = {"confirmed": "tasdiqlangan", "rejected": "rad etilgan", "pending": "körib çiqilmagan"}
 AFFILIATION_KINDS = {"director": "umumiy rahbar", "founder": "umumiy taʼsisçi", "address": "umumiy manzil"}
 RED = RGBColor(0xB4, 0x23, 0x18)
-FOOTER = "Ziyrak AI tomonidan tayyorlangan. Signal tekşiriş uçun işora, ayblov emas. Yakuniy qaror inspektor tomonidan qabul qilinadi."
+FOOTER = "Ziyrak Radar tomonidan tayyorlangan. Signal tekşiriş uçun işora, ayblov emas. Yakuniy qaror inspektor tomonidan qabul qilinadi."
 NEXT_STEPS = [
     "«Raqobat töğrisida»gi Qonunning 32-moddasi asosida signaldagi sotuvçilardan narx belgilaş asoslari, "
     "tannarx va işlab çiqariş hajmi haqida axborot söraş.",
