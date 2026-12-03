@@ -12,7 +12,7 @@ from . import models as m
 from . import replay
 from .scan import _no_fetch, fx_dir, panel_for
 
-TOTAL_KINDS = ("parallel_price", "price_rigidity", "supply_withholding", "dominant_spike")
+TOTAL_KINDS = ("parallel_price", "price_rigidity", "supply_withholding", "dominant_spike", "variance_screen")
 
 
 def market_total(panel, rates: list[float], market: m.Market, signals) -> dict | None:
