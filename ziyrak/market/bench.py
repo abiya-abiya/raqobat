@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 from statistics import mean, median
 
-from . import catalog, screens
+from . import catalog, leaders, screens
 from .groups import affiliation_groups
 from .series import DealPoint, PricePoint, RetailPoint, build_panel
 from .synthetic import World
@@ -117,6 +117,38 @@ def evaluate(world: World) -> dict:
             for k, d in enumerate(drafts) if k not in matched_drafts
         ],
     }
+
+
+def evaluate_leadership(world: World) -> dict:
+    """Price-leadership edges on a world from `synthetic.plant_leadership`: is the planted leader the top leader of
+    its market, how many planted followers are found, and how many edges appear that were not planted. Edges in
+    other markets are split by what the market holds: an innocent common move (dollar shock, seasonal rise),
+    a planted cartel scenario, or nothing."""
+    betas = {m.code: m.fx_beta for m in catalog.load()}
+    rates = [world.usd[d] for d in world.days]
+    planted = world.leadership[0] if world.leadership else None
+    cartel = {sc.market for sc in world.scenarios}
+    innocent = {sc.market for sc in world.innocent}
+    out = {
+        "planted": int(planted is not None), "leader_found": 0, "followers_planted": 0, "followers_found": 0,
+        "extra_in_planted": 0, "markets": 0, "false_innocent": 0, "false_cartel": 0, "false_quiet": 0, "lags": [],
+    }
+    for code, panel in panels(world).items():
+        res = leaders.analyse(panel, rates, betas.get(code, 0.3))
+        if planted is not None and code == planted.market:
+            lead, fol = planted.members[0], set(planted.members[1:])
+            top = res.leaders()
+            out["leader_found"] = int(bool(top) and top[0]["seller"] == lead)
+            out["followers_planted"] = len(fol)
+            mine = [e for e in res.edges if e.leader == lead and e.follower in fol]
+            out["followers_found"] = len(mine)
+            out["extra_in_planted"] = len(res.edges) - len(mine)
+            out["lags"] = [e.median_lag for e in mine]
+            continue
+        out["markets"] += 1
+        key = "false_innocent" if code in innocent else "false_cartel" if code in cartel else "false_quiet"
+        out[key] += len(res.edges)
+    return out
 
 
 WEEK_DROP, WEEK_RISE, WEEK_BASE = 0.8, 0.05, 4
