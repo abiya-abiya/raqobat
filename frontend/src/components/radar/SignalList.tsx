@@ -8,6 +8,7 @@ import type { Decision, RadarSignal } from "../../lib/types";
 import { SeverityBadge, Stamp } from "../review";
 import { LawWhy, articleNo, signalReasons } from "./LawWhy";
 import { Button } from "../ui";
+import { HarmBlock, HarmInline } from "../harm/HarmBlock";
 
 const RANK = { high: 0, medium: 1, low: 2 } as const;
 const DONE = { pending: 0, confirmed: 1, rejected: 2 } as const;
@@ -89,6 +90,7 @@ export function SignalList({
                 <p className="mt-1.5 text-[12.5px] text-ink-faint tnum">
                   {formatDate(s.start)} – {formatDate(s.end)} · {articles(s)}
                 </p>
+                {!active && <HarmInline harm={s.harm} className="mt-1" />}
                 <p className={clsx("mt-2 text-[13.5px] leading-relaxed text-ink-soft", !active && "line-clamp-2")}>{s.explanation}</p>
                 {active && (
                   <div className="mt-2">
@@ -107,6 +109,7 @@ export function SignalList({
                   </p>
                 )}
               </button>
+              {active && <HarmBlock harm={s.harm} className="mx-5 mb-3" />}
               {active && (
                 <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
                   {s.decision !== "confirmed" && (

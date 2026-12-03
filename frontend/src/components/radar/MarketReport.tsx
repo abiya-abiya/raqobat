@@ -10,6 +10,7 @@ import { AFFILIATION_LABEL } from "../desk/radarGraphs";
 import { riskLevel } from "../charts/RiskMeter";
 import { LawCitation, Stamp } from "../review";
 import { Button, Spinner } from "../ui";
+import { HarmBlock, HarmInline } from "../harm/HarmBlock";
 import { PriceChart, RetailChart, VolumeChart } from "./MarketCharts";
 import { sortSignals } from "./SignalList";
 import { TodayPrices } from "./TodayPrices";
@@ -98,6 +99,7 @@ export function MarketReport({ detail, affiliations, period }: { detail: RadarMa
           <Fact label="Kutilmoqda" value={pending} />
           <Fact label="Xavf" value={`${Math.round(detail.market.risk * 100)}%`} tone={riskLevel(detail.market.risk) === "high" ? "carmine" : undefined} />
         </div>
+        <HarmBlock harm={detail.harm ?? summary.data?.harm} className="print-avoid mt-4" />
         {!detail.factor_ok && <p className="mt-2 text-[12.5px] text-amber">Dollar kursi olinmadi: narxlar kurs taʼsiridan tozalanmagan.</p>}
       </section>
 
@@ -142,6 +144,7 @@ export function MarketReport({ detail, affiliations, period }: { detail: RadarMa
                     <p className="font-semibold text-ink">{s.kind_label}</p>
                     <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">{s.explanation}</p>
                     <p className="mt-1 text-[12px] text-ink-faint">{s.sellers.map((x) => x.name).join(", ")}</p>
+                    <HarmInline harm={s.harm} className="mt-1" />
                   </td>
                   <td className="whitespace-nowrap py-3 pr-3 text-ink-soft tnum">
                     {formatDate(s.start)}

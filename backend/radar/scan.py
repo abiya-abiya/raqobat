@@ -15,7 +15,7 @@ from pathlib import Path
 from django.conf import settings
 from django.db import close_old_connections, connection, transaction
 
-from ziyrak.market import factors, risk, screens
+from ziyrak.market import factors, harm, risk, screens
 from ziyrak.market.groups import affiliation_groups
 from ziyrak.market.schema import RegistryRow
 from ziyrak.market.series import DealPoint, PricePoint, RetailPoint, build_panel
@@ -131,7 +131,9 @@ def _same(signal: m.Signal, d: screens.SignalDraft) -> bool:
     return (signal.evidence or {}).get("region", "") == d.evidence.get("region", "")
 
 
-def _upsert(market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Seller], synthetic: bool) -> m.Signal:
+def _upsert(
+    market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Seller], synthetic: bool, extra: dict | None = None
+) -> m.Signal:
     candidates = m.Signal.objects.filter(market=market, kind=d.kind, start__lte=d.end, end__gte=d.start)
     sig = next((s for s in candidates if _same(s, d)), None)
     values = {
@@ -139,7 +141,7 @@ def _upsert(market: m.Market, d: screens.SignalDraft, by_name: dict[str, m.Selle
         "end": max(d.end, sig.end) if sig else d.end,
         "score": d.score,
         "severity": risk.severity(d.score),
-        "evidence": d.evidence,
+        "evidence": {**d.evidence, **(extra or {})},  # extra: numbers kept out of the LLM prompt (harm)
         "synthetic": synthetic,
     }
     if sig is None:
@@ -171,7 +173,9 @@ def _scan(code: str, days: int, groups: dict[str, str]) -> tuple[list[m.Signal],
     rates = [rates_by_day[d] for d in dlist]
     drafts = screens.run_all(panel, rates, market.fx_beta, groups)
     by_name = {s.name: s for s in m.Seller.objects.filter(lots__market=market).distinct()}
-    return [_upsert(market, d, by_name, synthetic) for d in drafts], ok
+    # estimated harm in so'm, stored in the evidence next to the numbers it rests on
+    extras = [{"harm": harm.for_signal(panel, rates, market.fx_beta, d.kind, d.span, d.sellers, market.unit).to_dict()} for d in drafts]
+    return [_upsert(market, d, by_name, synthetic, e) for d, e in zip(drafts, extras)], ok
 
 
 def scan_market(code: str, days: int = 90) -> list[m.Signal]:

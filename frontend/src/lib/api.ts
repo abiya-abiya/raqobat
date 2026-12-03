@@ -19,6 +19,7 @@ import type {
   LegalSource,
   Meta,
   Profile,
+  Harm,
   RadarAffiliation,
   RadarMarketDetail,
   RadarOverview,
@@ -169,7 +170,7 @@ export const api = {
     /** `days`: the window in trading days, read from the local database (default 120) */
     market: (code: string, days?: number) => request<RadarMarketDetail>(urls.radar.market(code, days)),
     affiliations: (code: string) => request<RadarAffiliation[]>(urls.radar.affiliations(code)),
-    summary: (code: string) => request<{ summary: string; draft: boolean; signals: number[] }>(urls.radar.summary(code)),
+    summary: (code: string) => request<{ summary: string; draft: boolean; signals: number[]; harm?: Harm | null }>(urls.radar.summary(code)),
     seller: (id: number) => request<RadarSellerDetail>(urls.radar.seller(id)),
     review: (id: number, decision: Decision, note = "") =>
       request<RadarSignal>(urls.radar.review(id), postJson({ decision, note })),

@@ -233,6 +233,8 @@ export interface RadarSignal {
   note: string;
   reviewed_at: string | null;
   synthetic: boolean;
+  /** estimated harm in so'm, null on a signal stored before harm was computed */
+  harm?: Harm | null;
 }
 
 export interface RadarSellerRow {
@@ -260,6 +262,8 @@ export interface RadarMarketDetail {
   usd: number[];
   factor_ok: boolean;
   signals: RadarSignal[];
+  /** the market's harm over the union of its signal windows; null without a price signal */
+  harm?: Harm | null;
 }
 
 export type AffiliationKind = "director" | "founder" | "address";
@@ -507,6 +511,7 @@ export interface ReplayMarket {
   frames: ReplayFrame[];
   events: ReplayEvent[];
   signals: { id: number; kind: string; kind_label: string; start: string; end: string; score: number }[];
+  harm?: HarmTrack | null;
 }
 
 export interface ReplayWallMarket {
@@ -516,6 +521,8 @@ export interface ReplayWallMarket {
   synthetic: boolean;
   change: (number | null)[];
   heat: number[];
+  /** running estimated harm in so'm per day */
+  harm?: number[];
 }
 
 export interface ReplayWallEvent extends ReplayEvent {
@@ -529,6 +536,7 @@ export interface ReplayWall {
   events: ReplayWallEvent[];
   /** only on the synthetic demo archive: the recorded period */
   demo?: { synthetic: true; period: [string, string] };
+  harm?: HarmWall;
 }
 
 /** One sitting in front of the replay, saved as it goes (see /api/radar/sessions). */
@@ -557,3 +565,45 @@ export interface WatchSession {
 export type WatchSessionPatch = Partial<
   Pick<WatchSession, "title" | "period_days" | "total_days" | "first_day" | "last_day" | "day" | "day_index" | "speed" | "alert_days" | "stopped_days" | "note">
 >;
+
+/* Estimated harm ("Taxminiy zarar"), see ziyrak/market/harm.py. All sums are in so'm and always an estimate. */
+export interface Harm {
+  status: "ok" | "none";
+  method: string;
+  method_label: string;
+  low: number;
+  central: number;
+  high: number;
+  overcharge_pct: number;
+  overcharge_unit: number;
+  volume: number;
+  unit: string;
+  scope: "market" | "sellers";
+  share: number;
+  days: number;
+  baseline_days: number;
+  reason: string;
+  assumptions: string[];
+}
+
+/** The running harm of one market's replay: cumulative per day, with the band. */
+export interface HarmTrack {
+  unit: string;
+  method: string;
+  method_label: string;
+  cumulative: number[];
+  low: number[];
+  high: number[];
+  total: number;
+  assumptions: string[];
+}
+
+/** The same summed over every market of the wall. */
+export interface HarmWall {
+  cumulative: number[];
+  low: number[];
+  high: number[];
+  total: number;
+  method_label: string;
+  assumptions: string[];
+}

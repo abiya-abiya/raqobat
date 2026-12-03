@@ -145,6 +145,7 @@ def case_memo_parts(c: m.Case) -> dict:
                 "synthetic": f.synthetic,
                 "facts": facts,
                 "flags": [{"label": fl["label"], "law": law_ref_label(fl["law_ref"])} for fl in flags],
+                "harm": (f.obj.evidence or {}).get("harm") if f.kind == "signal" else None,
             }
         )
     strings = [

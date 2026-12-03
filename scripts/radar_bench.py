@@ -15,7 +15,7 @@ from statistics import mean, median
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ziyrak.market import bench, screens, synthetic  # noqa: E402
+from ziyrak.market import bench, harm_bench, screens, synthetic  # noqa: E402
 
 KIND_LABEL = {k: v["label"] for k, v in screens.KINDS.items()}
 END = date(2026, 11, 30)
@@ -32,10 +32,12 @@ def main() -> None:
     args = ap.parse_args()
     seeds = _seeds(args.seeds)
 
-    runs = []
+    runs, harm_runs = [], []
     for s in seeds:
-        r = bench.evaluate(synthetic.generate(seed=s, days=120, end=END))
-        runs.append({"seed": s, **r})
+        world = synthetic.generate(seed=s, days=120, end=END)
+        runs.append({"seed": s, **bench.evaluate(world)})
+        harm_runs.append(harm_bench.evaluate(world))
+    harm_summary = harm_bench.summarize(harm_runs)
     kinds: dict[str, dict] = {}
     for r in runs:
         for k, v in r["by_kind"].items():
@@ -57,9 +59,9 @@ def main() -> None:
     }
     csv_path = ROOT / "data" / "radar_history" / "lpg_weekly.csv"
     lpg = bench.backtest_weekly(csv_path)
-    out = {"summary": summary, "runs": runs, "propane_weekly": lpg}
+    out = {"summary": summary, "harm": harm_summary, "runs": runs, "propane_weekly": lpg}
     (ROOT / "docs" / "radar-benchmark.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    (ROOT / "docs" / "radar-benchmark.md").write_text(_markdown(summary, lpg), encoding="utf-8")
+    (ROOT / "docs" / "radar-benchmark.md").write_text(_markdown(summary, lpg, harm_summary), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
 
 
@@ -68,7 +70,7 @@ def _law(kind: str) -> str:
     return f"{want.split(':')[1]}-modda" if want else "yöq"
 
 
-def _markdown(s: dict, lpg: dict) -> str:
+def _markdown(s: dict, lpg: dict, harm: dict) -> str:
     rows = "\n".join(
         f"| {KIND_LABEL.get(k, k)} (`{k}`) | {v['planted']} | {v['found']} | {v['found'] / v['planted']:.0%} | {_law(k)} | {v['law_right']}/{v['found']} |"
         for k, v in sorted(s["by_kind"].items())
@@ -93,6 +95,7 @@ def _markdown(s: dict, lpg: dict) -> str:
             "- Bitimlar reyestrida (`/Trade/List`) mahsulot böyiça qidirilganda server 500 xato qaytaradi.\n\n"
             "Qoida: sonni taxmin qilgandan körä haftani tuşirib qoldiramiz. Data kelgaç, `python scripts/radar_bench.py` qayta işga tuşiriladi."
         )
+    harm_md = _harm_section(harm)
     return f"""# Bozor radari: benchmark
 
 Sana: {s['date']}. `python scripts/radar_bench.py` bilan yaratilgan, qölda tahrir qilinmaydi.
@@ -132,6 +135,59 @@ Qoida: çiqarilgan hajm oldingi 4 hafta örtaçasining 80% idan kam va narx bir 
 Bu bozor darajasidagi va haftalik tekşiruv. U kelişganlarni nomma-nom körsata olmaydi.
 
 {backtest}
+
+{harm_md}
+"""
+
+
+def _pct(x: float | None) -> str:
+    return "yöq" if x is None else f"{x * 100:.0f}%".replace("-", "−")
+
+
+def _harm_section(h: dict) -> str:
+    kinds = "\n".join(
+        f"| {KIND_LABEL.get(k, k)} (`{k}`) | {v['n']} | {_pct(v['median_abs_error'])} | {_pct(v['median_signed_error'])} | {_pct(v['inside'])} |"
+        for k, v in h["by_kind"].items()
+    )
+    inn = "\n".join(
+        f"| `{k}` | {v['n']} | {_pct(v['none_share'])} | {v['median_pct'] * 100:.1f}% | {v['max_pct'] * 100:.1f}% |"
+        for k, v in h["innocent"].items()
+    )
+    return f"""## 3. Taxminiy zarar (söm hisobida)
+
+`ziyrak/market/harm.py`: "oldin va keyin" usuli. Signaldan oldingi 20 savdo kunining bozor narxi dollar kursi bilan birga
+signal davriga köçiriladi (kartelsiz narx), haqiqiy narxdan farq sotilgan hajmga köpaytiriladi. Past va yuqori qiymat:
+10 va 30 kunlik taqqoslash davri hamda baza davridagi kunlik narx tebranişi. Sintetik dunyoda har bir ekilgan holat uçun
+haqiqiy ortiqça tölov maʼlum (`World.overcharge`): generator har bir lot narxini ekilgan kelişuvsiz holda ham yozib boradi.
+Taxmin va haqiqat signalning özi qamragan davrda soliştirilgan.
+
+{h['planted']} ta ekilgan holatdan {h['found']} tasi topilgan, {h['estimated']} tasi uçun söm taxmini berilgan
+({h['retail_skipped']} ta çakana asimmetriya holati hajmsiz, ularga taxmin berilmaydi).
+
+| Körsatkiç | Qiymat |
+|---|---|
+| Mediana mutlaq xato (taxmin va haqiqat) | **{_pct(h['median_abs_error'])}** |
+| Mediana xato, işora bilan (+ ortiq baholaş) | {_pct(h['median_signed_error'])} |
+| Haqiqat past–yuqori oralığida yotgan holatlar | **{_pct(h['inside_range'])}** |
+
+| Signal turi | Holatlar | Mediana mutlaq xato | Mediana xato (işora bilan) | Oralıqda |
+|---|---|---|---|---|
+{kinds}
+
+**Begunoh hodisalar.** Signal berilmagan bozorlarda kurs sakraşi va mavsumiy ösiş davrini "göyo signal bor" deb usulga berdik.
+Kurs sakraşida usul kursga tuzatgani uçun mediana narx farqi nolga yaqin, yarmidan köp holatda zarar berilmaydi; ayrim
+holatlarda tasodifiy yürişdan qoldiq qoladi (eng katta qiymat jadvalda). Mavsumiy ösişda esa usul uni zarardan ajrata olmaydi:
+u xarajat va mavsum sababini bilmaydi va asosli ösişni ham zarar deb sanaydi. Ammo bu davrlarda radarning özi signal bermagan
+({h['innocent_fired']} ta signal, ulardan zarar bilan {h['innocent_fired_harm']} ta), şuning uçun hisobotda bunday söm körinmaydi.
+
+| Hodisa | Holatlar | Zarar berilmagan | Mediana narx farqi | Eng katta narx farqi |
+|---|---|---|---|---|
+{inn}
+
+**Halol izoh.** Haqiqat generatorning özidan olingan, usul esa shu generatorning qoidalariga (umumiy kurs omili, bir tekis
+tasodifiy yürişlar) mos. Haqiqiy bozorda xarajat omillari köp va nomaʼlum, shuning uçun bu xato haqiqiy bozordagi xatoning
+quyi bahosi. Usul odatda biroz ortiqça baholaydi (mediana xato ishorasi musbat): signal narx köterilganda ishga tuşadi,
+şuning uçun tasodifiy ösiş ham taxminga qöşiladi. Oraliq statistik işonç oralığı emas. Söm taxmini isbot emas va jarima hisobi emas.
 """
 
 

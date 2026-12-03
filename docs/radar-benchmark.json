@@ -43,6 +43,57 @@
    }
   }
  },
+ "harm": {
+  "planted": 150,
+  "found": 150,
+  "estimated": 150,
+  "retail_skipped": 30,
+  "median_abs_error": 0.205,
+  "median_signed_error": 0.135,
+  "inside_range": 0.62,
+  "by_kind": {
+   "dominant_spike": {
+    "n": 30,
+    "median_abs_error": 0.128,
+    "inside": 0.867,
+    "median_signed_error": 0.003
+   },
+   "parallel_price": {
+    "n": 60,
+    "median_abs_error": 0.235,
+    "inside": 0.483,
+    "median_signed_error": 0.191
+   },
+   "price_rigidity": {
+    "n": 30,
+    "median_abs_error": 0.298,
+    "inside": 0.667,
+    "median_signed_error": 0.155
+   },
+   "supply_withholding": {
+    "n": 30,
+    "median_abs_error": 0.195,
+    "inside": 0.6,
+    "median_signed_error": 0.152
+   }
+  },
+  "innocent": {
+   "fx_shock": {
+    "n": 120,
+    "none_share": 0.508,
+    "median_pct": 0.0,
+    "max_pct": 0.0746
+   },
+   "seasonal": {
+    "n": 30,
+    "none_share": 0.033,
+    "median_pct": 0.0304,
+    "max_pct": 0.0961
+   }
+  },
+  "innocent_fired": 0,
+  "innocent_fired_harm": 0
+ },
  "runs": [
   {
    "seed": 1,
