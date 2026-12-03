@@ -69,6 +69,7 @@ class LotObs(models.Model):
     class Meta:
         ordering = ["day", "lot_id"]
         constraints = [models.UniqueConstraint(fields=["lot_id", "day", "simulated"], name="unique_lot_day")]
+        indexes = [models.Index(fields=["market", "day"], name="lot_market_day")]
 
 
 class DealRow(models.Model):
@@ -88,6 +89,7 @@ class DealRow(models.Model):
 
     class Meta:
         ordering = ["day", "id"]
+        indexes = [models.Index(fields=["market", "day"], name="deal_market_day")]
 
 
 class RetailObs(models.Model):

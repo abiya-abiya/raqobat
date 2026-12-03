@@ -81,10 +81,11 @@ def _panel(market: m.Market, dlist: list[date], part: str) -> Segment:
     return Segment(part, build_panel(market.code, dlist, lots, deals, retail), dlist, synthetic, part in ("synthetic", "real"))
 
 
-def segments(market: m.Market, days: int = 90, full_history: bool = False) -> list[Segment]:
+def segments(market: m.Market, days: int = 90, full_history: bool = False, only: str | None = None) -> list[Segment]:
     """The stretches to analyse separately: one for an ordinary market, the synthetic history and then the real
     part for a mixed one. `days` counts trading days back from the last; `full_history` keeps all the synthetic
-    days of a mixed market whatever `days` is (a scan needs a baseline before every planted scenario)."""
+    days of a mixed market whatever `days` is (a scan needs a baseline before every planted scenario).
+    `only` ("synthetic", "real" or "last") builds just that stretch, to skip loading rows nobody will read."""
     dlist = _days(market, days)
     if not dlist:
         return []
@@ -96,7 +97,12 @@ def segments(market: m.Market, days: int = 90, full_history: bool = False) -> li
         dlist = [d for d in every if d < b["real_from"]] + [d for d in every if d >= b["real_from"]][-days:]
     syn = [d for d in dlist if d < b["real_from"]]
     real = [d for d in dlist if d >= b["real_from"]]
-    return ([_panel(market, syn, "synthetic")] if syn else []) + ([_panel(market, real, "real")] if real else [])
+    if only == "last":
+        only = "real" if real else "synthetic"
+    want = lambda part, ds: bool(ds) and only in (None, part)  # noqa: E731
+    return ([_panel(market, syn, "synthetic")] if want("synthetic", syn) else []) + (
+        [_panel(market, real, "real")] if want("real", real) else []
+    )
 
 
 def segment_rates(seg: Segment) -> tuple[list[float], bool]:
@@ -117,7 +123,7 @@ def panel_for(market: m.Market, days: int = 90, part: str | None = None):
             return None, [], False
         seg = _panel(market, dlist, "all")
         return seg.panel, dlist, seg.synthetic
-    segs = segments(market, days)
+    segs = segments(market, days, only=part or "last")
     if part is None:
         seg = segs[-1] if segs else None
     else:

@@ -15,3 +15,17 @@ def _no_real_llm(monkeypatch):
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_overview_cache():
+    """The overview keeps its market rows until the data changes; a rolled-back test can leave the same
+    counts behind with other rows, so every test starts with an empty cache."""
+    try:
+        from radar import views
+    except Exception:  # Django not set up for this test
+        yield
+        return
+    views._OVERVIEW_ROWS.clear()
+    yield
+    views._OVERVIEW_ROWS.clear()

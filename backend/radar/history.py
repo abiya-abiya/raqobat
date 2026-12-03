@@ -45,7 +45,10 @@ def real_from(market: m.Market) -> date | None:
 
 
 def boundary(market: m.Market) -> dict | None:
-    """{"synthetic_until", "real_from"} for a mixed market, else None."""
+    """{"synthetic_until", "real_from"} for a mixed market, else None. A value primed by `prime_boundaries`
+    on this very instance is used as is (the overview primes every market with a few grouped queries)."""
+    if _PRIMED in market.__dict__:
+        return market.__dict__[_PRIMED]
     rf = real_from(market)
     if rf is None:
         return None
@@ -60,6 +63,29 @@ def boundary(market: m.Market) -> dict | None:
     if not last:
         return None
     return {"synthetic_until": max(last), "real_from": rf}
+
+
+_PRIMED = "_history_boundary"
+
+
+def prime_boundaries(markets: list[m.Market]) -> None:
+    """Work out `boundary` for many markets at once and keep it on each instance, for one request only.
+    Same answer as `boundary`: the first real lot or deal day, and the last history day before it."""
+    codes = [mk.code for mk in markets]
+    first: dict[str, date] = {}
+    for model in (m.LotObs, m.DealRow):
+        for code, d in model.objects.filter(REAL, market_id__in=codes).values("market_id").annotate(d=Min("day")).values_list("market_id", "d"):
+            first[code] = min(first.get(code, d), d)
+    last: dict[str, date] = {}
+    for model, field, prefix in ((m.LotObs, "lot_id", LOT_PREFIX), (m.DealRow, "row_key", DEAL_PREFIX)):
+        rows = model.objects.filter(market_id__in=codes, synthetic=True, simulated=False, **{f"{field}__startswith": prefix})
+        for code, d in rows.values_list("market_id", "day").distinct():
+            rf = first.get(code)
+            if rf is not None and d < rf and d > last.get(code, date.min):
+                last[code] = d
+    for mk in markets:
+        rf, su = first.get(mk.code), last.get(mk.code)
+        mk.__dict__[_PRIMED] = {"synthetic_until": su, "real_from": rf} if rf is not None and su is not None else None
 
 
 def boundary_json(market: m.Market) -> dict | None:

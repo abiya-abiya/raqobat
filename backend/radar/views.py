@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import Count, Max, Min, Q
+from django.db.models import Count, Exists, Max, Min, OuterRef, Q
 import tempfile
 
 from django.http import FileResponse, Http404
@@ -123,6 +123,33 @@ def _market(code: str) -> m.Market:
 # ------------------------------------------------------------ views
 
 
+# The market rows of the overview are the slow part (a panel per market). They depend only on stored rows,
+# signals and the regulated marks, so they are kept until one of those changes.
+_OVERVIEW_ROWS: dict = {}
+
+
+def _overview_key() -> tuple:
+    lots = m.LotObs.objects.aggregate(n=Count("id"), x=Max("id"))
+    deals = m.DealRow.objects.aggregate(n=Count("id"), x=Max("id"))
+    sig = m.Signal.objects.aggregate(n=Count("id"), u=Max("updated_at"))
+    reg = tuple(m.Market.objects.filter(regulated=True).order_by("code").values_list("code", "regulated_note"))
+    return (lots["n"], lots["x"], deals["n"], deals["x"], m.RetailObs.objects.count(), sig["n"], sig["u"], reg, timezone.localdate())
+
+
+def _overview_rows(open_by_market: dict[str, list[float]]) -> list[dict]:
+    key = _overview_key()
+    if _OVERVIEW_ROWS.get("key") == key:
+        return _OVERVIEW_ROWS["rows"]
+    # Exists, not a join over lots and deals: the join multiplies the two tables per market
+    has_rows = Exists(m.LotObs.objects.filter(market=OuterRef("pk"))) | Exists(m.DealRow.objects.filter(market=OuterRef("pk")))
+    markets = list(m.Market.objects.filter(has_rows))
+    history.prime_boundaries(markets)
+    rows = [market_row(mk, open_by_market.get(mk.code, [])) for mk in markets]
+    rows.sort(key=lambda r: (-r["risk"], -r["signals_open"], r["title"]))
+    _OVERVIEW_ROWS.update(key=key, rows=rows)
+    return rows
+
+
 class OverviewView(APIView):
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
@@ -131,9 +158,7 @@ class OverviewView(APIView):
         open_by_market: dict[str, list[float]] = {}
         for code, score in m.Signal.objects.filter(decision="pending").values_list("market_id", "score"):
             open_by_market.setdefault(code, []).append(score)
-        markets = m.Market.objects.filter(Q(lots__isnull=False) | Q(deals__isnull=False)).distinct()
-        rows = [market_row(mk, open_by_market.get(mk.code, [])) for mk in markets]
-        rows.sort(key=lambda r: (-r["risk"], -r["signals_open"], r["title"]))
+        rows = _overview_rows(open_by_market)
         lots_today = m.LotObs.objects.filter(day=today, simulated=False).count()
         return Response(
             {
